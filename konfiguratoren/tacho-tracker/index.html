@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tacho-Tracker Konfigurator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f1ec; --panel:#fbfaf7; --ink:#1d2327; --muted:#69737a; --line:#d9d5cc;
+  --accent:#d1561c; --accent-soft:#f6e1d4; --ok:#2f7d4f; --warn:#b5401b; --warn-bg:#fbe7df;
+  --cell:#4a6fb5; --board:#2f7d4f; --gps:#c9a46b; --lte:#d1561c; --shell:#3a4247;
+  --mono:'IBM Plex Mono',ui-monospace,monospace; --sans:'IBM Plex Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45}
+header{padding:22px 28px 14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline;justify-content:space-between}
+header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+header h1 span{color:var(--accent)}
+header p{margin:2px 0 0;color:var(--muted);max-width:720px}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,520px);gap:0;min-height:calc(100vh - 80px)}
+@media (max-width:980px){main{grid-template-columns:1fr}.side{position:static!important;height:auto!important;border-left:0!important;border-top:1px solid var(--line)}}
+.form{padding:18px 28px 60px}
+.side{position:sticky;top:0;height:100vh;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:18px 22px 40px}
+details.grp{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:12px}
+details.grp>summary{list-style:none;cursor:pointer;padding:11px 14px;font-weight:600;display:flex;align-items:center;gap:10px;user-select:none}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.grp[open]>summary::before{transform:rotate(45deg)}
+summary .num{font-family:var(--mono);color:var(--muted);font-weight:400;font-size:12px}
+summary .chg{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:1px 8px;display:none}
+summary .chg.on{display:inline}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 18px;padding:2px 14px 14px}
+.f{display:flex;flex-direction:column;gap:3px;padding:7px 0;border-top:1px dashed #e6e2d9}
+.f label{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.f label code{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.f .ctl{display:flex;align-items:center;gap:6px}
+.f input[type=number],.f input[type=text],.f select{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.f input:focus,.f select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.f .unit{font-family:var(--mono);font-size:12px;color:var(--muted);width:22px}
+.f .help{font-size:12px;color:var(--muted)}
+.f .help b{color:var(--warn);font-weight:500}
+.f.changed input,.f.changed select{border-color:var(--accent);background:#fffaf6}
+.f .rst{border:0;background:none;color:var(--accent);cursor:pointer;font-size:12px;padding:0 2px;visibility:hidden}
+.f.changed .rst{visibility:visible}
+.f.bad input{outline:2px solid var(--warn)}
+.cfgname{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.cfgname input{font:inherit;font-size:13px;color:var(--ink);padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;width:190px}
+.progress{height:4px;background:#e7e3da;border-radius:2px;overflow:hidden;margin:4px 0 6px;visibility:hidden}
+.progress.on{visibility:visible}.progress>div{height:100%;width:0;background:var(--accent);transition:width .25s}
+table.parts{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+table.parts td,table.parts th{padding:5px 6px;border-bottom:1px solid #e6e2d9;text-align:left}
+table.parts th{font-weight:500;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+table.parts td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+details.log{margin-top:8px}details.log summary{cursor:pointer;font-size:12px;color:var(--muted)}
+details.log pre{background:#1f2427;color:#e7e3da;font-family:var(--mono);font-size:11px;border-radius:6px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap;margin:6px 0 0}
+.drop{position:fixed;inset:0;background:rgba(209,86,28,.12);border:3px dashed var(--accent);display:none;align-items:center;justify-content:center;font-size:20px;font-weight:600;color:var(--accent);z-index:20;pointer-events:none}
+.drop.on{display:flex}
+.sepline{grid-column:1/-1;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);padding:12px 0 0}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px}
+button.b{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.b.ghost{background:transparent;color:var(--ink)}
+button.b.acc{background:var(--accent);border-color:var(--accent)}
+button.b:disabled{opacity:.45;cursor:default}
+.dims{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
+.dim{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.dim .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.dim .v{font-family:var(--mono);font-size:22px;font-weight:500}
+.dim .v small{font-size:12px;color:var(--muted);font-weight:400}
+.sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:14px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px;font-weight:500}
+.warns{display:flex;flex-direction:column;gap:6px}
+.w{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:7px 10px;font-size:12.5px}
+.w.ok{background:#e4f0e8;color:var(--ok)}
+.svgbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px}
+.svgbox svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.status{font-size:12px;color:var(--muted);min-height:18px}
+pre.code{background:#1f2427;color:#e7e3da;font-family:var(--mono);font-size:11.5px;line-height:1.5;border-radius:8px;padding:12px;max-height:420px;overflow:auto;white-space:pre;margin:0}
+pre.code .hl{background:#5a3a22;color:#ffd9bf}
+.tabs{display:flex;gap:4px;margin-bottom:6px}
+.tabs button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:5px;padding:4px 10px;cursor:pointer;color:var(--muted)}
+.tabs button.on{border-color:var(--ink);color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.profile{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+.profile .help{flex-basis:100%;font-size:12px;color:var(--muted)}
+.info{border-left:3px solid var(--ok);background:#e4f0e8;padding:10px 12px;border-radius:0 6px 6px 0;font-size:12.5px;margin:0 0 14px;color:#1f4d33}
+.danger{border-left:3px solid var(--warn);background:var(--warn-bg);padding:10px 12px;border-radius:0 6px 6px 0;font-size:12.5px;margin:0 0 14px;color:#6d2a12}
+.presets{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+.presets .help{flex-basis:100%;font-size:12px;color:var(--muted)}
+.preset.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.badge{font-family:var(--mono);font-size:11px;border-radius:10px;padding:2px 9px;margin-left:8px;vertical-align:2px;text-transform:none;letter-spacing:0}
+.badge.ok{background:#e4f0e8;color:var(--ok)}.badge.bad{background:var(--warn-bg);color:var(--warn)}
+.svgbox.tall svg{max-height:640px}
+</style>
+</head>
+<body>
+<div style="font:13px/1.4 system-ui,sans-serif;padding:8px 16px;background:#0f1117;color:#9aa3b2"><a href="/" style="color:#7c9bff;text-decoration:none;font-weight:700">eberle.cc</a> › <a href="/konfiguratoren/" style="color:#7c9bff;text-decoration:none">3MF Konfiguratoren</a></div>
+<header>
+  <div>
+    <h1>Tacho-<span>Tracker</span> Konfigurator</h1>
+    <p>Gehäuse als Tacho-Einsatz für Mofa-Scheinwerfer: oben GNSS-Patch und LTE-Ring, im Topf das LilyGO T-PCIE stehend mit Akku. Parameter einstellen, der OpenSCAD-Code entsteht live, STL/3MF rendert OpenSCAD direkt im Browser.</p>
+  </div>
+  <div class="hbtns">
+    <label class="cfgname">Konfiguration <input type="text" id="cfgName" maxlength="60" spellcheck="false"></label>
+    <button class="b" id="saveCfg">Speichern (.json)</button>
+    <button class="b ghost" id="loadCfg">Laden…</button>
+    <input type="file" id="cfgFile" accept=".json,application/json" hidden>
+    <button class="b ghost" id="resetAll">Zurücksetzen</button>
+  </div>
+</header>
+<main>
+  <section class="form" id="form">
+    <div class="presets"><b>Variante:</b>
+      <button class="b ghost preset" data-p="48">48 mm · 1× 21700</button>
+      <button class="b ghost preset" data-p="60">60 mm · 2× 18650</button>
+      <button class="b ghost preset" data-p="60one">60 mm · 1× 21700</button>
+      <span class="help">Setzt Lochgrösse, Zellentyp und Anordnung. Im 48-mm-Loch passt nur eine Zelle neben das Board; Zellen auf beiden Seiten gehen nur im 60-mm-Loch mit 18650.</span></div>
+    <div class="info"><b>Einbau:</b> Board und Akku von oben in den Topf, Antennenträger mit GNSS-Patch einsetzen, LTE-Folie innen an die Wand der Antennenzone kleben (Lücke bei der Ladebuchse), Deckel aufschrauben. Den Topf von oben ins Tacholoch stecken und innen in der Lampe mit dem Klemmring (M3) sichern. Werte mit <b>Messen!</b> vor dem Druck prüfen.</div>
+  </section>
+  <aside class="side">
+    <h3 style="margin-top:0">Masse <span class="badge ok" id="fitBadge">passt</span></h3>
+    <div class="dims">
+      <div class="dim"><div class="k">Über Lampe</div><div class="v" id="dU">–</div></div>
+      <div class="dim"><div class="k">In der Lampe</div><div class="v" id="dD">–</div></div>
+      <div class="dim"><div class="k">Ø Deckel</div><div class="v" id="dO">–</div></div>
+    </div>
+    <div class="sub" id="dSub"></div>
+
+    <h3>Prüfung</h3>
+    <div class="warns" id="warns"></div>
+
+    <h3>Schnitte</h3>
+    <div class="tabs" id="vtabs">
+      <button data-v="side" class="on">Längsschnitt</button>
+      <button data-v="cross">Querschnitt (von oben)</button>
+    </div>
+    <div class="svgbox tall" id="svgbox"></div>
+    <div class="legend">
+      <span><i style="background:#3a4247"></i>Gehäuse</span>
+      <span><i style="background:#59636a"></i>Deckel</span>
+      <span><i style="background:#4a6fb5"></i>Akku</span>
+      <span><i style="background:#2f7d4f"></i>Board</span>
+      <span><i style="background:#8b949a"></i>Modemkarte</span>
+      <span><i style="background:#c9a46b"></i>GNSS</span>
+      <span><i style="background:#d1561c"></i>LTE</span>
+      <span><i style="background:#d4a017"></i>Ladebuchse</span>
+      <span><i style="background:#8a6fc2"></i>Regler</span>
+      <span><i style="background:#b9bec2"></i>Lampe</span>
+    </div>
+
+    <h3>Druckdateien (STL + 3MF)</h3>
+    <div class="actions">
+      <button class="b acc" id="renderBtn">Druckdateien erzeugen</button>
+      <button class="b" id="zipBtn" disabled>ZIP herunterladen</button>
+    </div>
+    <div class="progress" id="rprog"><div id="rbar"></div></div>
+    <div class="status" id="rstatus">Rendert Gehäuse, Boden, Deckel, Antennenträger, Klemmring und Dichtungen mit OpenSCAD im Browser. Beim ersten Mal wird die Engine geladen (≈ 11 MB).</div>
+    <table class="parts" id="parts"></table>
+    <details class="log"><summary>OpenSCAD-Ausgabe</summary><pre id="rlog"></pre></details>
+
+    <h3>OpenSCAD-Datei</h3>
+    <div class="actions">
+      <button class="b acc" id="dl">.scad herunterladen</button>
+      <button class="b" id="copy">Code kopieren</button>
+    </div>
+    <div class="status" id="status"></div>
+    <pre class="code" id="code"></pre>
+    <p class="note">Geänderte Werte sind im Code hervorgehoben. In OpenSCAD: <code>view_mode</code> auf <code>"section"</code> für den Schnitt, <code>"print"</code> für alle Teile oder ein Einzelteil für den STL-Export. Gehäuse kopfüber drucken (Gewinde auf dem Bett), Dichtungen in TPU.</p>
+    <p class="note" style="margin-top:22px">Die STL/3MF-Erzeugung nutzt <a href="https://github.com/lorenzowritescode/openscad-wasm" target="_blank" rel="noopener">OpenSCAD als WebAssembly</a> (GPL-2.0, <a href="../COPYING.txt" target="_blank">Lizenz</a>). Alles läuft lokal im Browser, nichts wird hochgeladen.</p>
+  </aside>
+</main>
+<div class="drop" id="drop">Konfigurationsdatei (.json) hier ablegen</div>
+
+<script>
+const TEMPLATE = "// =====================================================================\n//  Tacho-Tracker \u2013 Geh\u00e4use als Tacho-Einsatz f\u00fcr Mofa-Scheinwerfer\n//  LilyGO T-PCIE (SIM7080G) + Akku(s) + GNSS-Patch + LTE-Folienantenne\n//  OpenSCAD 2021.01\n//\n//  Aufbau von oben nach unten:\n//    Deckel (Schraubdeckel, Gewinde)            \u2013 \u00fcber der Lampe\n//    Antennenzone: GNSS-Patch auf Tr\u00e4ger,        \u2013 \u00fcber der Lampe\n//                  LTE-Folie als Ring an der Wand,\n//                  Ladebuchse 7 mm seitlich\n//    Flansch mit Dichtung (liegt auf der Lampe)\n//    Topf im Tacholoch: Board stehend + Akku(s)  \u2013 in der Lampe\n//    Reglerraum unten, Kabelloch nach unten\n//    Klemmring (in der Lampe, h\u00e4lt den Topf)\n//\n//  z = 0 ist die Aussenfl\u00e4che der Lampe (Lochrand).\n//  Alle Masse in mm. Werte mit \"MESSEN!\" vor dem Druck pr\u00fcfen.\n// =====================================================================\n\n/* [Ansicht] */\nview_mode = \"assembled\";   // [assembled, exploded, section, cross, print, body, bottom, lid, carrier, clamp, gaskets, gasket_flange, gasket_lid]\nshow_parts = true;         // Board, Akkus, Antennen anzeigen\n\n/* [Lampe] */\nhole_d      = 48;    // Tacholoch in der Lampe: 48 oder 60. MESSEN!\nhole_clr    = 0.4;   // Spiel Topf <-> Loch (Durchmesser)\nlamp_t      = 1.0;   // Blechdicke der Lampe am Loch. MESSEN!\n\n/* [Akku] */\ncell_type   = \"21700\";   // [18650, 21700, 26650]\ncell_arr    = \"one\";     // [one, both]  one = eine Seite, both = beide Seiten des Boards\ncell_tab    = 2.0;       // Zuschlag L\u00e4nge f\u00fcr L\u00f6tfahnen/Nickel\ncell_d_meas = 0;         // gemessener Zellen-\u00d8, 0 = Tabellenwert. MESSEN!\ncell_l_meas = 0;         // gemessene Zellenl\u00e4nge ohne Fahnen, 0 = Tabellenwert\n\n/* [Board LilyGO T-PCIE] */\npcb_l       = 74.78; // L\u00e4nge (steht senkrecht)\npcb_w       = 31.01; // Breite\npcb_t       = 1.6;\npcb_top_h   = 3.5;   // Bauteile Oberseite\npcb_bot_h   = 9.0;   // Bauteile Unterseite inkl. Modemkarte\nboard_top_gap = 1.5; // Board-Oberkante unter z=0\n\n/* [Antennen] */\ngps_l       = 25;    // MESSEN!\ngps_w       = 25;    // MESSEN!\ngps_h       = 8;     // inkl. LNA-Platine. MESSEN!\nlte_l       = 110;   // L\u00e4nge Folie. MESSEN!\nlte_w       = 20;    // Breite (H\u00f6he am Ring). MESSEN!\nlte_t       = 0.3;\nlte_gap_metal = 2.5; // Unterkante Folie \u00fcber Lampenblech (z)\nlte_top_gap = 0.5;   // Oberkante Folie bis Deckel\n\n/* [Ladebuchse] */\nchg_d       = 7.0;   // Loch f\u00fcr Ladebuchse\nchg_body_d  = 9.0;   // Geh\u00e4use der Buchse innen. MESSEN!\nchg_len     = 12;    // Einbautiefe der Buchse. MESSEN!\nchg_ang     = 270;   // Richtung (Grad), 270 = nach hinten zum Fahrer\nchg_z       = 7.5;   // H\u00f6he der Buchsenmitte \u00fcber der Lampe\n\n/* [Geh\u00e4use] */\nwall        = 1.6;   // Topfwand\nfloor_t     = 2.0;   // Topfboden\nbezel_add   = 8;     // Antennenzone ist um so viel breiter als das Loch\ntop_wall    = 1.6;   // Wand Antennenzone (ohne Gewinde)\nflange_t    = 2.0;\nreg_h       = 10;    // Reglerraum unten (Spannungsregler-Platine)\ncable_d     = 6;     // Kabelloch unten (Lichtmaschine / LED-Scheinwerfer)\nclr         = 0.5;   // Luft zwischen Teilen\n\n/* [Gewinde Deckel] */\nthr_p       = 2.5;   // Steigung\nthr_e       = 0.6;   // Exzenter -> Gewindetiefe 2*e\nthr_len     = 6;     // Gewindel\u00e4nge\nthr_clr     = 0.35;  // Spiel (radial)\nlid_t       = 2.0;\nlid_wall    = 1.6;\n\n/* [Dichtungen / Klemmring] */\ngasket_t    = 1.5;   // TPU-Dichtungen\nclamp_t     = 4;\nclamp_w     = 5;     // radiale Breite Klemmring\nscrew_d     = 3.2;   // M3\n\n$fn = 96;\neps = 0.01;\n\n// ----------------------------------------------------------------- Ableitungen\ncell_d = cell_d_meas > 0 ? cell_d_meas : cell_type==\"18650\" ? 18.5 : cell_type==\"21700\" ? 21.6 : 26.5;\ncell_l = (cell_l_meas > 0 ? cell_l_meas : cell_type==\"18650\" ? 65.0 : cell_type==\"21700\" ? 70.9 : 65.4) + cell_tab;\ncell_r = cell_d/2;\n\ncup_od  = hole_d - hole_clr;\ncup_id  = cup_od - 2*wall;\nRin     = cup_id/2;\n\nslab_t  = pcb_bot_h + pcb_t + pcb_top_h;   // Board-Querschnitt (Dicke)\n\n// Board-Lage im Querschnitt (y = Dickenrichtung, Modemkarte zeigt nach -y)\nboard_y0 = cell_arr==\"both\"\n    ? -slab_t/2\n    : -sqrt(pow(Rin-clr,2) - pow(pcb_w/2,2));\npcb_y0   = board_y0 + pcb_bot_h;               // Unterseite Leiterplatte\ncell_y_top = board_y0 + slab_t + clr + cell_r; // Zelle auf der Bauteil-Oberseite\ncell_y_bot = board_y0 - clr - cell_r;          // Zelle auf der Modemkarten-Seite\ncells_y  = cell_arr==\"both\" ? [cell_y_bot, cell_y_top] : [cell_y_top];\n\nfit_cells = min([for (y = cells_y) (Rin-clr) - (abs(y)+cell_r)]);\nfit_board = (Rin-clr) - sqrt(pow(pcb_w/2,2) + pow(max(abs(board_y0), abs(board_y0+slab_t)),2));\nfits = fit_cells >= 0 && fit_board >= 0;\n\n// H\u00f6hen\nstack_l   = max(pcb_l, cell_l);\nz_stack0  = -board_top_gap - stack_l;          // Unterkante Board/Akku\nz_floor   = z_stack0 - reg_h;                  // Oberkante Boden\ncup_bot   = z_floor - floor_t;                 // Unterkante Topf\ncup_depth = -cup_bot;\n\ntop_od    = hole_d + bezel_add;                // Antennenzone aussen (Gewinde-Aussen-\u00d8)\ntop_id    = top_od - 2*(top_wall + 2*thr_e);\ncone_h    = (top_id - cup_id)/2;               // 45\u00b0-\u00dcbergang innen\nlte_z0    = max(lte_gap_metal, cone_h + 0.3);   // Folie oberhalb des Kegels\ntop_h     = lte_z0 + lte_w + lte_top_gap;      // Innenh\u00f6he Antennenzone ab z=0\nlid_od    = top_od + 2*(thr_clr + lid_wall);\nflange_d  = top_od;                          // Flansch so breit wie die Antennenzone\nplug_h    = 4;                                 // Steckring Boden\ntotal_up  = top_h + lid_t;                     // \u00dcberstand \u00fcber die Lampe\n\nlte_circ  = PI*(top_id - 2*lte_t);\nlte_span  = 360*min(lte_l, lte_circ)/lte_circ; // Winkel der Folie\nlte_a0    = chg_ang + (360-lte_span)/2;        // L\u00fccke zentriert auf Ladebuchse\nlte_gap_mm= lte_circ - lte_l;\n\n// Antennentr\u00e4ger\ncar_base_h = 2.0;\nplate_t    = 1.6;\nplate_z    = top_h - 0.3 - gps_h - plate_t;    // Unterkante Patch-Platte\nleg_r      = Rin - 4;                          // Beine innerhalb des Topf-Durchmessers\nplate_s    = gps_l + 6;\n\necho(str(\"=== Tacho-Tracker: Loch \", hole_d, \" mm, Zelle \", cell_type, \" (\", cell_arr, \")\"));\necho(str(\"Topf aussen \", cup_od, \" / innen \", cup_id, \" mm, Tiefe unter Lampe \", cup_depth, \" mm, Gesamth\u00f6he \", cup_depth + total_up, \" mm\"));\necho(str(\"Antennenzone aussen \", top_od, \" (Deckel \", lid_od, \") mm, \u00dcberstand \", total_up, \" mm\"));\necho(str(\"LTE-Ring: Umfang \", round(lte_circ), \" mm, Folie belegt \", round(lte_span), \" Grad, L\u00fccke \", round(lte_gap_mm), \" mm\"));\necho(str(\"Reserve Akku \", round(fit_cells*100)/100, \" mm, Reserve Board \", round(fit_board*100)/100, \" mm\"));\nif (!fits) echo(\"!!! PASST NICHT: Zelle/Anordnung f\u00fcr dieses Loch zu gross (rot dargestellt) !!!\");\nif (lte_l > lte_circ) echo(\"!!! LTE-Folie l\u00e4nger als Ringumfang \u2013 \u00fcberlappt !!!\");\nif (chg_z + chg_body_d/2 > plate_z) echo(\"!!! Ladebuchse kollidiert mit Patch-Tr\u00e4ger \u2013 chg_z senken !!!\");\n\n// ----------------------------------------------------------------- Gewinde\n// Einfaches eing\u00e4ngiges Rundgewinde: verdrehte exzentrische Scheibe\nmodule thread_ext(od, len) {\n    linear_extrude(height=len, twist=-360*len/thr_p, slices=ceil(len/thr_p*48), convexity=4)\n        translate([thr_e,0]) circle(r=od/2 - thr_e, $fn=72);\n}\n\n// ----------------------------------------------------------------- Geh\u00e4use (Topf + Antennenzone)\nmodule body() {\n    col = fits ? \"SteelBlue\" : \"Red\";\n    color(col, 0.9)\n    difference() {\n        union() {\n            // Topf (unten offen, Boden ist ein eigenes Teil)\n            translate([0,0,z_floor]) cylinder(d=cup_od, h=-z_floor + eps);\n            // Flansch = Unterteil der Antennenzone, liegt auf der Lampe\n            cylinder(d=flange_d, h=flange_t);\n            // Antennenzone: Kern + Gewinde oben\n            cylinder(d=top_od - 4*thr_e, h=top_h);\n            translate([0,0,top_h - thr_len]) thread_ext(top_od, thr_len);\n        }\n        // Innenraum Topf\n        translate([0,0,z_floor - 1]) cylinder(d=cup_id, h=-z_floor + 1 + eps);\n        // \u00dcbergang Topf -> Antennenzone als 45\u00b0-Kegel ab z=0 (druckbar, tr\u00e4gt den Antennentr\u00e4ger)\n        translate([0,0,-eps]) cylinder(d1=cup_id, d2=top_id, h=cone_h + 2*eps);\n        // Innenraum Antennenzone\n        translate([0,0,cone_h]) cylinder(d=top_id, h=top_h + 1);\n        // Nut f\u00fcr Flanschdichtung (Unterseite)\n        translate([0,0,-eps]) difference() {\n            cylinder(d=flange_d - 1.6, h=gasket_t - 0.5);\n            cylinder(d=cup_od + 1, h=gasket_t);\n        }\n        // Ladebuchse seitlich\n        rotate([0,0,chg_ang]) translate([0,0,chg_z]) rotate([0,90,0])\n            cylinder(d=chg_d, h=top_od);\n    }\n    color(col, 0.9) pcb_rails();\n}\n\n// Boden mit Steckring, Kabelloch und St\u00fctzrippen (Board/Akku stehen darauf)\nmodule bottom() {\n    color(fits ? \"SteelBlue\" : \"Red\", 0.9) {\n        difference() {\n            union() {\n                cylinder(d=cup_od, h=floor_t);\n                cylinder(d=cup_id - 0.3, h=floor_t + plug_h);\n            }\n            translate([0,0,floor_t]) cylinder(d=cup_id - 0.3 - 2*1.6, h=plug_h + 1);\n            translate([0,0,-1]) cylinder(d=cable_d, h=floor_t + 2);\n        }\n        for (a = [0, 120, 240]) rotate([0,0,a])\n            translate([Rin - 5.5, -1, 0]) cube([5.2, 2, floor_t + reg_h]);\n    }\n}\nmodule bottom_placed() { translate([0,0,z_floor - floor_t]) bottom(); }\n\nmodule pcb_rails() {\n    engage = 1.5;     // Eingriff Leiterplattenkante\n    rib    = 1.2;     // Rippenbreite oberhalb/unterhalb der Leiterplatte\n    for (s = [-1, 1])\n        intersection() {\n            translate([0,0,z_stack0]) cylinder(d=cup_id + eps, h=stack_l);\n            difference() {\n                translate([s>0 ? pcb_w/2 - engage : -Rin - 1, pcb_y0 - rib, z_stack0])\n                    cube([Rin + 1 - (pcb_w/2 - engage), pcb_t + 2*rib, stack_l]);\n                // Schlitz\n                translate([s>0 ? pcb_w/2 - engage - 1 : -pcb_w/2 - 0.3, pcb_y0 - 0.15, z_stack0 - 1])\n                    cube([engage + 1.3, pcb_t + 0.3, stack_l + 3]);\n            }\n        }\n}\n\n// ----------------------------------------------------------------- Deckel (Schraubdeckel)\nmodule lid() {\n    color(\"SlateGray\", 0.95)\n    difference() {\n        cylinder(d=lid_od, h=thr_len + lid_t + 1);\n        translate([0,0,-eps]) {\n            // Innengewinde = Aussengewinde + Spiel\n            linear_extrude(height=thr_len + 1, twist=-360*(thr_len+1)/thr_p,\n                           slices=ceil((thr_len+1)/thr_p*48), convexity=4)\n                translate([thr_e,0]) circle(r=top_od/2 - thr_e + thr_clr, $fn=72);\n        }\n        // Griffrillen aussen\n        for (a = [0:15:359]) rotate([0,0,a]) translate([lid_od/2 + 0.3, 0, -1])\n            cylinder(d=1.6, h=thr_len + lid_t + 3, $fn=12);\n    }\n}\n// Deckel in Einbaulage: Unterkante Gewinde auf z = top_h - thr_len\nmodule lid_placed() { translate([0,0,top_h - thr_len]) lid(); }\n\n// ----------------------------------------------------------------- Antennentr\u00e4ger\nmodule carrier() {\n    color(\"Orange\", 0.95) {\n        // Grundring, sitzt im 45\u00b0-Kegel \u00fcber z=0\n        difference() {\n            translate([0,0,0.2]) cylinder(d1=cup_id - 0.2, d2=top_id - 0.6, h=cone_h - 0.2);\n            translate([0,0,-1]) cylinder(d=2*(leg_r - 3.5), h=cone_h + 2);\n        }\n        // 3 Beine\n        for (a = [chg_ang + 60, chg_ang + 180, chg_ang + 300]) rotate([0,0,a])\n            translate([leg_r - 1.5, 0, 0]) cylinder(d=3, h=plate_z + plate_t, $fn=24);\n        // Patch-Platte (Masseplatte: oben Kupferband aufkleben)\n        difference() {\n            translate([0,0,plate_z]) intersection() {\n                cylinder(r=leg_r + 1.5, h=plate_t);\n                translate([-plate_s/2, -plate_s/2, 0]) cube([plate_s, plate_s, plate_t]);\n            }\n            // Kabeldurchgang GNSS\n            translate([0, 0, plate_z - 1]) cylinder(d=4, h=plate_t + 2, $fn=24);\n        }\n        // Arme zur Platte\n        for (a = [chg_ang + 60, chg_ang + 180, chg_ang + 300]) rotate([0,0,a])\n            hull() {\n                translate([leg_r - 1.5, 0, plate_z]) cylinder(d=3, h=plate_t, $fn=24);\n                translate([plate_s/2 - 3, 0, plate_z]) cylinder(d=3, h=plate_t, $fn=24);\n            }\n    }\n}\n\n// ----------------------------------------------------------------- Klemmring + Dichtungen\nmodule clamp_ring() {\n    color(\"DimGray\", 0.95)\n    difference() {\n        union() {\n            cylinder(d=cup_od + 0.3 + 2*clamp_w, h=clamp_t);\n            translate([cup_od/2 + clamp_w - 1, -5, 0]) cube([8, 10, clamp_t]); // Klemmlasche\n        }\n        translate([0,0,-1]) cylinder(d=cup_od + 0.3, h=clamp_t + 2);\n        translate([cup_od/2 - 1, -0.75, -1]) cube([20, 1.5, clamp_t + 2]);   // Schlitz\n        translate([cup_od/2 + clamp_w + 3.5, 6, clamp_t/2]) rotate([90,0,0])\n            cylinder(d=screw_d, h=12, $fn=24);                                // M3 quer\n    }\n}\nmodule clamp_placed() { translate([0,0,-lamp_t - clamp_t]) clamp_ring(); }\n\nmodule gasket_flange() {\n    color(\"Black\", 0.9)\n    difference() { cylinder(d=flange_d - 2.4, h=gasket_t); translate([0,0,-1]) cylinder(d=cup_od + 1.4, h=gasket_t + 2); }\n}\nmodule gasket_lid() {\n    color(\"Black\", 0.9)\n    difference() { cylinder(d=top_od - 4*thr_e - 0.4, h=1.0); translate([0,0,-1]) cylinder(d=top_id + 0.4, h=3); }\n}\n\n// ----------------------------------------------------------------- Einbauteile (nur Anzeige)\nmodule parts() {\n    // Board stehend\n    translate([0, 0, z_stack0 + stack_l - pcb_l]) {\n        color(\"ForestGreen\") translate([-pcb_w/2, pcb_y0, 0]) cube([pcb_w, pcb_t, pcb_l]);\n        color(\"DarkGreen\", 0.6) translate([-pcb_w/2 + 1, pcb_y0 + pcb_t, 2]) cube([pcb_w - 2, pcb_top_h, pcb_l - 4]);\n        color(\"Silver\") translate([-pcb_w/2, board_y0, 2]) cube([pcb_w, pcb_bot_h, 51]);   // Modemkarte\n    }\n    // Akkus\n    for (y = cells_y)\n        color(fits ? \"Gold\" : \"Red\") translate([0, y, z_stack0]) cylinder(d=cell_d, h=cell_l - cell_tab);\n    // Regler\n    color(\"Purple\", 0.8) translate([-15, -10, z_floor + 1]) cube([30, 20, reg_h - 2]);\n    // GNSS-Patch\n    color(\"Tan\") translate([-gps_l/2, -gps_w/2, plate_z + plate_t]) cube([gps_l, gps_w, gps_h]);\n    // LTE-Folie als Ring\n    color(\"Gold\", 0.85) translate([0,0,lte_z0])\n        rotate([0,0,lte_a0])\n        rotate_extrude(angle=lte_span, $fn=120)\n            translate([top_id/2 - lte_t, 0]) square([lte_t, lte_w]);\n    // Ladebuchse\n    color(\"Silver\") rotate([0,0,chg_ang]) translate([top_id/2 - chg_len + top_wall + 2*thr_e, 0, chg_z]) rotate([0,90,0])\n        cylinder(d=chg_body_d, h=chg_len);\n    // Lampenblech (Ausschnitt)\n    color(\"LightGray\", 0.35) translate([0,0,-lamp_t]) difference() {\n        cylinder(d=hole_d + 50, h=lamp_t);\n        translate([0,0,-1]) cylinder(d=hole_d, h=lamp_t + 2);\n    }\n}\n\n// ----------------------------------------------------------------- Ansichten\nmodule assembled(ex=0) {\n    body();\n    translate([0,0, -2.0*ex]) bottom_placed();\n    translate([0,0, 1.0*ex]) carrier();\n    translate([0,0, 3.5*ex]) lid_placed();\n    translate([0,0, top_h - 1.0 + 3.0*ex]) gasket_lid();\n    translate([0,0, -0.5*ex]) gasket_flange();\n    translate([0,0, -2.5*ex]) clamp_placed();\n    if (show_parts) translate([0,0,-1.5*ex*0]) parts();\n}\n\nif (view_mode == \"assembled\") assembled(0);\nelse if (view_mode == \"exploded\") assembled(25);\nelse if (view_mode == \"section\") difference() {\n    assembled(0);\n    translate([0, -100, -200]) cube([200, 200, 400]);   // Halbschnitt (x>0 weg)\n}\nelse if (view_mode == \"cross\") difference() {   // Querschnitt von oben auf halber Topfh\u00f6he\n    assembled(0);\n    translate([-200, -200, z_stack0 + stack_l/2]) cube([400, 400, 400]);\n}\nelse if (view_mode == \"body\")    translate([0,0,top_h]) rotate([180,0,0]) body();   // Druck kopf\u00fcber\nelse if (view_mode == \"bottom\")  bottom();\nelse if (view_mode == \"lid\")     translate([0,0,thr_len + lid_t + 1]) rotate([180,0,0]) lid();\nelse if (view_mode == \"carrier\") carrier();\nelse if (view_mode == \"clamp\")   clamp_ring();\nelse if (view_mode == \"gaskets\") { gasket_flange(); translate([flange_d + 5, 0, 0]) gasket_lid(); }\nelse if (view_mode == \"gasket_flange\") gasket_flange();\nelse if (view_mode == \"gasket_lid\") gasket_lid();\nelse if (view_mode == \"print\") {\n    // Druckanordnung: Geh\u00e4use kopf\u00fcber (Gewinde/Rand auf dem Bett, ohne St\u00fctzen),\n    // Deckel kopf\u00fcber, Boden/Tr\u00e4ger/Ring/Dichtungen flach\n    translate([0,0,top_h]) rotate([180,0,0]) body();\n    translate([lid_od + 8, 0, thr_len + lid_t + 1]) rotate([180,0,0]) lid();\n    translate([0, lid_od + 8, 0]) bottom();\n    translate([lid_od + 8, lid_od + 8, -0.2]) carrier();\n    translate([2*(lid_od + 8), 0, 0]) clamp_ring();\n    translate([2*(lid_od + 8), lid_od + 8, 0]) gasket_flange();\n    translate([2*(lid_od + 8), 2*(lid_od + 8), 0]) gasket_lid();\n}\n";
+const TEMPLATE_CUT = "// ----------------------------------------------------------------- Ableitungen";
+
+/* ---------- Parameterdefinition ----------
+   t: n=Zahl, s=Auswahl, b=bool                                             */
+const GROUPS = [
+ {id:"lamp", title:"Lampe & Tacholoch", params:[
+  {k:"hole_d",t:"n",d:48,l:"Tacholoch-Ø",u:"mm",h:"<b>Messen!</b> Üblich 48 oder 60 mm. Bestimmt den Topf-Ø und damit, welche Zellen passen."},
+  {k:"hole_clr",t:"n",d:0.4,l:"Spiel Topf ↔ Loch",u:"mm",h:"Durchmesser-Spiel"},
+  {k:"lamp_t",t:"n",d:1.0,l:"Blechdicke am Loch",u:"mm",h:"<b>Messen!</b> Bestimmt die Lage des Klemmrings"}
+ ]},
+ {id:"bat", title:"Akku", params:[
+  {k:"cell_type",t:"s",o:["18650","21700","26650"],d:"21700",l:"Zellentyp",h:"21700 ≈ 5–6 Ah · 18650 ≈ 3,5 Ah · 26650 ≈ 5 Ah"},
+  {k:"cell_arr",t:"s",o:["one","both"],d:"one",l:"Anordnung",h:"one = eine Zelle neben dem Board · both = je eine Zelle auf beiden Seiten des Boards (parallel)"},
+  {k:"cell_d_meas",t:"n",d:0,l:"Gemessener Zellen-Ø",u:"mm",h:"0 = Tabellenwert. <b>Messen!</b> inkl. Hülle"},
+  {k:"cell_l_meas",t:"n",d:0,l:"Gemessene Zellenlänge",u:"mm",h:"0 = Tabellenwert, ohne Lötfahnen"},
+  {k:"cell_tab",t:"n",d:2.0,l:"Zuschlag Lötfahnen/Nickel",u:"mm"}
+ ]},
+ {id:"board", title:"Board T-PCIE", params:[
+  {k:"pcb_l",t:"n",d:74.78,l:"Boardlänge (steht senkrecht)",u:"mm",h:"aus DXF/STEP"},
+  {k:"pcb_w",t:"n",d:31.01,l:"Boardbreite",u:"mm",h:"aus DXF/STEP"},
+  {k:"pcb_t",t:"n",d:1.6,l:"PCB-Dicke",u:"mm"},
+  {k:"pcb_top_h",t:"n",d:3.5,l:"Bauhöhe Oberseite",u:"mm",h:"<b>Messen!</b> Seite zur Zelle"},
+  {k:"pcb_bot_h",t:"n",d:9.0,l:"Bauhöhe Unterseite inkl. Modemkarte",u:"mm",h:"<b>Messen!</b> inkl. gesteckter Karte und u.FL"},
+  {k:"board_top_gap",t:"n",d:1.5,l:"Board-Oberkante unter Lampe",u:"mm",h:"Abstand zum Antennenträger"}
+ ]},
+ {id:"ant", title:"Antennen", params:[
+  {k:"gps_l",t:"n",d:25,l:"GPS-Patch Länge",u:"mm",h:"<b>Messen!</b>"},
+  {k:"gps_w",t:"n",d:25,l:"GPS-Patch Breite",u:"mm",h:"<b>Messen!</b>"},
+  {k:"gps_h",t:"n",d:8,l:"GPS-Patch Höhe",u:"mm",h:"<b>Messen!</b> inkl. LNA-Platine"},
+  {k:"lte_l",t:"n",d:110,l:"LTE-Folie Länge",u:"mm",h:"<b>Messen!</b> liegt als Ring innen an der Wand"},
+  {k:"lte_w",t:"n",d:20,l:"LTE-Folie Breite",u:"mm",h:"<b>Messen!</b> = Höhe des Rings, bestimmt den Überstand"},
+  {k:"lte_t",t:"n",d:0.3,l:"LTE-Folie Dicke",u:"mm"},
+  {k:"lte_gap_metal",t:"n",d:2.5,l:"Abstand Folie → Lampenblech",u:"mm",h:"mindestens bis über den inneren Kegel"},
+  {k:"lte_top_gap",t:"n",d:0.5,l:"Abstand Folie → Deckel",u:"mm"}
+ ]},
+ {id:"chg", title:"Ladebuchse", params:[
+  {k:"chg_d",t:"n",d:7.0,l:"Bohrung Ø",u:"mm",h:"<b>Messen!</b>"},
+  {k:"chg_body_d",t:"n",d:9.0,l:"Buchsenkörper innen Ø",u:"mm",h:"<b>Messen!</b> inkl. Mutter"},
+  {k:"chg_len",t:"n",d:12,l:"Einbautiefe",u:"mm",h:"<b>Messen!</b>"},
+  {k:"chg_ang",t:"n",d:270,l:"Richtung",u:"°",step:5,h:"0 = +x · 90 = +y · 270 = nach hinten zum Fahrer. Die Lücke im LTE-Ring liegt automatisch hier."},
+  {k:"chg_z",t:"n",d:7.5,l:"Höhe der Mitte über der Lampe",u:"mm"}
+ ]},
+ {id:"housing", title:"Gehäuse", params:[
+  {k:"wall",t:"n",d:1.6,l:"Topfwand",u:"mm"},
+  {k:"floor_t",t:"n",d:2.0,l:"Bodenstärke",u:"mm"},
+  {k:"bezel_add",t:"n",d:8,l:"Antennenzone breiter als Loch",u:"mm",h:"mehr = längerer LTE-Ring, aber grösserer Tacho"},
+  {k:"top_wall",t:"n",d:1.6,l:"Wand Antennenzone",u:"mm",h:"ohne Gewinde"},
+  {k:"flange_t",t:"n",d:2.0,l:"Flanschdicke",u:"mm"},
+  {k:"reg_h",t:"n",d:10,l:"Reglerraum unten",u:"mm",h:"Spannungsregler-Platine"},
+  {k:"cable_d",t:"n",d:6,l:"Kabelloch unten",u:"mm",h:"Lichtmaschine / LED-Scheinwerfer"},
+  {k:"clr",t:"n",d:0.5,l:"Luft zwischen Teilen",u:"mm"}
+ ]},
+ {id:"thread", title:"Schraubdeckel", params:[
+  {k:"thr_p",t:"n",d:2.5,l:"Gewindesteigung",u:"mm"},
+  {k:"thr_e",t:"n",d:0.6,l:"Gewinde-Exzenter",u:"mm",h:"Gewindetiefe = 2 × Exzenter"},
+  {k:"thr_len",t:"n",d:6,l:"Gewindelänge",u:"mm"},
+  {k:"thr_clr",t:"n",d:0.35,l:"Gewindespiel (radial)",u:"mm",h:"bei schwergängigem Deckel erhöhen"},
+  {k:"lid_t",t:"n",d:2.0,l:"Deckelstärke",u:"mm"},
+  {k:"lid_wall",t:"n",d:1.6,l:"Deckelwand",u:"mm"}
+ ]},
+ {id:"seal", title:"Dichtungen & Klemmring", params:[
+  {k:"gasket_t",t:"n",d:1.5,l:"Flanschdichtung Dicke",u:"mm",h:"TPU 85A–95A"},
+  {k:"clamp_t",t:"n",d:4,l:"Klemmring Höhe",u:"mm"},
+  {k:"clamp_w",t:"n",d:5,l:"Klemmring Breite",u:"mm"},
+  {k:"screw_d",t:"n",d:3.2,l:"Klemmschraube Loch",u:"mm",h:"3,2 = M3"}
+ ]},
+ {id:"view", title:"Ansicht (OpenSCAD)", params:[
+  {k:"view_mode",t:"s",o:["assembled","exploded","section","cross","print","body","bottom","lid","carrier","clamp","gaskets"],d:"assembled",l:"Ansicht",h:"section = Halbschnitt · cross = Querschnitt · print = alle Teile druckbereit · Einzelteile zum STL-Export"},
+  {k:"show_parts",t:"b",d:true,l:"Board, Akku, Antennen zeigen",h:"nur Vorschau, nie im Export"},
+  {k:"$fn",t:"n",d:96,l:"Rundungsauflösung ($fn)",step:1}
+ ]}
+];
+const CELLS = {"18650":{d:18.5,l:65.0,ah:3.5},"21700":{d:21.6,l:70.9,ah:5.5},"26650":{d:26.5,l:65.4,ah:5.0}};
+const P = {}; GROUPS.forEach(g=>g.params.forEach(p=>{p.g=g.id;P[p.k]=p;}));
+const LS_KEY = "tacho_tracker_cfg", CFG_FORMAT = "tacho-tracker-konfiguration", DEF_NAME = "Tacho-Tracker";
+
+/* ---------- Zustand ---------- */
+let state = {};
+function defaults(){ const s={}; for(const k in P) s[k]=P[k].d; return s; }
+state = defaults();
+let cfgName = DEF_NAME;
+try{ const sv = JSON.parse(localStorage.getItem(LS_KEY)||"null"); if(sv&&sv.state) Object.assign(state, sv.state); if(sv&&sv.name) cfgName=sv.name; }catch(e){}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({state, name:cfgName})); }catch(e){} }
+
+/* ---------- Formular ---------- */
+const form = document.getElementById("form");
+GROUPS.forEach((g,gi)=>{
+  const det = document.createElement("details"); det.className="grp"; det.open = gi<3;
+  det.innerHTML = `<summary><span class="num">${String(gi+1).padStart(2,"0")}</span>${g.title}<span class="chg" id="chg_${g.id}"></span></summary><div class="fields"></div>`;
+  const box = det.querySelector(".fields");
+  g.params.forEach(p=>{
+    const f = document.createElement("div"); f.className="f"; f.id="f_"+p.k;
+    let ctl;
+    if(p.t==="s") ctl = `<select id="i_${p.k}">${p.o.map(o=>`<option>${o}</option>`).join("")}</select>`;
+    else if(p.t==="b") ctl = `<label class="chk"><input type="checkbox" id="i_${p.k}"> aktiv</label>`;
+    else ctl = `<input type="number" id="i_${p.k}" step="${p.step||0.1}">`;
+    f.innerHTML = `<label><span>${p.l}</span><code>${p.k}</code></label><div class="ctl">${ctl}${p.u?`<span class="unit">${p.u}</span>`:""}<button class="rst" title="Standardwert">↺</button></div>${p.h?`<div class="help">${p.h}</div>`:""}`;
+    box.appendChild(f);
+    const inp = f.querySelector("#i_"+CSS.escape(p.k));
+    const ev = p.t==="s"||p.t==="b" ? "change" : "input";
+    inp.addEventListener(ev, ()=>{
+      state[p.k] = p.t==="b" ? inp.checked : p.t==="n" ? (inp.value===""?NaN:parseFloat(inp.value)) : inp.value;
+      update();
+    });
+    f.querySelector(".rst").addEventListener("click",()=>{ state[p.k]=p.d; fill(); update(); });
+  });
+  form.appendChild(det);
+});
+function fill(){
+  for(const k in P){ const p=P[k], el=document.getElementById("i_"+k); if(!el) continue;
+    if(p.t==="b") el.checked=!!state[k]; else el.value = (typeof state[k]==="number"&&isNaN(state[k]))?"":state[k]; }
+}
+function isDefault(k){ return state[k]===P[k].d; }
+
+/* ---------- SCAD-Generierung ---------- */
+function fmt(v){ return String(Math.round(v*100)/100); }
+function scadVal(p,v){ if(p.t==="s") return `"${v}"`; if(p.t==="b") return v?"true":"false"; return String(Math.round(v*10000)/10000); }
+function esc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+function generate(){
+  const cut = TEMPLATE.indexOf(TEMPLATE_CUT);
+  let head = TEMPLATE.slice(0,cut), tail = TEMPLATE.slice(cut);
+  const changed = [];
+  for(const k in P){ const p=P[k];
+    const v = state[k]; if(p.t==="n"&&isNaN(v)) continue;
+    const re = new RegExp("((?:^|;)[ \\t]*"+esc(k)+"[ \\t]*=[ \\t]*)([^;\\n]*)(;)","m");
+    head = head.replace(re,(m,a,b,c)=>{ if(isDefault(k)) return m; changed.push(k); return a+scadVal(p,v)+c; });
+  }
+  const stamp = `// Erzeugt mit dem Tacho-Tracker-Konfigurator am ${new Date().toLocaleString("de-CH")}\n// Geänderte Parameter: ${changed.length?changed.join(", "):"keine (Standardwerte)"}\n`;
+  return {code: stamp + head + tail, changed};
+}
+
+/* ---------- Abgeleitete Masse (wie Abschnitt „Ableitungen“ der .scad) ---------- */
+function derive(){
+  const s = state, c = CELLS[s.cell_type];
+  const cell_d = s.cell_d_meas > 0 ? s.cell_d_meas : c.d;
+  const cell_l = (s.cell_l_meas > 0 ? s.cell_l_meas : c.l) + s.cell_tab, cell_r = cell_d/2;
+  const cup_od = s.hole_d - s.hole_clr, cup_id = cup_od - 2*s.wall, Rin = cup_id/2;
+  const slab_t = s.pcb_bot_h + s.pcb_t + s.pcb_top_h;
+  const both = s.cell_arr==="both";
+  const board_y0 = both ? -slab_t/2 : -Math.sqrt(Math.max(0, (Rin-s.clr)**2 - (s.pcb_w/2)**2));
+  const pcb_y0 = board_y0 + s.pcb_bot_h;
+  const cy_top = board_y0 + slab_t + s.clr + cell_r, cy_bot = board_y0 - s.clr - cell_r;
+  const cells_y = both ? [cy_bot, cy_top] : [cy_top];
+  const fit_cells = Math.min(...cells_y.map(y => (Rin-s.clr) - (Math.abs(y)+cell_r)));
+  const fit_board = (Rin-s.clr) - Math.sqrt((s.pcb_w/2)**2 + Math.max(Math.abs(board_y0), Math.abs(board_y0+slab_t))**2);
+  const fits = fit_cells >= 0 && fit_board >= 0;
+  const stack_l = Math.max(s.pcb_l, cell_l);
+  const z_stack0 = -s.board_top_gap - stack_l, z_floor = z_stack0 - s.reg_h, cup_bot = z_floor - s.floor_t, cup_depth = -cup_bot;
+  const top_od = s.hole_d + s.bezel_add, top_id = top_od - 2*(s.top_wall + 2*s.thr_e);
+  const cone_h = (top_id - cup_id)/2;
+  const lte_z0 = Math.max(s.lte_gap_metal, cone_h + 0.3);
+  const top_h = lte_z0 + s.lte_w + s.lte_top_gap;
+  const lid_od = top_od + 2*(s.thr_clr + s.lid_wall);
+  const total_up = top_h + s.lid_t;
+  const lte_circ = Math.PI*(top_id - 2*s.lte_t);
+  const lte_span = 360*Math.min(s.lte_l, lte_circ)/lte_circ;
+  const lte_a0 = s.chg_ang + (360-lte_span)/2;
+  const lte_gap_mm = lte_circ - s.lte_l;
+  const plate_t = 1.6, plate_z = top_h - 0.3 - s.gps_h - plate_t;
+  const n_cells = cells_y.length, ah = n_cells * c.ah;
+  return {cell_d,cell_l,cell_r,cup_od,cup_id,Rin,slab_t,board_y0,pcb_y0,cells_y,fit_cells,fit_board,fits,stack_l,z_stack0,z_floor,cup_bot,cup_depth,
+          top_od,top_id,cone_h,lte_z0,top_h,lid_od,total_up,lte_circ,lte_span,lte_a0,lte_gap_mm,plate_t,plate_z,n_cells,ah};
+}
+
+/* ---------- Prüfungen ---------- */
+function checks(d){
+  const s=state, w=[];
+  for(const k in P){ const p=P[k]; const el=document.getElementById("f_"+k);
+    const bad = (p.t==="n"&&isNaN(s[k])); el.classList.toggle("bad",bad); if(bad) w.push(`„${p.l}“ ist ungültig – im Code bleibt der alte Wert.`); }
+  if(d.fit_cells < 0) w.push(`Akku passt nicht: es fehlen ${fmt(-d.fit_cells)} mm im Topf (Ø innen ${fmt(d.cup_id)} mm). ${s.cell_arr==="both" ? "Anordnung „one“ oder kleinere Zellen wählen." : "Kleinere Zelle wählen."}`);
+  else w.push(`Info: Akku passt – Reserve ${fmt(d.fit_cells)} mm${d.fit_cells < 1 ? " (knapp: Zelle und Loch nachmessen)" : ""}.`);
+  if(d.fit_board < 0) w.push(`Board passt nicht in den Topf (fehlt ${fmt(-d.fit_board)} mm).`);
+  if(s.lte_l > d.lte_circ) w.push(`LTE-Folie (${fmt(s.lte_l)} mm) ist länger als der Ringumfang (${fmt(d.lte_circ)} mm) – „Antennenzone breiter als Loch“ erhöhen.`);
+  else w.push(`Info: LTE-Ring belegt ${Math.round(d.lte_span)}° des Umfangs, Lücke ${fmt(d.lte_gap_mm)} mm bei der Ladebuchse.`);
+  const chg_arc = s.chg_body_d + 2;
+  if(d.lte_gap_mm < chg_arc) w.push(`Ladebuchse (${fmt(s.chg_body_d)} mm) passt nicht in die Lücke des LTE-Rings (${fmt(d.lte_gap_mm)} mm).`);
+  if(s.chg_z + s.chg_body_d/2 > d.plate_z) w.push(`Ladebuchse stösst an den Patch-Träger – Höhe auf höchstens ${fmt(d.plate_z - s.chg_body_d/2)} mm senken.`);
+  if(s.chg_z - s.chg_body_d/2 < s.flange_t) w.push(`Ladebuchse sitzt zu tief (unter ${fmt(s.flange_t)} mm Flansch) – Höhe erhöhen.`);
+  if(s.chg_z + s.chg_d/2 > d.top_h - s.thr_len) w.push("Ladebuchse liegt im Gewindebereich – Höhe senken.");
+  if(d.lte_z0 > s.lte_gap_metal + 0.01) w.push(`Info: LTE-Folie beginnt ${fmt(d.lte_z0)} mm über der Lampe (über dem inneren Kegel), nicht bei ${fmt(s.lte_gap_metal)} mm.`);
+  if(d.lte_z0 < 2) w.push("LTE-Folie liegt weniger als 2 mm über dem Lampenblech – Empfang leidet.");
+  if(d.plate_z < d.lte_z0) w.push("GPS-Patch-Träger liegt unterhalb der LTE-Folie – Patch zu hoch für die Antennenzone.");
+  w.push(`Info: Der Topf braucht unter dem Loch ${fmt(d.cup_depth)} mm freie Tiefe. <b>Messen!</b>`);
+  if(s.wall < 1.2) w.push("Topfwand unter 1,2 mm ist für FDM sehr dünn.");
+  if(s.thr_clr < 0.2) w.push("Gewindespiel unter 0,2 mm – Deckel klemmt bei FDM leicht.");
+  if(s.hole_clr < 0.2) w.push("Sehr wenig Spiel im Loch – Lackschicht und Grat beachten.");
+  if(s.cell_arr==="both") w.push("Info: Zwei Zellen parallel (1S2P) – gleiche Zellen, vorher auf gleiche Spannung bringen.");
+  return w;
+}
+
+/* ---------- Schnittzeichnungen ---------- */
+let view="side";
+document.querySelectorAll("#vtabs button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("#vtabs button").forEach(x=>x.classList.toggle("on",x===b));update();});
+const C={shell:"#3a4247",cell:"#4a6fb5",bad:"#c0392b",board:"#2f7d4f",card:"#8b949a",comp:"#7fb08f",gps:"#c9a46b",lte:"#d1561c",lid:"#59636a",lamp:"#b9bec2",reg:"#8a6fc2",chg:"#d4a017",clamp:"#6b7378"};
+function svgCross(d){
+  const s=state, R=d.lid_od/2+4, Y=y=>-y;
+  let g="";
+  // Lampe (Lochrand) und Umrisse oben
+  g+=`<circle r="${d.lid_od/2}" fill="none" stroke="${C.lid}" stroke-width=".4" stroke-dasharray="1.5 1"/>`;
+  g+=`<circle r="${s.hole_d/2}" fill="none" stroke="${C.lamp}" stroke-width=".6"/>`;
+  // LTE-Ring (oben) als Bogen
+  const rr=d.top_id/2, a0=d.lte_a0*Math.PI/180, a1=(d.lte_a0+d.lte_span)*Math.PI/180;
+  const large = d.lte_span>180?1:0;
+  g+=`<path d="M ${rr*Math.cos(a0)} ${Y(rr*Math.sin(a0))} A ${rr} ${rr} 0 ${large} 0 ${rr*Math.cos(a1)} ${Y(rr*Math.sin(a1))}" fill="none" stroke="${C.lte}" stroke-width="1" stroke-opacity=".55"/>`;
+  // Ladebuchse
+  const ca=s.chg_ang*Math.PI/180, ro=d.top_od/2;
+  g+=`<line x1="${ro*Math.cos(ca)}" y1="${Y(ro*Math.sin(ca))}" x2="${(ro-s.chg_len)*Math.cos(ca)}" y2="${Y((ro-s.chg_len)*Math.sin(ca))}" stroke="${C.chg}" stroke-width="${s.chg_body_d}" stroke-opacity=".45"/>`;
+  // Topfwand
+  g+=`<circle r="${(d.cup_od+d.cup_id)/4}" fill="none" stroke="${C.shell}" stroke-width="${s.wall}"/>`;
+  // Board
+  const bx=-s.pcb_w/2;
+  g+=`<rect x="${bx}" y="${Y(d.board_y0+s.pcb_bot_h)}" width="${s.pcb_w}" height="${s.pcb_bot_h}" fill="${C.card}" fill-opacity=".8"/>`;
+  g+=`<rect x="${bx}" y="${Y(d.pcb_y0+s.pcb_t)}" width="${s.pcb_w}" height="${s.pcb_t}" fill="${C.board}"/>`;
+  g+=`<rect x="${bx+1}" y="${Y(d.pcb_y0+s.pcb_t+s.pcb_top_h)}" width="${s.pcb_w-2}" height="${s.pcb_top_h}" fill="${C.comp}" fill-opacity=".8"/>`;
+  // Führungsschienen
+  [-1,1].forEach(sg=>{ const x0 = s.pcb_w/2-1.5; const xr = Math.sqrt(Math.max(0,d.Rin**2-(d.pcb_y0)**2));
+    g+=`<rect x="${sg>0?x0:-xr}" y="${Y(d.pcb_y0+s.pcb_t+1.2)}" width="${xr-x0}" height="${s.pcb_t+2.4}" fill="${C.shell}" fill-opacity=".55"/>`; });
+  // Zellen
+  d.cells_y.forEach(y=>{ g+=`<circle cy="${Y(y)}" r="${d.cell_r}" fill="${d.fit_cells<0?C.bad:C.cell}" fill-opacity=".9"/>`; });
+  const t=(x,y,txt,anc="middle")=>`<text x="${x}" y="${y}" font-size="2.6" text-anchor="${anc}" fill="#69737a" font-family="IBM Plex Mono">${txt}</text>`;
+  g+=t(0,R+3,`Topf Ø ${fmt(d.cup_od)} / innen ${fmt(d.cup_id)} · Loch ${fmt(s.hole_d)} mm`);
+  g+=t(0,-R+1,`Blick von oben · Akku-Reserve ${fmt(d.fit_cells)} mm`);
+  return `<svg viewBox="${-R} ${-R-3} ${2*R} ${2*R+10}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+}
+function svgSide(d){
+  const s=state, W=d.lid_od/2+12, top=d.top_h+s.lid_t+3, bot=d.cup_bot-6, Y=z=>-z;
+  const r=(x,z,w,h,fill,op=1,extra="")=>`<rect x="${x}" y="${Y(z+h)}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fill}" fill-opacity="${op}" ${extra}/>`;
+  let g="";
+  // Lampenblech
+  g+=r(-W,-s.lamp_t,W-s.hole_d/2,s.lamp_t,C.lamp)+r(s.hole_d/2,-s.lamp_t,W-s.hole_d/2,s.lamp_t,C.lamp);
+  // Topf
+  [-1,1].forEach(sg=>{ const xo=sg*d.cup_od/2, xi=sg*d.cup_id/2;
+    g+=r(Math.min(xo,xi),d.z_floor,s.wall,-d.z_floor,C.shell);
+    // Kegel + Antennenzone + Flansch
+    g+=`<polygon points="${xi},${Y(0)} ${sg*d.top_id/2},${Y(d.cone_h)} ${sg*(d.top_od/2-2*s.thr_e)},${Y(d.cone_h)} ${sg*(d.top_od/2-2*s.thr_e)},${Y(0)}" fill="${C.shell}"/>`;
+    g+=r(Math.min(sg*d.top_id/2, sg*(d.top_od/2-2*s.thr_e)),d.cone_h,d.top_od/2-2*s.thr_e-d.top_id/2,d.top_h-d.cone_h,C.shell);
+    g+=r(Math.min(sg*d.top_od/2, sg*(d.top_od/2-2*s.thr_e)),d.top_h-s.thr_len,2*s.thr_e,s.thr_len,C.shell,.6);
+    g+=r(Math.min(sg*d.top_od/2, sg*d.cup_od/2),0,d.top_od/2-d.cup_od/2,s.flange_t,C.shell);
+    // Deckel-Schürze
+    g+=r(Math.min(sg*d.lid_od/2, sg*(d.top_od/2+s.thr_clr)),d.top_h-s.thr_len,s.lid_wall,s.thr_len+1,C.lid);
+    // LTE-Folie
+    g+=r(sg>0?d.top_id/2-s.lte_t-0.6:-d.top_id/2,d.lte_z0,0.6+s.lte_t,s.lte_w,C.lte,.9);
+    // Klemmring
+    g+=r(Math.min(sg*(d.cup_od/2+0.15), sg*(d.cup_od/2+0.15+s.clamp_w)),-s.lamp_t-s.clamp_t,s.clamp_w,s.clamp_t,C.clamp,.8);
+  });
+  // Boden
+  g+=r(-d.cup_od/2,d.cup_bot,d.cup_od,s.floor_t,C.shell);
+  g+=r(-s.cable_d/2,d.cup_bot-0.2,s.cable_d,s.floor_t+0.4,"#fff");
+  // Deckel
+  g+=r(-d.lid_od/2,d.top_h+1,d.lid_od,s.lid_t,C.lid);
+  // Ladebuchse (in Schnittebene projiziert)
+  const sy=Math.sin(s.chg_ang*Math.PI/180), side = sy<0?-1:1;
+  if(Math.abs(sy)>0.3){ const xo=side*d.top_od/2, xi=side*(d.top_od/2-s.chg_len);
+    g+=r(Math.min(xo,xi),s.chg_z-s.chg_body_d/2,s.chg_len,s.chg_body_d,C.chg,.75); }
+  // Board (Dickenrichtung = y)
+  const zb = d.z_stack0 + d.stack_l - s.pcb_l;
+  g+=r(d.board_y0,zb+2,s.pcb_bot_h,51,C.card,.8);
+  g+=r(d.pcb_y0,zb,s.pcb_t,s.pcb_l,C.board);
+  g+=r(d.pcb_y0+s.pcb_t,zb+2,s.pcb_top_h,s.pcb_l-4,C.comp,.8);
+  d.cells_y.forEach(y=>{ g+=r(y-d.cell_r,d.z_stack0,d.cell_d,d.cell_l-s.cell_tab,d.fit_cells<0?C.bad:C.cell,.85,'rx="2"'); });
+  // Regler
+  g+=r(-15,d.z_floor+1,30,s.reg_h-2,C.reg,.7);
+  // GPS + Platte
+  g+=r(-(s.gps_l+6)/2,d.plate_z,s.gps_l+6,d.plate_t,"#e0a040");
+  g+=r(-s.gps_w/2,d.plate_z+d.plate_t,s.gps_w,s.gps_h,C.gps,.95);
+  // Masslinien
+  const t=(x,y,txt,anc="start",rot)=>`<text x="${x}" y="${y}" font-size="2.6" text-anchor="${anc}" fill="#69737a" font-family="IBM Plex Mono"${rot?` transform="rotate(-90 ${x} ${y})"`:""}>${txt}</text>`;
+  const xm=W-4;
+  g+=`<line x1="${xm}" y1="${Y(0)}" x2="${xm}" y2="${Y(d.total_up)}" stroke="#69737a" stroke-width=".25"/>`+t(xm-1,Y(d.total_up/2),`${fmt(d.total_up)} über Lampe`,"middle",1);
+  g+=`<line x1="${xm}" y1="${Y(0)}" x2="${xm}" y2="${Y(d.cup_bot)}" stroke="#69737a" stroke-width=".25"/>`+t(xm-1,Y(d.cup_bot/2),`${fmt(d.cup_depth)} in der Lampe`,"middle",1);
+  g+=t(-W+1,Y(0)-1.5,"Lampe");
+  return `<svg viewBox="${-W} ${Y(top)} ${2*W} ${top-bot}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+}
+
+/* ---------- Code-Anzeige ---------- */
+function escHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderCode(code, changed){
+  const names = new Set(changed);
+  return code.split("\n").map(line=>{
+    const m = line.match(/^\s*([a-z_$][a-z0-9_]*)\s*=/i);
+    const h = m && names.has(m[1]) && !line.includes("Geänderte Parameter");
+    return h ? `<span class="hl">${escHtml(line)}</span>` : escHtml(line);
+  }).join("\n");
+}
+
+/* ---------- Update ---------- */
+let current = "";
+function update(){
+  const d = derive();
+  const ok = [d.total_up,d.cup_depth,d.lid_od].every(x=>isFinite(x));
+  document.getElementById("dU").innerHTML = ok?`${fmt(d.total_up)}<small> mm</small>`:"–";
+  document.getElementById("dD").innerHTML = ok?`${fmt(d.cup_depth)}<small> mm</small>`:"–";
+  document.getElementById("dO").innerHTML = ok?`${fmt(d.lid_od)}<small> mm</small>`:"–";
+  document.getElementById("dSub").innerHTML = ok?`Topf Ø ${fmt(d.cup_od)} (innen ${fmt(d.cup_id)}) · Gesamthöhe ${fmt(d.total_up+d.cup_depth)} mm · ${d.n_cells}× ${state.cell_type} ≈ ${fmt(d.ah)} Ah`:"";
+  document.getElementById("fitBadge").className = "badge " + (d.fits ? "ok" : "bad");
+  document.getElementById("fitBadge").textContent = d.fits ? "passt" : "passt nicht";
+  const w = checks(d);
+  document.getElementById("warns").innerHTML = w.length? w.map(x=>`<div class="w${x.startsWith("Info:")?" ok":""}">${x}</div>`).join("") : `<div class="w ok">Keine Konflikte gefunden.</div>`;
+  document.getElementById("svgbox").innerHTML = ok? (view==="side" ? svgSide(d) : svgCross(d)) : "";
+  const {code, changed} = generate(); current = code;
+  document.getElementById("code").innerHTML = renderCode(code, changed);
+  for(const g of GROUPS){ const n=g.params.filter(p=>!isDefault(p.k)).length; const el=document.getElementById("chg_"+g.id); el.textContent=n+" geändert"; el.classList.toggle("on",n>0); }
+  for(const k in P) document.getElementById("f_"+k).classList.toggle("changed",!isDefault(k));
+  document.querySelectorAll(".preset").forEach(b=>{ const pr=PRESETS[b.dataset.p]; b.classList.toggle("on", Object.keys(pr).every(k=>state[k]===pr[k])); });
+  save();
+  if(typeof markStale==="function") markStale();
+}
+
+/* ---------- Varianten ---------- */
+const PRESETS = {
+  "48": {hole_d:48, cell_type:"21700", cell_arr:"one"},
+  "60": {hole_d:60, cell_type:"18650", cell_arr:"both"},
+  "60one": {hole_d:60, cell_type:"21700", cell_arr:"one"}
+};
+document.querySelectorAll(".preset").forEach(b=>b.onclick=()=>{ Object.assign(state, PRESETS[b.dataset.p]); fill(); update(); status(`Variante „${b.textContent}“ übernommen.`); });
+
+/* ---------- Aktionen ---------- */
+const status = m=>{ const el=document.getElementById("status"); el.textContent=m; clearTimeout(status.t); status.t=setTimeout(()=>el.textContent="",5000); };
+async function copyText(t, msg){ try{ await navigator.clipboard.writeText(t); status(msg); }catch(e){ status("Kopieren nicht erlaubt – Code im Feld markieren und mit Strg/Cmd+C kopieren."); } }
+document.getElementById("copy").onclick = ()=>copyText(current,"Code kopiert – in OpenSCAD in eine neue Datei einfügen.");
+let dlNS = null;
+if(window.claude && window.claude.use){ window.claude.use("downloads").then(ns=>{ dlNS=ns; }).catch(()=>{}); }
+async function offerFile(filename, data, mime){
+  if(!dlNS && window.claude && window.claude.use){ try{ dlNS = await window.claude.use("downloads"); }catch(e){} }
+  if(dlNS){
+    try{ await dlNS.save({filename, data}); return "ok"; }
+    catch(e){ return (e&&e.code==="declined") ? "declined" : "fail"; }
+  }
+  try{
+    const blob = data instanceof Blob ? data : new Blob([data],{type:mime||"application/octet-stream"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    return "ok";
+  }catch(e){ return "fail"; }
+}
+function baseName(){
+  const n = (cfgName||DEF_NAME).normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/ß/g,"ss")
+            .replace(/[^A-Za-z0-9._-]+/g,"_").replace(/^_+|_+$/g,"") || "Tacho_Tracker";
+  return `${n}_${fmt(state.hole_d)}mm_${state.cell_arr==="both"?"2x":"1x"}${state.cell_type}`;
+}
+document.getElementById("dl").onclick = async ()=>{
+  const inClaude = !!dlNS || !!(window.claude && window.claude.use);
+  const r = await offerFile(baseName() + (inClaude ? ".scad.txt" : ".scad"), current, "text/plain");
+  status(r==="ok" ? (inClaude ? "Gespeichert als .scad.txt – Endung „.txt“ entfernen, dann in OpenSCAD öffnen." : "Download gestartet.")
+       : r==="declined" ? "Download abgebrochen." : "Download hier nicht möglich – bitte „Code kopieren“ nutzen.");
+};
+
+/* ---------- Konfiguration speichern / laden ---------- */
+const nameEl = document.getElementById("cfgName");
+nameEl.value = cfgName;
+nameEl.addEventListener("input", ()=>{ cfgName = nameEl.value.trim() || DEF_NAME; save(); });
+function configObject(){
+  const changed = Object.keys(P).filter(k=>!isDefault(k));
+  return { format: CFG_FORMAT, version: 1, name: cfgName, created: new Date().toISOString(),
+           summary: { hole_d: state.hole_d, cell: state.cell_type, arrangement: state.cell_arr, changed }, state };
+}
+document.getElementById("saveCfg").onclick = async ()=>{
+  const r = await offerFile(baseName() + ".json", JSON.stringify(configObject(), null, 2), "application/json");
+  status(r==="ok" ? "Konfiguration gespeichert." : r==="declined" ? "Speichern abgebrochen." : "Speichern hier nicht möglich.");
+};
+function applyConfig(j){
+  if(!j || typeof j!=="object" || !j.state || (j.format && j.format!==CFG_FORMAT)) throw new Error("Keine Konfigurationsdatei dieses Konfigurators.");
+  const ns = defaults(); let unknown = 0, applied = 0;
+  for(const k in j.state){
+    if(!(k in P)){ unknown++; continue; }
+    const p = P[k], v = j.state[k];
+    const ok = p.t==="n" ? typeof v==="number" : p.t==="b" ? typeof v==="boolean" : p.o.includes(v);
+    if(ok){ ns[k]=v; applied++; } else unknown++;
+  }
+  state = ns;
+  if(typeof j.name==="string" && j.name.trim()){ cfgName=j.name.trim().slice(0,60); nameEl.value=cfgName; }
+  fill(); update(); resetRender();
+  status(`Konfiguration „${cfgName}“ geladen (${applied} Werte${unknown?`, ${unknown} unbekannte ignoriert`:""}).`);
+}
+async function loadFile(file){
+  try{ applyConfig(JSON.parse(await file.text())); }
+  catch(e){ status("Laden fehlgeschlagen: " + (e.message||"ungültige Datei")); }
+}
+const fileEl = document.getElementById("cfgFile");
+document.getElementById("loadCfg").onclick = ()=>fileEl.click();
+fileEl.onchange = ()=>{ if(fileEl.files[0]) loadFile(fileEl.files[0]); fileEl.value=""; };
+const dropEl = document.getElementById("drop"); let dragN = 0;
+window.addEventListener("dragenter", e=>{ if([...(e.dataTransfer?.types||[])].includes("Files")){ dragN++; dropEl.classList.add("on"); } });
+window.addEventListener("dragleave", ()=>{ dragN=Math.max(0,dragN-1); if(!dragN) dropEl.classList.remove("on"); });
+window.addEventListener("dragover", e=>{ e.preventDefault(); });
+window.addEventListener("drop", e=>{ e.preventDefault(); dragN=0; dropEl.classList.remove("on"); const f=e.dataTransfer?.files?.[0]; if(f) loadFile(f); });
+document.getElementById("resetAll").onclick=()=>{ state=defaults(); fill(); update(); resetRender(); status("Alle Werte zurückgesetzt."); };
+
+/* ---------- OpenSCAD (WebAssembly) im Browser ---------- */
+let enginePromise = null, lastResult = null, renderedKey = null;
+const stateKey = ()=>JSON.stringify(state);
+const rstatus = m=>{ document.getElementById("rstatus").textContent = m; };
+const rprog = (f)=>{ const el=document.getElementById("rprog"); el.classList.toggle("on", f!=null); document.getElementById("rbar").style.width = ((f||0)*100)+"%"; };
+const tick = ()=>new Promise(r=>setTimeout(r,30));
+function loadEngine(){
+  if(typeof globalThis.createOpenSCAD === "function") return Promise.resolve();
+  if(!enginePromise) enginePromise = new Promise((res, rej)=>{
+    const sc=document.createElement("script"); sc.src="../openscad.js";
+    sc.onload=()=> typeof globalThis.createOpenSCAD==="function" ? res() : rej(new Error("Engine nicht gefunden"));
+    sc.onerror=()=>{ enginePromise=null; rej(new Error("openscad.js konnte nicht geladen werden – liegt die Datei neben dieser HTML-Datei?")); };
+    document.head.appendChild(sc);
+  });
+  return enginePromise;
+}
+async function renderPart(code, mode, log){
+  const os = await globalThis.createOpenSCAD({ print: t=>log.push(t), printErr: t=>log.push(t) });
+  const inst = os.getInstance();
+  inst.FS.writeFile("/in.scad", code);
+  let rc;
+  try{ rc = inst.callMain(["/in.scad", "--backend=manifold", "--export-format", "binstl",
+                           "-D", `view_mode="${mode}"`, "-D", "show_parts=false", "-o", "/out.stl"]); }
+  catch(e){ throw new Error("OpenSCAD abgebrochen: " + (e && e.message || e)); }
+  let data; try{ data = inst.FS.readFile("/out.stl"); }catch(e){ data = null; }
+  if(rc !== 0 || !data || data.length < 84) throw new Error("OpenSCAD hat kein STL erzeugt (siehe Ausgabe).");
+  return new Uint8Array(data);
+}
+function stlInfo(u8){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), n = dv.getUint32(80, true);
+  const mn=[Infinity,Infinity,Infinity], mx=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<n;i++){ const o=84+i*50+12; for(let v=0;v<3;v++) for(let a=0;a<3;a++){ const x=dv.getFloat32(o+v*12+a*4,true); if(x<mn[a])mn[a]=x; if(x>mx[a])mx[a]=x; } }
+  return { tris:n, min:mn, max:mx, size:[mx[0]-mn[0], mx[1]-mn[1], mx[2]-mn[2]] };
+}
+/* 3MF selbst erzeugen: Meshes aus den STL, Teile nebeneinander auf der Platte */
+function stlToMesh(u8){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), n = dv.getUint32(80, true);
+  const map = new Map(), verts = [], tris = [];
+  for(let i=0;i<n;i++){ const o=84+i*50+12, t=[];
+    for(let v=0;v<3;v++){ const x=dv.getFloat32(o+v*12,true), y=dv.getFloat32(o+v*12+4,true), z=dv.getFloat32(o+v*12+8,true);
+      const key = x.toFixed(5)+","+y.toFixed(5)+","+z.toFixed(5); let id = map.get(key);
+      if(id===undefined){ id=verts.length; map.set(key,id); verts.push([x,y,z]); } t.push(id); }
+    if(t[0]!==t[1] && t[1]!==t[2] && t[0]!==t[2]) tris.push(t); }
+  return {verts, tris};
+}
+function make3mf(parts){
+  let objs = "", items = "", y = 0; const r = v=>+v.toFixed(5);
+  parts.forEach((p,i)=>{
+    const m = stlToMesh(p.stl), inf = p.info;
+    const vx = m.verts.map(v=>`<vertex x="${r(v[0])}" y="${r(v[1])}" z="${r(v[2])}"/>`).join("");
+    const tx = m.tris.map(t=>`<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join("");
+    objs += `<object id="${i+1}" name="${p.label}" type="model"><mesh><vertices>${vx}</vertices><triangles>${tx}</triangles></mesh></object>`;
+    const dx = -inf.min[0], dy = y - inf.min[1], dz = -inf.min[2];
+    items += `<item objectid="${i+1}" transform="1 0 0 0 1 0 0 0 1 ${r(dx)} ${r(dy)} ${r(dz)}"/>`;
+    y += inf.size[1] + 10;
+  });
+  const model = `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="de-DE" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${escHtml(cfgName)}</metadata><metadata name="Application">Tacho-Tracker Konfigurator</metadata><resources>${objs}</resources><build>${items}</build></model>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
+  return zipStore([["[Content_Types].xml", ct], ["_rels/.rels", rels], ["3D/3dmodel.model", model]]);
+}
+/* Minimaler ZIP-Schreiber (unkomprimiert, "store") */
+const CRC_T = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c = CRC_T[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){
+  const enc = new TextEncoder(), chunks = [], central = []; let off = 0;
+  const d = new Date(), dt = ((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)) & 0xFFFF, dd = (((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate()) & 0xFFFF;
+  for(const [name, content] of files){
+    const data = typeof content==="string" ? enc.encode(content) : content, nm = enc.encode(name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint16(10,dt,true); h.setUint16(12,dd,true); h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true);
+    h.setUint16(26,nm.length,true); h.setUint16(28,0,true);
+    chunks.push(new Uint8Array(h.buffer), nm, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true);
+    c.setUint16(12,dt,true); c.setUint16(14,dd,true); c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true);
+    c.setUint16(28,nm.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + data.length;
+  }
+  const cSize = central.reduce((a,b)=>a+b.length,0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,cSize,true); e.setUint32(16,off,true);
+  return new Blob([...chunks, ...central, new Uint8Array(e.buffer)], {type:"application/zip"});
+}
+const fmtKB = n => n>1e6 ? (n/1048576).toFixed(1)+" MB" : Math.round(n/1024)+" kB";
+function resetRender(){ lastResult=null; renderedKey=null; rstatus("Bereit – „Druckdateien erzeugen“ rendert die aktuelle Konfiguration."); document.getElementById("zipBtn").disabled=true; document.getElementById("parts").innerHTML=""; }
+function markStale(){ if(lastResult && renderedKey!==stateKey()){ document.getElementById("zipBtn").disabled=true; rstatus("Parameter geändert – bitte Druckdateien neu erzeugen."); } }
+document.getElementById("renderBtn").onclick = async ()=>{
+  const btn = document.getElementById("renderBtn"); btn.disabled = true; document.getElementById("zipBtn").disabled = true;
+  const code = current, base = baseName();
+  const list = [["body","Gehäuse (kopfüber, Gewinde auf dem Bett)","gehaeuse"],["bottom","Boden","boden"],["lid","Schraubdeckel","deckel"],
+                ["carrier","Antennenträger","antennentraeger"],["clamp","Klemmring","klemmring"],
+                ["gasket_flange","Flanschdichtung (TPU)","dichtung_flansch_TPU"],["gasket_lid","Deckeldichtung (TPU)","dichtung_deckel_TPU"]];
+  const log = [], parts = []; const logEl = document.getElementById("rlog");
+  try{
+    rprog(0.05); rstatus("Lade OpenSCAD-Engine (≈ 11 MB, nur beim ersten Mal) …"); await tick();
+    await loadEngine();
+    for(let i=0;i<list.length;i++){
+      const [mode,label,file] = list[i];
+      rprog(0.1 + 0.8*i/list.length); rstatus(`Rendere ${label} (${i+1}/${list.length}) …`); await tick();
+      const t0 = performance.now(); log.push(`--- ${label} ---`);
+      const stl = await renderPart(code, mode, log);
+      parts.push({mode,label,file,stl,info:stlInfo(stl),ms:performance.now()-t0});
+    }
+    rprog(0.95); rstatus("Erzeuge 3MF und ZIP …"); await tick();
+    const m3 = make3mf(parts);
+    const m3u8 = new Uint8Array(await m3.arrayBuffer());
+    const dd = derive();
+    const readme = `Tacho-Tracker – ${cfgName}\nLoch ${fmt(state.hole_d)} mm · ${dd.n_cells}× ${state.cell_type} · ${fmt(dd.total_up)} mm über / ${fmt(dd.cup_depth)} mm in der Lampe · erzeugt ${new Date().toLocaleString("de-CH")}\n\n`+
+      parts.map(p=>`${base}_${p.file}.stl  –  ${p.label}, ${p.info.size.map(v=>v.toFixed(1)).join(" x ")} mm`).join("\n")+
+      `\n${base}_alle_Teile.3mf  –  alle Teile als getrennte Objekte (Dichtungen im Slicer auf TPU stellen)\n${base}.scad  –  OpenSCAD-Quelle\n${base}.json  –  Konfiguration (im Konfigurator wieder laden)\n\n`+
+      `Druckhinweise: Gehäuse kopfüber und Deckel mit der Oberseite aufs Bett (beide bereits so ausgerichtet), Boden, Träger und Klemmring flach, Dichtungen in TPU 85A–95A mit 100 % Infill.\n`+
+      `Montage: GNSS-Patch auf Kupferband auf der Trägerplatte, LTE-Folie innen an die Wand der Antennenzone (Lücke bei der Ladebuchse), Klemmring innen in der Lampe mit M3 festziehen.\n`+
+      `Masse mit "MESSEN!" in der .scad vor dem Druck prüfen (Loch, Zellen, Patch, Folie, Ladebuchse, freie Tiefe unter dem Loch).\n`;
+    const files = parts.map(p=>[`${base}_${p.file}.stl`, p.stl])
+      .concat([[`${base}_alle_Teile.3mf`, m3u8], [`${base}.scad`, code], [`${base}.json`, JSON.stringify(configObject(), null, 2)], ["LIESMICH.txt", readme]]);
+    lastResult = { blob: zipStore(files), name: base + ".zip" }; renderedKey = stateKey();
+    document.getElementById("parts").innerHTML = `<tr><th>Teil</th><th>Maße (mm)</th><th class="n">Dreiecke</th><th class="n">STL</th></tr>` +
+      parts.map(p=>`<tr><td>${p.label}</td><td style="font-family:var(--mono)">${p.info.size.map(v=>v.toFixed(1)).join(" × ")}</td><td class="n">${p.info.tris.toLocaleString("de-CH")}</td><td class="n">${fmtKB(p.stl.length)}</td></tr>`).join("") +
+      `<tr><td>3MF (alle Teile)</td><td></td><td></td><td class="n">${fmtKB(m3u8.length)}</td></tr>`;
+    const warn = log.filter(l=>/WARNUNG|WARNING|ERROR/.test(l) && !/Fontconfig/.test(l));
+    rstatus(`Fertig: ${parts.length} Teile in ${(parts.reduce((a,p)=>a+p.ms,0)/1000).toFixed(1)} s gerendert` + (warn.length ? ` – ${warn.length} Warnung(en), siehe Ausgabe.` : ".") + " ZIP bereit.");
+    document.getElementById("zipBtn").disabled = false;
+  }catch(e){
+    rstatus("Fehler: " + (e.message || e));
+  }finally{
+    logEl.textContent = log.filter(l=>!/Fontconfig/.test(l)).join("\n"); rprog(null); btn.disabled = false;
+  }
+};
+document.getElementById("zipBtn").onclick = async ()=>{
+  if(!lastResult) return;
+  const r = await offerFile(lastResult.name, lastResult.blob, "application/zip");
+  rstatus(r==="ok" ? `${lastResult.name} gespeichert.` : r==="declined" ? "Download abgebrochen." : "Download hier nicht möglich.");
+};
+
+
+fill(); update();
+</script>
+</body>
+</html>

@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T-PCIE Gehäuse-Konfigurator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f1ec; --panel:#fbfaf7; --ink:#1d2327; --muted:#69737a; --line:#d9d5cc;
+  --accent:#d1561c; --accent-soft:#f6e1d4; --ok:#2f7d4f; --warn:#b5401b; --warn-bg:#fbe7df;
+  --cell:#4a6fb5; --board:#2f7d4f; --gps:#c9a46b; --lte:#d1561c; --shell:#3a4247;
+  --mono:'IBM Plex Mono',ui-monospace,monospace; --sans:'IBM Plex Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45}
+header{padding:22px 28px 14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline;justify-content:space-between}
+header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+header h1 span{color:var(--accent)}
+header p{margin:2px 0 0;color:var(--muted);max-width:720px}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,520px);gap:0;min-height:calc(100vh - 80px)}
+@media (max-width:980px){main{grid-template-columns:1fr}.side{position:static!important;height:auto!important;border-left:0!important;border-top:1px solid var(--line)}}
+.form{padding:18px 28px 60px}
+.side{position:sticky;top:0;height:100vh;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:18px 22px 40px}
+details.grp{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:12px}
+details.grp>summary{list-style:none;cursor:pointer;padding:11px 14px;font-weight:600;display:flex;align-items:center;gap:10px;user-select:none}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.grp[open]>summary::before{transform:rotate(45deg)}
+summary .num{font-family:var(--mono);color:var(--muted);font-weight:400;font-size:12px}
+summary .chg{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:1px 8px;display:none}
+summary .chg.on{display:inline}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 18px;padding:2px 14px 14px}
+.f{display:flex;flex-direction:column;gap:3px;padding:7px 0;border-top:1px dashed #e6e2d9}
+.f label{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.f label code{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.f .ctl{display:flex;align-items:center;gap:6px}
+.f input[type=number],.f input[type=text],.f select{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.f input:focus,.f select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.f .unit{font-family:var(--mono);font-size:12px;color:var(--muted);width:22px}
+.f .help{font-size:12px;color:var(--muted)}
+.f .help b{color:var(--warn);font-weight:500}
+.f.changed input,.f.changed select{border-color:var(--accent);background:#fffaf6}
+.f .rst{border:0;background:none;color:var(--accent);cursor:pointer;font-size:12px;padding:0 2px;visibility:hidden}
+.f.changed .rst{visibility:visible}
+.f.bad input{outline:2px solid var(--warn)}
+.cfgname{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.cfgname input{font:inherit;font-size:13px;color:var(--ink);padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;width:190px}
+.progress{height:4px;background:#e7e3da;border-radius:2px;overflow:hidden;margin:4px 0 6px;visibility:hidden}
+.progress.on{visibility:visible}.progress>div{height:100%;width:0;background:var(--accent);transition:width .25s}
+table.parts{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+table.parts td,table.parts th{padding:5px 6px;border-bottom:1px solid #e6e2d9;text-align:left}
+table.parts th{font-weight:500;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+table.parts td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+details.log{margin-top:8px}details.log summary{cursor:pointer;font-size:12px;color:var(--muted)}
+details.log pre{background:#1f2427;color:#e7e3da;font-family:var(--mono);font-size:11px;border-radius:6px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap;margin:6px 0 0}
+.drop{position:fixed;inset:0;background:rgba(209,86,28,.12);border:3px dashed var(--accent);display:none;align-items:center;justify-content:center;font-size:20px;font-weight:600;color:var(--accent);z-index:20;pointer-events:none}
+.drop.on{display:flex}
+.sepline{grid-column:1/-1;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);padding:12px 0 0}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px}
+button.b{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.b.ghost{background:transparent;color:var(--ink)}
+button.b.acc{background:var(--accent);border-color:var(--accent)}
+button.b:disabled{opacity:.45;cursor:default}
+.dims{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
+.dim{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.dim .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.dim .v{font-family:var(--mono);font-size:22px;font-weight:500}
+.dim .v small{font-size:12px;color:var(--muted);font-weight:400}
+.sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:14px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px;font-weight:500}
+.warns{display:flex;flex-direction:column;gap:6px}
+.w{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:7px 10px;font-size:12.5px}
+.w.ok{background:#e4f0e8;color:var(--ok)}
+.svgbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px}
+.svgbox svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.status{font-size:12px;color:var(--muted);min-height:18px}
+pre.code{background:#1f2427;color:#e7e3da;font-family:var(--mono);font-size:11.5px;line-height:1.5;border-radius:8px;padding:12px;max-height:420px;overflow:auto;white-space:pre;margin:0}
+pre.code .hl{background:#5a3a22;color:#ffd9bf}
+.tabs{display:flex;gap:4px;margin-bottom:6px}
+.tabs button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:5px;padding:4px 10px;cursor:pointer;color:var(--muted)}
+.tabs button.on{border-color:var(--ink);color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.profile{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+.profile .help{flex-basis:100%;font-size:12px;color:var(--muted)}
+.info{border-left:3px solid var(--ok);background:#e4f0e8;padding:10px 12px;border-radius:0 6px 6px 0;font-size:12.5px;margin:0 0 14px;color:#1f4d33}
+.danger{border-left:3px solid var(--warn);background:var(--warn-bg);padding:10px 12px;border-radius:0 6px 6px 0;font-size:12.5px;margin:0 0 14px;color:#6d2a12}
+</style>
+</head>
+<body>
+<div style="font:13px/1.4 system-ui,sans-serif;padding:8px 16px;background:#0f1117;color:#9aa3b2"><a href="/" style="color:#7c9bff;text-decoration:none;font-weight:700">eberle.cc</a> › <a href="/konfiguratoren/" style="color:#7c9bff;text-decoration:none">3MF Konfiguratoren</a></div>
+<header>
+  <div>
+    <h1>T-PCIE <span>Gehäuse</span>-Konfigurator</h1>
+    <p>Parameter einstellen – OpenSCAD-Code wird live erzeugt, STL/3MF rendert OpenSCAD direkt im Browser. Board-Maße aus der LilyGO-STEP/DXF, alles andere sind Schätzwerte zum Nachmessen.</p>
+  </div>
+  <div class="hbtns">
+    <label class="cfgname">Konfiguration <input type="text" id="cfgName" maxlength="60" spellcheck="false"></label>
+    <button class="b" id="saveCfg">Speichern (.json)</button>
+    <button class="b ghost" id="loadCfg">Laden…</button>
+    <input type="file" id="cfgFile" accept=".json,application/json" hidden>
+    <button class="b ghost" id="resetAll">Zurücksetzen</button>
+  </div>
+</header>
+<main>
+  <section class="form" id="form">
+    <div class="profile"><span><b>Profil:</b> <span id="profName">Kompakt</span></span>
+      <button class="b ghost" id="profCompact" title="dünne Wände, kein Klettband, knappe Abstände">Kompakt</button>
+      <button class="b ghost" id="profRobust" title="dickere Wände, Klettband um die Akkus, mehr Luft">Robust</button>
+      <span class="help">Kompakt: Wand 1,6 mm (IP65 2,0), kein Klettband, knappe Abstände. Robust: 2 mm Wände, Klettband, mehr Luft – etwa 3 mm größer in jeder Richtung.</span></div>
+    <div class="info"><b>Akkus parallel (1S2P):</b> zwei gleiche Zellen, vor dem Verbinden auf gleiche Spannung bringen (Differenz &lt; 0,05 V), geschützte Zellen oder 1S-Schutzplatine. Beide Zellen gleich herum einlegen, Nickelstreifen an beiden Enden; die Rückleitung vom rechten Ende läuft im Kabelkanal am Boden zwischen den Zellen. Geladen wird über das Board.</div>
+  </section>
+  <aside class="side">
+    <h3 style="margin-top:0">Außenmaße</h3>
+    <div class="dims">
+      <div class="dim"><div class="k">Länge</div><div class="v" id="dL">–</div></div>
+      <div class="dim"><div class="k">Breite</div><div class="v" id="dW">–</div></div>
+      <div class="dim"><div class="k">Höhe</div><div class="v" id="dH">–</div></div>
+    </div>
+    <div class="sub" id="dSub"></div>
+
+    <h3>Prüfung</h3>
+    <div class="warns" id="warns"></div>
+
+    <h3>Schnitte</h3>
+    <div class="tabs" id="vtabs">
+      <button data-v="y" class="on">Querschnitt (Blick von rechts)</button>
+      <button data-v="x">Längsschnitt</button>
+    </div>
+    <div class="svgbox" id="svgbox"></div>
+    <div class="legend">
+      <span><i style="background:var(--shell)"></i>Gehäuse</span>
+      <span><i style="background:var(--cell)"></i>Akkus</span>
+      <span><i style="background:var(--board)"></i>Board/Karte</span>
+      <span><i style="background:var(--gps)"></i>GPS</span>
+      <span><i style="background:var(--lte)"></i>LTE</span>
+      <span><i style="background:#8a6fc2"></i>Schutzplatine (Platzhalter)</span>
+      <span><i style="background:#444"></i>① Kabelverschraubung</span>
+      <span><i style="background:#d4a017"></i>② Ladebuchse</span>
+    </div>
+
+    <h3>Druckdateien (STL + 3MF)</h3>
+    <div class="actions">
+      <button class="b acc" id="renderBtn">Druckdateien erzeugen</button>
+      <button class="b" id="zipBtn" disabled>ZIP herunterladen</button>
+    </div>
+    <div class="progress" id="rprog"><div id="rbar"></div></div>
+    <div class="status" id="rstatus">Rendert Boden, Deckel und (IP65) Dichtung mit OpenSCAD im Browser. Beim ersten Mal wird die Engine geladen (≈ 11 MB).</div>
+    <table class="parts" id="parts"></table>
+    <details class="log"><summary>OpenSCAD-Ausgabe</summary><pre id="rlog"></pre></details>
+
+    <h3>OpenSCAD-Datei</h3>
+    <div class="actions">
+      <button class="b acc" id="dl">.scad herunterladen</button>
+      <button class="b" id="copy">Code kopieren</button>
+    </div>
+    <div class="status" id="status"></div>
+    <pre class="code" id="code"></pre>
+    <p class="note">Geänderte Werte sind im Code hervorgehoben. In OpenSCAD: <code>view_mode</code> auf <code>"body"</code>, <code>"lid"</code> bzw. (IP65) <code>"gasket"</code>, F6, STL exportieren. Die Dichtung in TPU drucken.</p>
+      <p class="note" style="margin-top:22px">Die STL/3MF-Erzeugung nutzt <a href="https://github.com/lorenzowritescode/openscad-wasm" target="_blank" rel="noopener">OpenSCAD als WebAssembly</a> (GPL-2.0, <a href="../COPYING.txt" target="_blank">Lizenz</a>). Alles läuft lokal im Browser, nichts wird hochgeladen.</p>
+  </aside>
+</main>
+<div class="drop" id="drop">Konfigurationsdatei (.json) hier ablegen</div>
+
+<script>
+const TEMPLATE = "// =====================================================================\n//  Kompaktgeh\u00e4use f\u00fcr LilyGO T-PCIE (V1.2) + 2 Akkus + GPS + LTE-FPC\n//  OpenSCAD >= 2021.01  \u2013  vollst\u00e4ndig parametrisch\n// ---------------------------------------------------------------------\n//  AUFBAU (von unten nach oben, alles in EINEM Unterteil):\n//    1. Akkufach: 2 Zellen nebeneinander, liegen in Wiegen (Rippen),\n//       gesichert mit 2 Klettb\u00e4ndern/Kabelbindern um beide Zellen.\n//       Die Zellen sind PARALLEL geschaltet (1S2P, 3,0\u20134,2 V). Links ein\n//       \"Elektronikfach\" f\u00fcr Verdrahtung und ggf. eine 1S-Schutzplatine,\n//       in der Mitte zwischen den Zellen ein Kabelkanal am Boden.\n//    2. Board-Ebene: T-PCIE (Modemkarte unten) liegt \u00fcber den Akkus,\n//       links mit 2 Schrauben M2 auf einer Konsole, rechts auf einer\n//       Auflageleiste und von oben durch Niederhalter im Deckel fixiert.\n//       Das Board liegt an der USB-Seite (-Y) an der Wand an.\n//    3. Deckel (Schnappdeckel mit umlaufender Lippe): tr\u00e4gt die aktive\n//       GPS-Keramikantenne in einer Tasche mit d\u00fcnnem Dach (freie Sicht\n//       nach oben, nichts Metallisches dar\u00fcber) und zwei Lichtleiter\n//       f\u00fcr die LEDs.\n//    LTE-FPC-Antenne: klebt innen an der langen Seitenwand +Y, OBERHALB\n//    der Akkus, mit Luftspalt (>= lte_min_gap) zur Boardkante.\n//\n//  Koordinaten: X = L\u00e4ngsrichtung (links = Montagel\u00f6cher-Ende des Boards,\n//  rechts = ESP32-WROVER-Antennenende), Y = Breite (-Y = USB-C-Seite),\n//  Z = H\u00f6he. Board-Koordinaten (bx,by) wie in der LilyGO-Zeichnung:\n//  Ursprung = linke untere Ecke, USB-Kante = by 0.\n//\n//  AKKUS PARALLEL (1S2P) am Akkuanschluss des T-PCIE (PMU AXP2101):\n//    - zwei gleiche Zellen (Typ, Kapazit\u00e4t, m\u00f6glichst gleiche Charge)\n//    - VOR dem Verbinden auf gleiche Spannung bringen (Differenz\n//      < 0,05 V), sonst flie\u00dft ein hoher Ausgleichsstrom\n//    - gesch\u00fctzte Zellen oder eine 1S-Schutzplatine verwenden\n//    - beide Zellen gleich herum einlegen: Nickelstreifen an beiden\n//      Enden (+ an +, - an -). Die Leitung vom rechten Ende l\u00e4uft im\n//      Kabelkanal am Boden zwischen den Zellen nach links ins\n//      Elektronikfach, von dort durch die Konsole zum Board.\n//    - geladen wird \u00fcber das Board (USB-C bzw. Ladebuchse); die\n//      Ladezeit ist etwa doppelt so lang wie mit einer Zelle.\n//\n//  GEH\u00c4USEVARIANTE: enclosure = \"open\" (Schnappdeckel, offene Anschl\u00fcsse)\n//  oder \"ip65\" (verschraubt + TPU-Dichtung, nur 2 Durchf\u00fchrungen:\n//  Kabelverschraubung und Ladebuchse, je \u00d8 7 mm) \u2013 siehe Abschnitt [6b].\n//\n//  VOR DEM DRUCK NACHMESSEN (siehe \"MESSEN!\" in den Kommentaren):\n//    - Akkus: Typ, Durchmesser/L\u00e4nge INKL. Schrumpfschlauch & L\u00f6tfahnen\n//    - pcb_bot_h: Bauh\u00f6he unter dem Board MIT eingesteckter Modemkarte\n//    - pcb_top_h: h\u00f6chstes Bauteil oben (Stiftleisten nicht best\u00fcckt?)\n//    - GPS-Antenne (L x B x H inkl. LNA-Platine) und Kabelabgang\n//    - LTE-Antenne (L x B)\n//    - Lage von SIM-Halter, PWR/RESET-Taster und Akku-Stecker\n// =====================================================================\n\n\n// =====================================================================\n//  [1] ANSICHT\n// =====================================================================\nview_mode       = \"assembled\"; // \"assembled\" | \"print\" | \"body\" | \"lid\" | \"gasket\"\nshow_components = true;        // Dummy-Bauteile in der Vorschau zeigen\nexplode         = 0;           // Deckel in der Vorschau anheben (mm)\n$fn = 48;\n\n\n// =====================================================================\n//  [2] DRUCK-PARAMETER & TOLERANZEN\n// =====================================================================\nwall_open   = 1.6;   // Seitenwand offene Variante (4 Perimeter \u00e0 0,4 mm)\n                     // (IP65 hat eine eigene Wandst\u00e4rke: ip_wall in [6b])\nfloor_t     = 1.2;   // Bodenst\u00e4rke (6 Lagen \u00e0 0,2 mm)\nlid_t       = 1.2;   // Deckelst\u00e4rke offene Variante\ngps_roof_t  = 1.0;   // Restwandst\u00e4rke \u00dcBER der GPS-Antenne (d\u00fcnn = gut)\ntol         = 0.3;   // Spiel um eingelegte Teile (Akkus, GPS, Board)\nfit_clr     = 0.2;   // Spiel Deckellippe <-> Geh\u00e4usewand (je Seite)\ncorner_r    = 3.0;   // Au\u00dfenradius der senkrechten Kanten\n\n\n// =====================================================================\n//  [3] LILYGO T-PCIE  (Ma\u00dfe aus T_PCIE_Board.dxf / T-PCIE-pcb.stp)\n// =====================================================================\npcb_l       = 74.78; // Boardl\u00e4nge  (DXF/STEP)\npcb_w       = 31.01; // Boardbreite (DXF/STEP)\npcb_t       = 1.6;   // Leiterplattendicke (STEP)\npcb_top_h   = 3.5;   // h\u00f6chstes Bauteil OBEN (STEP: 3,5 mm, ohne Stiftleisten)\n                     // MESSEN! Mit best\u00fcckten Stiftleisten ca. 8.5\u201311 mm.\npcb_bot_h   = 9.0;   // Bauraum UNTER dem Board inkl. mini-PCIe-Modemkarte\n                     // SCH\u00c4TZWERT (Sockel 5,5 mm lt. STEP + Karte + Bauteile)\n                     // MESSEN! Mit gesteckter Karte, Schraube, u.FL-Steckern.\n\n// Montagel\u00f6cher (Zeichnung: 2,31 mm vom linken Rand, 2,06 / 2,15 mm von den Kanten)\npcb_holes   = [[2.31, 2.06], [2.31, 31.01 - 2.15]];\nscrew_pilot_d = 1.7; // Kernloch f\u00fcr M2-Blechschraube / M2 selbstschneidend\nscrew_depth   = 6;\nboss_d        = 5.0; // Schraubdom-Durchmesser\n\n// Abstand Board <-> Innenwand\nboard_gap_left  = 1.0; // linkes Ende (Akkustecker CN1 liegt hier \u2013 MESSEN!)\nboard_gap_right = 0.6;\nboard_gap_front = 0.4; // USB-Seite: Board b\u00fcndig, damit der USB-C-Stecker greift\n\n// --- Aussparungen (Board-Koordinaten aus DXF, Bauteil-Mitte) ----------\n// USB-C (Kante by=0)\nusb_x       = 9.31;\nusb_zc      = 1.65;  // Mitte \u00fcber PCB-Oberseite (Buchse 3,2 mm hoch)\nusb_cut_w   = 12.8;  // Ausschnitt so gro\u00df wie die Steckert\u00fclle,\nusb_cut_h   = 7.0;   //  damit auch dicke Kabel weit genug einstecken\n// RESET-Taster (Kante by=0) -> Stiftloch (B\u00fcroklammer)\nreset_x     = 20.70;\nreset_zc    = 1.0;\nreset_hole_d= 2.4;\n// PWR-Taster (Kante by=31) -> Stiftloch auf der +Y-Seite\npwr_x       = 23.78;\npwr_zc      = 1.0;\npwr_hole_d  = 3.0;\n// Nano-SIM (Push-Push-Halter auf der Board-UNTERSEITE, \u00d6ffnung Richtung +Y\n// vermutet). MESSEN! Ggf. sim_side = \"none\" setzen, wenn anders.\nsim_side    = \"+Y\";  // \"+Y\" | \"none\"\nsim_x       = 16.42;\nsim_slot_w  = 13.5;\nsim_slot_h  = 2.6;\nsim_zc      = -1.3;  // Mitte relativ zur PCB-UNTERSEITE (negativ = darunter)\n// LEDs (gr\u00fcne Status-LEDs, Oberseite) -> Lichtleiter im Deckel\nleds        = [[40.80, 23.11], [39.74, 14.88]];\nled_pipe_od = 4.0;\nled_pipe_id = 2.2;\nled_pipe_gap= 2.0;   // Abstand Lichtleiter-Ende -> PCB-Oberseite\n// Niederhalter im Deckel (dr\u00fccken auf freie PCB-Ecken am rechten Ende)\nholddowns   = [[72.2, 1.6], [72.2, 29.4]];\nholddown_d  = 3.0;\nholddown_gap= 0.2;   // Luft zur PCB (0 = klemmt)\n// Auflageleiste rechts unter der USB-seitigen Boardkante\nright_ledge_len   = 6.0;\nright_ledge_depth = 1.2; // wie weit unter das Board (Bauteile am Rand? MESSEN!)\n\n\n// =====================================================================\n//  [4] AKKUS\n// =====================================================================\n//  bat_type: \"18650\" | \"21700\" | \"14500\" | \"lipo\"\n//  Bei Rundzellen: Durchmesser/L\u00e4nge INKL. Schrumpfschlauch & L\u00f6tfahnen,\n//  gesch\u00fctzte 18650 sind oft 68\u201370 mm lang!  MESSEN!\nbat_type        = \"21700\";   // bestes Verh\u00e4ltnis Energie/Geh\u00e4usevolumen (z.B. 6000 mAh, 21,6 x 71 mm)\nbat_arrangement = \"side\";      // \"side\" = nebeneinander, \"stack\" = \u00fcbereinander\nbat_lipo        = [50, 34, 10];// LiPo: [L\u00e4nge, Breite, Dicke], z.B. 103450. MESSEN!\n\nfunction cyl_d(t) = t==\"21700\" ? 21.6 : t==\"14500\" ? 14.6 : 18.6;\nfunction cyl_l(t) = t==\"21700\" ? 71.0 : t==\"14500\" ? 50.5 : 65.5;\n\nbat_is_cyl  = bat_type != \"lipo\";\nbat_L       = bat_is_cyl ? cyl_l(bat_type) : bat_lipo[0]; // entlang X\nbat_B       = bat_is_cyl ? cyl_d(bat_type) : bat_lipo[1]; // entlang Y\nbat_H       = bat_is_cyl ? cyl_d(bat_type) : bat_lipo[2]; // entlang Z\n\nbat_gap_mid = 0.6;   // Spalt zwischen den Zellen\nstrap_t     = 0;     // Klettband/Kabelbinder um die Zellen: 0 = keins (kompakt; die\n                     // Zellen liegen in den Wiegen und werden \u00fcber ein Schaumstoff-\n                     // pad vom Board/der Modemkarte gehalten). 1.2 = mit Band.\nstrap_w     = 10;    // Breite Klettband (nur Vorschau)\nbat_lift    = 0.8;   // Zellen liegen so hoch \u00fcber dem Boden (mit Band: 1.5)\nbat_end_gap = 1.5;   // rechts: Platz f\u00fcr Nickelstreifen (Parallelverbindung)\nbat_top_clr = strap_t + 1.0; // Akku-Oberkante -> Modemkarte: Band + 1 mm Schaumstoff/Isolierpapier\nelec_zone_l = 7.0;   // links: Fach f\u00fcr Nickelstreifen, Verdrahtung, ggf. Schutzplatine\nrib_t       = 4.0;   // Dicke der Akku-Wiegen\n\nwire_ch_w   = 4.0;   // Kabelkanal am Boden zwischen den Zellen (Durchlass in den Wiegen)\nwire_ch_h   = 3.0;   //   f\u00fcr die R\u00fcckleitung vom rechten Zellenende (nur bei \"side\")\n\n// --- Platzhalter 1S-Schutzplatine im Elektronikfach (nur Vorschau). MESSEN!\nbms_dim     = [3, 20, 8];\n\n\n// =====================================================================\n//  [5] ANTENNEN\n// =====================================================================\n// Aktive GPS-Keramikantenne (Patch + LNA-Platine). Typisch 25x25x8 mm.\ngps_l       = 25;    // MESSEN!\ngps_w       = 25;    // MESSEN!\ngps_h       = 8;     // Gesamth\u00f6he inkl. LNA-Platine und Klebepad. MESSEN!\ngps_gap     = 0.5;   // Luft zwischen GPS-Unterseite und Board-Bauteilen\ngps_bx      = 2.5;   // linke Kante in Board-Koordinaten (\u00fcber USB-Bereich)\ngps_frame_t = 1.2;   // Rahmen im Deckel, der die Antenne seitlich fasst\ngps_frame_h = 3.0;\ngps_cable_w = 6.0;   // Kabelauslass im Rahmen (Richtung +Y-Spalt)\n\n// LTE-Klebeantenne (FPC) an der Innenseite der +Y-Wand\nlte_l       = 110;   // Gesamtl\u00e4nge. MESSEN! Ist sie l\u00e4nger als die Wand ab\n                     // lte_bx, l\u00e4uft sie automatisch um die rechte hintere\n                     // Ecke auf die rechte Stirnwand weiter.\nlte_w       = 20;    // H\u00f6he an der Wand. MESSEN!\nlte_t       = 0.3;\nlte_bx      = -0.7;  // Startposition in Board-X; -0.7 = direkt in der linken Ecke\n                     // (die Board-Konsole reicht nicht bis an die Antennenwand)\nlte_min_gap = 4.0;   // Mindestabstand Boardkante -> Antenne\nlte_dz      = 0;     // Feinverschiebung der Antenne in der H\u00f6he (+ = nach oben).\n                     // Standardlage: passt sie \u00fcber die Akkus -> mittig dar\u00fcber,\n                     // sonst oben b\u00fcndig unter Deckellippe/Schraubdomen und nach\n                     // unten neben die Akkus verl\u00e4ngert. Bereich wird angezeigt.\n\n// --- Geh\u00e4useh\u00f6he ------------------------------------------------------------\n//  \"auto\"    : so niedrig wie m\u00f6glich (Board, GPS, Schraubdome bestimmen die H\u00f6he);\n//              die Antenne reicht daf\u00fcr ggf. seitlich neben die Akkus\n//  \"antenna\" : so hoch, dass die Antenne komplett \u00dcBER den Akkus Platz hat\n//              (bester Empfang, Akkus schirmen nicht ab)\n//  \"manual\"  : Au\u00dfenh\u00f6he outer_h_set vorgeben (nie kleiner als das Minimum)\nheight_mode = \"auto\";\nouter_h_set = 50;    // nur bei height_mode = \"manual\" [mm]\n\n\n// =====================================================================\n//  [6] DECKEL / SCHNAPPVERBINDUNG\n// =====================================================================\nlip_h       = 4.0;   // Lippe ragt so tief ins Geh\u00e4use\nlip_t       = 1.2;\nsnap_d      = 0.5;   // H\u00f6he der Rastnase (\u00dcberdeckung = snap_d - fit_clr)\nsnap_len    = 10;    // L\u00e4nge der Rastnase\nsnap_slit   = 0.8;   // Schlitze neben der Rastnase -> federnde Zunge\npry_w       = 10;    // Hebelkerbe zum \u00d6ffnen (rechte Stirnseite)\n\n\n// =====================================================================\n//  [6b] GEH\u00c4USEVARIANTE: OFFEN oder IP65\n// ---------------------------------------------------------------------\n//  \"open\" : wie bisher \u2013 Schnappdeckel, \u00d6ffnungen f\u00fcr USB-C, RESET, PWR,\n//           SIM und LED-Lichtleiter.\n//  \"ip65\" : geschlossen. Keine \u00d6ffnungen am Board. Deckel mit 5 Schrauben\n//           (M2.5) auf eine TPU-Flachdichtung (eigenes Druckteil \"gasket\").\n//           Genau ZWEI Durchf\u00fchrungen nach au\u00dfen:\n//             - Port 1: Kabelverschraubung (Bohrung \u00d8 7 mm)\n//             - Port 2: Ladebuchse        (Bohrung \u00d8 7 mm)\n//           Wand, Position, H\u00f6he und Durchmesser sind frei einstellbar.\n//           Standard: beide in der rechten Stirnwand, dahinter ein\n//           Anschlussfach (ip_port_zone) f\u00fcr Mutter und Kabelbogen.\n//           LEDs leuchten durch eine d\u00fcnne Deckelhaut (hell drucken).\n//  Schrauben mit Dichtscheibe (O-Ring/EPDM unter dem Kopf) verwenden!\n// =====================================================================\nenclosure        = \"open\"; // \"open\" | \"ip65\"\nip_wall          = 2.0;    // Seitenwand IP65 (5 Perimeter, dichter)\nip_lid_t         = 2.4;    // steiferer Deckel f\u00fcr gleichm\u00e4\u00dfigen Dichtungsdruck\nip_gasket_t      = 1.0;    // Dichtung: TPU 85A\u201395A, 100 % Infill\nip_gasket_comp   = 0.75;   // Restdicke nach Verpressen (Faktor)\nip_boss_d        = 5.0;    // Schraubdom (h\u00e4ngt oben an der Wand, Kegel unten)\nip_screw_pilot_d = 2.1;    // Kernloch M2.5 Kunststoffschraube (f\u00fcr Gewindeeinsatz anpassen)\nip_screw_clear_d = 2.9;    // Durchgangsloch im Deckel und in der Dichtung\nip_screw_depth   = 4.5;    // Gewindetiefe im Dom (M2.5 x 8 mm)\nip_port_zone     = 10;     // zus\u00e4tzliches Anschlussfach rechts (Mutter + Kabelbogen)\n//  W\u00e4nde: \"right\" (Stirnwand rechts) | \"left\" | \"front\" (USB-Seite, -Y) | \"back\" (+Y)\n//  pos  : Versatz entlang der Wand zur Wandmitte (right/left: + = Richtung +Y,\n//         front/back: + = Richtung rechts)\n//  z    : H\u00f6he der Bohrungsmitte \u00fcber der Geh\u00e4useunterseite\n//         (Standard 9 mm = unterhalb einer ums Eck gef\u00fchrten LTE-Antenne)\n//  d    : Bohrungsdurchmesser,  nut_d: Platzbedarf innen (Mutter/Flansch-\u00d8)\np1_wall  = \"right\";  p1_pos = -9;  p1_z = 9;   p1_d = 7.0;  p1_nut_d = 12;  // Kabelverschraubung  MESSEN!\np2_wall  = \"right\";  p2_pos =  6;  p2_z = 9;   p2_d = 7.0;  p2_nut_d = 11;  // Ladebuchse          MESSEN!\nip_led_skin      = 0.6;    // Resthaut \u00fcber den Lichtleitern (LED scheint durch)\n\n\n// =====================================================================\n//  [7] ABGELEITETE MASSE  (nicht \u00e4ndern)\n// =====================================================================\nn_side      = (bat_arrangement == \"side\") ? 2 : 1;\nn_stack     = (bat_arrangement == \"side\") ? 1 : 2;\nwall        = (enclosure == \"ip65\") ? ip_wall : wall_open;   // wirksame Wandst\u00e4rke\nbay_w       = n_side*bat_B + (n_side-1)*bat_gap_mid + 2*(strap_t + tol);\nbay_h       = n_stack*bat_H + (n_stack-1)*bat_gap_mid;\nbay_l       = elec_zone_l + bat_L + bat_end_gap;\n\nip          = (enclosure == \"ip65\");\nlid_t_e     = ip ? ip_lid_t : lid_t;               // wirksame Deckelst\u00e4rke\nlid_gap     = ip ? ip_gasket_t*ip_gasket_comp : 0; // Dichtung zwischen Wand und Deckel\n\n// +Y-Seite: Platz f\u00fcr die LTE-Antenne, falls sie neben die Akkus reicht\ninner_w     = max(bay_w + lte_t + 0.2, board_gap_front + pcb_w + lte_min_gap + lte_t);\ninner_l0    = max(board_gap_left + pcb_l + board_gap_right, bay_l)\n              + (ip ? ip_port_zone : 0);\n// LTE-Antenne: passt sie nicht auf die +Y-Wand, l\u00e4uft sie ums Eck auf die\n// rechte Stirnwand. Offene Variante: dann rechts lte_min_gap Abstand zum Board.\nlte_x0      = wall + board_gap_left + lte_bx;\nlte_wrap0   = lte_l - (wall + inner_l0 - lte_x0);\nlte_extra_l = (!ip && lte_wrap0 > 0) ? max(0, lte_min_gap - board_gap_right) : 0;\ninner_l     = inner_l0 + lte_extra_l;\nlte_len_side= min(lte_l, wall + inner_l - lte_x0);     // St\u00fcck auf der +Y-Wand\nlte_len_end = max(0, lte_l - lte_len_side);            // St\u00fcck auf der rechten Stirnwand\n\nbat_top     = bat_lift + bay_h;                    // Innen-Z\npcb_bot_z   = bat_top + bat_top_clr + pcb_bot_h;   // Innen-Z PCB-Unterseite\npcb_top_z   = pcb_bot_z + pcb_t;\ngps_recess  = lid_t_e - gps_roof_t;                // Tasche im Deckel\nip_boss_h   = ip_screw_depth + 0.8 + ip_boss_d/2;  // Dom inkl. 45\u00b0-Kegel\ninner_h_base= pcb_top_z + pcb_top_h + gps_gap + gps_h - gps_recess - lid_gap;\nlte_top_lim = ip ? max(lip_h, ip_boss_h) : lip_h;   // Platzbedarf oben an der Wand\ninner_h_min = max(inner_h_base, ip ? pcb_top_z + pcb_top_h + 0.5 + ip_boss_h : 0);\ninner_h_ant = max(inner_h_min, bat_top + 1 + lte_w + lte_top_lim);\ninner_h     = height_mode == \"antenna\" ? inner_h_ant\n            : height_mode == \"manual\"  ? max(inner_h_min, outer_h_set - floor_t - lid_gap - lid_t_e)\n            :                            inner_h_min;\nouter_h_min = floor_t + inner_h_min + lid_gap + lid_t_e;\nouter_h_ant = floor_t + inner_h_ant + lid_gap + lid_t_e;\n\nouter_l     = inner_l + 2*wall;\nouter_w     = inner_w + 2*wall;\nbody_h      = floor_t + inner_h;\nouter_h     = body_h + lid_gap + lid_t_e;\ninner_r     = max(corner_r - wall, 0.5);\n\n// Board-Ursprung in Geh\u00e4use-Koordinaten\nbx0 = wall + board_gap_left;\nby0 = wall + board_gap_front;\nbz0 = floor_t + pcb_bot_z;      // PCB-Unterseite\nbzt = bz0 + pcb_t;              // PCB-Oberseite\nfunction B(p) = [bx0 + p[0], by0 + p[1]];\n\n// Zellenlage\ncell_x0  = wall + elec_zone_l;\nbay_y0   = wall + (inner_w - bay_w - lte_t - 0.2)/2 + strap_t + tol;   // Akkus Richtung -Y\nwire_ch_y = bay_y0 + bat_B + bat_gap_mid/2;   // Mitte zwischen den Zellen\nfunction cell_pos(i, j) = [cell_x0,\n                           bay_y0 + i*(bat_B + bat_gap_mid),\n                           floor_t + bat_lift + j*(bat_H + bat_gap_mid)];\n\n// Konsole links (tr\u00e4gt das Board an den Montagel\u00f6chern)\nbar_d    = board_gap_left + pcb_holes[0][0] + boss_d/2 + 0.7;\nbar_top  = bz0 - 1.0;            // Konsole 1 mm unter PCB, nur Dome ber\u00fchren\nbar_low  = bar_top - bar_d - 2;  // Unterkante (45\u00b0-Fase)\nbar_w    = min(inner_w, board_gap_front + pcb_w + 0.5);   // Breite der Konsole (ab -Y-Wand)\n\n// LTE-Zone an der +Y-Wand\nlte_z_lo  = floor_t + bat_top + 0.5;                 // Oberkante Akkubereich\nlte_z_hi  = (ip ? min(body_h - lip_h, body_h - ip_boss_h) : body_h - lip_h) - 0.5;\nlte_z_min = floor_t + 0.5;                           // tiefste m\u00f6gliche Unterkante\nlte_zc0   = (lte_w <= lte_z_hi - lte_z_lo) ? (lte_z_lo + lte_z_hi)/2   // passt \u00fcber die Akkus\n                                           : lte_z_hi - lte_w/2;       // oben b\u00fcndig\nlte_zc    = lte_zc0 + lte_dz;\nlte_dz_lo = (lte_z_min + lte_w/2) - lte_zc0;         // zul\u00e4ssiger Bereich f\u00fcr lte_dz\nlte_dz_hi = (lte_z_hi  - lte_w/2) - lte_zc0;\nlte_beside = min(lte_w, max(0, lte_z_lo - (lte_zc - lte_w/2)));  // mm der Antenne neben den Akkus\n\n// \u00dcberdeckt die LTE-Antenne (an der +Y-Wand) eine \u00d6ffnung bei x, z mit Radius r?\nfunction lte_covers(x, z, r) = x + r > lte_x0 && x - r < lte_x0 + lte_len_side\n                            && z + r > lte_zc - lte_w/2 && z - r < lte_zc + lte_w/2;\npwr_covered = lte_covers(bx0 + pwr_x, floor_t + pcb_top_z + pwr_zc, pwr_hole_d/2);\nsim_covered = sim_side == \"+Y\" &&\n              lte_covers(bx0 + sim_x, floor_t + pcb_bot_z + sim_zc, max(sim_slot_w, sim_slot_h)/2);\n\n// IP65: GPS nach rechts schieben, damit der Dom an der linken Stirnwand frei ist\ngps_bx_e = ip ? max(gps_bx, wall + ip_boss_d + 0.5 - bx0 + tol + gps_frame_t) : gps_bx;\n\n// IP65: Schraubdome (Geh\u00e4use-Koordinaten XY). Gew\u00e4hlt so, dass sie weder\n// GPS, Board-Schrauben, LTE-Antenne noch die Niederhalter st\u00f6ren.\nip_bo = ip_boss_d/2 - 0.3;   // Domachse ab Innenwand (Dom verschmilzt mit Wand)\nip_bosses = [\n    [wall + ip_bo,              outer_w/2],               // linke Stirnwand Mitte\n    [wall + ip_bo,              outer_w - wall - ip_bo],  // links hinten (+Y)\n    [bx0 + 52,                  wall + ip_bo],            // USB-Seite (-Y) Mitte\n    [outer_l - wall - ip_bo,    wall + ip_bo],            // rechts vorne (Anschlussfach)\n    [outer_l - wall - ip_bo,    outer_w - wall - ip_bo]   // rechts hinten (Anschlussfach)\n];\n\n// IP65: die zwei Durchf\u00fchrungen  [Name, Wand, pos, dz, d, nut_d]\nports = [[\"Kabelverschraubung\", p1_wall, p1_pos, p1_z, p1_d, p1_nut_d],\n         [\"Ladebuchse\",         p2_wall, p2_pos, p2_z, p2_d, p2_nut_d]];\nfunction port_zc(pt)  = pt[3];\nfunction wall_len(w)  = (w == \"right\" || w == \"left\") ? inner_w : inner_l;\n// Platziert Kinder auf der INNENSEITE der Wand, lokale +Z zeigt nach au\u00dfen\nmodule at_port(pt) {\n    w = pt[1]; zc = port_zc(pt);\n    if (w == \"right\") translate([outer_l - wall, outer_w/2 + pt[2], zc]) rotate([0,  90, 0]) children();\n    if (w == \"left\")  translate([wall,           outer_w/2 + pt[2], zc]) rotate([0, -90, 0]) children();\n    if (w == \"front\") translate([outer_l/2 + pt[2], wall,           zc]) rotate([ 90, 0, 0]) children();\n    if (w == \"back\")  translate([outer_l/2 + pt[2], outer_w - wall, zc]) rotate([-90, 0, 0]) children();\n}\n\necho(str(\"=== Au\u00dfenma\u00dfe Geh\u00e4use (L x B x H): \", outer_l, \" x \", outer_w, \" x \", outer_h, \" mm ===\"));\necho(str(\"    Innenraum: \", inner_l, \" x \", inner_w, \" x \", inner_h, \" mm\"));\necho(str(\"    Spalt Boardkante -> LTE-Wand: \", inner_w - board_gap_front - pcb_w, \" mm\"));\necho(str(\"    H\u00f6he: \", height_mode, \" \u2013 Minimum \", outer_h_min, \" mm, mit Antenne ganz \u00fcber den Akkus \",\n         outer_h_ant, \" mm\"));\nif (height_mode == \"manual\" && outer_h_set < outer_h_min - 0.01)\n    echo(str(\"WARNUNG: outer_h_set (\", outer_h_set, \" mm) ist kleiner als das Minimum \u2013 verwendet: \", outer_h, \" mm.\"));\necho(str(\"    LTE-H\u00f6he: Unterkante \", lte_zc - lte_w/2, \" mm \u00fcber Grund, lte_dz zul\u00e4ssig \",\n         lte_dz_lo, \" \u2026 \", lte_dz_hi, \" mm\"));\nif (lte_beside > 0.01)\n    echo(str(\"HINWEIS: \", lte_beside, \" mm der LTE-Antenne liegen neben den Akkus \u2013 \",\n             \"die Metallh\u00fclsen verstimmen/d\u00e4mpfen dort etwas (height_mode = \\\"antenna\\\" vermeidet das).\"));\nif (lte_zc + lte_w/2 > lte_z_hi + 0.01)\n    echo(str(\"WARNUNG: LTE-Antenne ragt oben \", lte_zc + lte_w/2 - lte_z_hi,\n             \" mm in den Bereich von Deckellippe/Schraubdomen (lte_dz senken).\"));\nif (lte_zc - lte_w/2 < lte_z_min - 0.01)\n    echo(str(\"WARNUNG: LTE-Antenne ragt unten \", lte_z_min - (lte_zc - lte_w/2),\n             \" mm in den Boden (lte_dz erh\u00f6hen oder h\u00f6heres Geh\u00e4use).\"));\nif (lte_x0 < wall - 0.01)\n    echo(\"WARNUNG: LTE-Antenne beginnt vor der linken Innenwand (lte_bx erh\u00f6hen).\");\nif (wall + bar_w > wall + inner_w - lte_t - 0.2 && lte_x0 < wall + bar_d + 0.3\n    && lte_zc - lte_w/2 < bar_top && lte_zc + lte_w/2 > bar_low)\n    echo(str(\"WARNUNG: LTE-Antenne beginnt \u00fcber der Board-Konsole \u2013 lte_bx auf mindestens \",\n             wall + bar_d + 0.3 - bx0, \" setzen.\"));\nif (!ip && pwr_covered)\n    echo(\"HINWEIS: PWR-Stiftloch entf\u00e4llt \u2013 die LTE-Antenne klebt davor (Taster nur bei offenem Deckel).\");\nif (!ip && sim_covered)\n    echo(\"HINWEIS: SIM-Schlitz entf\u00e4llt \u2013 die LTE-Antenne klebt davor (SIM nur bei offenem Deckel).\");\nif (lte_len_end > 0)\n    echo(str(\"    LTE-Antenne l\u00e4uft ums Eck: \", lte_len_side, \" mm an der +Y-Wand, \",\n             lte_len_end, \" mm an der rechten Stirnwand\"));\nif (lte_len_end > inner_w - 2)\n    echo(\"WARNUNG: LTE-Antenne ist auch ums Eck zu lang f\u00fcr die Stirnwand.\");\nif (bar_d > elec_zone_l - 0.3)\n    echo(\"WARNUNG: Konsole ragt \u00fcber die Akkus \u2013 elec_zone_l vergr\u00f6\u00dfern.\");\nif (bat_L + elec_zone_l + bat_end_gap > board_gap_left + pcb_l + board_gap_right + 0.01)\n    echo(\"Hinweis: Geh\u00e4use wird durch die Akkul\u00e4nge bestimmt, nicht durchs Board.\");\nif (ip) {\n    echo(str(\"    IP65: 5 Schrauben M2.5, Dichtung \", ip_gasket_t, \" mm TPU, Anschlussfach \", ip_port_zone, \" mm\"));\n    for (pt = ports) {\n        zc = port_zc(pt);\n        if (zc + pt[5]/2 > body_h - ip_boss_h)\n            echo(str(\"WARNUNG: \", pt[0], \": Mutter st\u00f6\u00dft oben an die Schraubdome (z senken).\"));\n        if (zc - pt[5]/2 < floor_t)\n            echo(str(\"WARNUNG: \", pt[0], \": Mutter st\u00f6\u00dft an den Boden (z erh\u00f6hen).\"));\n        if (abs(pt[2]) + pt[5]/2 > wall_len(pt[1])/2)\n            echo(str(\"WARNUNG: \", pt[0], \": Mutter st\u00f6\u00dft an die Nachbarwand (pos \u00e4ndern).\"));\n        if (!(pt[1] == \"right\" && ip_port_zone >= 6) && zc - pt[5]/2 < bzt + pcb_top_h)\n            echo(str(\"WARNUNG: \", pt[0], \": innen liegen Board/Akkus an dieser Wand \u2013 Freiraum pr\u00fcfen.\"));\n        // Konflikt mit der LTE-Antenne\n        if (pt[1] == \"right\" && lte_len_end > 0\n            && outer_w/2 + pt[2] + pt[5]/2 > wall + inner_w - lte_len_end\n            && zc + pt[5]/2 > lte_zc - lte_w/2 && zc - pt[5]/2 < lte_zc + lte_w/2)\n            echo(str(\"WARNUNG: \", pt[0], \" \u00fcberdeckt das umgelegte Ende der LTE-Antenne.\"));\n        if (pt[1] == \"back\"\n            && outer_l/2 + pt[2] + pt[5]/2 > lte_x0 && outer_l/2 + pt[2] - pt[5]/2 < lte_x0 + lte_len_side\n            && zc + pt[5]/2 > lte_zc - lte_w/2 && zc - pt[5]/2 < lte_zc + lte_w/2)\n            echo(str(\"WARNUNG: \", pt[0], \" \u00fcberdeckt die LTE-Antenne an der +Y-Wand.\"));\n    }\n    if (p1_wall == p2_wall && abs(p1_pos - p2_pos) < (p1_nut_d + p2_nut_d)/2 + 1\n        && abs(p1_z - p2_z) < (p1_nut_d + p2_nut_d)/2 + 1)\n        echo(\"WARNUNG: Kabelverschraubung und Ladebuchse liegen zu nah beieinander.\");\n    if (gps_bx_e > gps_bx)\n        echo(str(\"    IP65: GPS-Antenne f\u00fcr den linken Dom nach rechts verschoben (gps_bx = \", gps_bx_e, \")\"));\n}\n\n\n// =====================================================================\n//  [8] HILFSMODULE\n// =====================================================================\n// Abgerundetes Rechteck (senkrechte Kanten gerundet)\nmodule rbox(size, r) {\n    r2 = min(r, size[0]/2 - 0.01, size[1]/2 - 0.01);\n    translate([r2, r2, 0])\n        linear_extrude(size[2])\n            offset(r = r2) square([size[0] - 2*r2, size[1] - 2*r2]);\n}\n\n// Dreieckiges Prisma entlang X (45\u00b0-Flanken) \u2013 Rastnut bzw. Rastnase\n//  Spitze zeigt in +Y, Basis auf y=0, Mitte z=0\nmodule snap_prism(len, d) {\n    rotate([90, 0, 90])\n        linear_extrude(len)\n            polygon([[0, -d], [d, 0], [0, d]]);\n}\n\n// Stadionf\u00f6rmige \u00d6ffnung in einer Wand (Achse entlang Y)\nmodule slot_y(w, h, depth) {\n    r = min(w, h)/2;\n    rotate([-90, 0, 0])\n        linear_extrude(depth)\n            hull() {\n                translate([-(w/2 - r), 0]) circle(r = r);\n                translate([ (w/2 - r), 0]) circle(r = r);\n            }\n}\n\n// Eine Zelle (Volumen), Ursprung = linke, vordere, untere Ecke\nmodule cell_shape(grow = 0) {\n    if (bat_is_cyl)\n        translate([-grow, bat_B/2, bat_H/2])\n            rotate([0, 90, 0]) cylinder(d = bat_B + 2*grow, h = bat_L + 2*grow);\n    else\n        translate([-grow, -grow, -grow])\n            cube([bat_L + 2*grow, bat_B + 2*grow, bat_H + 2*grow]);\n}\n\nmodule all_cells(grow = 0) {\n    for (i = [0:n_side-1], j = [0:n_stack-1])\n        translate(cell_pos(i, j)) cell_shape(grow);\n}\n\n\n// =====================================================================\n//  [9] UNTERTEIL (\"Boden\")\n// =====================================================================\nmodule body() {\n    difference() {\n        union() {\n            // --- Schale --------------------------------------------------\n            difference() {\n                rbox([outer_l, outer_w, body_h], corner_r);\n                translate([wall, wall, floor_t])\n                    rbox([inner_l, inner_w, body_h], inner_r);\n            }\n\n            // --- Akku-Wiegen (2 Querrippen) ---------------------------------\n            for (fx = [0.15, 0.85])\n                difference() {\n                    // Rippe endet vor der +Y-Wand, wenn die LTE-Antenne bis hierher reicht\n                    translate([cell_x0 + fx*bat_L - rib_t/2, wall, floor_t - 0.01])\n                        cube([rib_t,\n                              inner_w - ((lte_zc - lte_w/2 < floor_t + bat_lift + (bat_is_cyl ? bat_H*0.40 : 3)) ? lte_t + 0.3 : 0),\n                              bat_lift + (bat_is_cyl ? bat_H*0.40 : 3)]);\n                    all_cells(tol);\n                    // Kabelkanal zwischen den Zellen (R\u00fcckleitung Parallelschaltung)\n                    if (n_side == 2)\n                        translate([cell_x0 + fx*bat_L - rib_t/2 - 1, wire_ch_y - wire_ch_w/2, floor_t - 0.1])\n                            cube([rib_t + 2, wire_ch_w, wire_ch_h + 0.1]);\n                }\n\n            // --- Anschlag links an den Zellen (mit Kabeldurchlass) ----------\n            difference() {\n                translate([cell_x0 - 1.2 - tol, wall, floor_t - 0.01])\n                    cube([1.2, inner_w, bat_lift + 4]);\n                // Kabeldurchl\u00e4sse f\u00fcr die Zellpole\n                for (i = [0:n_side-1])\n                    translate([cell_x0 - 2, cell_pos(i,0)[1] + bat_B/2 - 3,\n                               floor_t + bat_lift])\n                        cube([3, 6, 10]);\n                // Kabelkanal zwischen den Zellen\n                if (n_side == 2)\n                    translate([cell_x0 - 2, wire_ch_y - wire_ch_w/2, floor_t - 0.1])\n                        cube([3, wire_ch_w, wire_ch_h + 0.1]);\n            }\n\n            // --- Konsole links: tr\u00e4gt das Board an den 2 Montagel\u00f6chern ------\n            //  Nur so breit wie das Board: der Spalt auf der +Y-Seite bleibt frei\n            //  f\u00fcr Kabel (Akku -> Board) und f\u00fcr die LTE-Antenne an der Wand.\n            translate([wall - 0.01, wall, 0])\n                rotate([90, 0, 0]) mirror([0, 0, 1])\n                    linear_extrude(bar_w)\n                        polygon([[0, bar_low], [bar_d, bar_low + bar_d],\n                                 [bar_d, bar_top], [0, bar_top]]);\n            for (h = pcb_holes)\n                translate([B(h)[0], B(h)[1], bar_top - 3])\n                    cylinder(d = boss_d, h = bz0 - (bar_top - 3));\n\n            // --- Auflageleiste rechts unter der USB-seitigen Boardkante -----\n            translate([bx0 + pcb_l - right_ledge_len, wall - 0.01, 0])\n                rotate([90, 0, 90])\n                    linear_extrude(right_ledge_len)\n                        polygon([[0, bz0 - 2*(by0 - wall + right_ledge_depth)],\n                                 [by0 - wall + right_ledge_depth + 0.01,\n                                  bz0 - (by0 - wall + right_ledge_depth)],\n                                 [by0 - wall + right_ledge_depth + 0.01, bz0],\n                                 [0, bz0]]);\n\n            // --- Positionsmarken f\u00fcr die LTE-Antenne (innen, 0,6 mm Stege) ---\n            //  Anfang an der +Y-Wand; Ende an der +Y-Wand bzw. \u2013 wenn die\n            //  Antenne ums Eck l\u00e4uft \u2013 auf der rechten Stirnwand.\n            for (sz = [0, 1]) {\n                mz = lte_zc + (sz ? lte_w/2 + 0.3 : -lte_w/2 - 1.1);\n                translate([lte_x0, wall + inner_w - 0.6, mz]) cube([3, 0.61, 0.8]);\n                if (lte_len_end <= 0)\n                    translate([lte_x0 + lte_l - 3, wall + inner_w - 0.6, mz]) cube([3, 0.61, 0.8]);\n                else\n                    translate([wall + inner_l - 0.6, wall + inner_w - lte_len_end, mz])\n                        cube([0.61, 3, 0.8]);\n            }\n\n            // --- IP65: Schraubdome f\u00fcr den Deckel ----------------------------\n            //  h\u00e4ngen oben an der Wand, Unterseite 45\u00b0-Kegel -> st\u00fctzenfrei\n            if (ip)\n                intersection() {\n                    union() for (b = ip_bosses) translate([b[0], b[1], 0]) {\n                        translate([0, 0, body_h - ip_screw_depth - 0.8])\n                            cylinder(d = ip_boss_d, h = ip_screw_depth + 0.8);\n                        translate([0, 0, body_h - ip_boss_h])\n                            cylinder(d1 = 0.01, d2 = ip_boss_d, h = ip_boss_d/2 + 0.01);\n                    }\n                    rbox([outer_l, outer_w, body_h], corner_r);\n                }\n        }\n\n        // ================= Ausschnitte =========================================\n        if (!ip) {\n            // USB-C (-Y-Wand)\n            translate([B([usb_x, 0])[0], -1, bzt + usb_zc])\n                slot_y(usb_cut_w, usb_cut_h, wall + 2);\n\n            // RESET-Stiftloch (-Y-Wand)\n            translate([B([reset_x, 0])[0], -1, bzt + reset_zc])\n                rotate([-90, 0, 0]) cylinder(d = reset_hole_d, h = wall + 2);\n\n            // PWR-Stiftloch (+Y-Wand) \u2013 entf\u00e4llt, wenn die LTE-Antenne davor klebt\n            if (!pwr_covered)\n            translate([B([pwr_x, 0])[0], outer_w - wall - 1, bzt + pwr_zc])\n                rotate([-90, 0, 0]) cylinder(d = pwr_hole_d, h = wall + 2);\n\n            // Nano-SIM-Schlitz (+Y-Wand)\n            if (sim_side == \"+Y\" && !sim_covered)\n                translate([B([sim_x, 0])[0] - sim_slot_w/2, outer_w - wall - 1,\n                           bz0 + sim_zc - sim_slot_h/2])\n                    cube([sim_slot_w, wall + 2, sim_slot_h]);\n\n            // Rastnuten f\u00fcr den Deckel (beide L\u00e4ngsw\u00e4nde, je 2)\n            for (fx = [0.25, 0.75]) {\n                translate([fx*outer_l - (snap_len + 2)/2, wall + 0.01, body_h - lip_h/2 - 0.5])\n                    mirror([0, 1, 0]) snap_prism(snap_len + 2, snap_d + 0.1);\n                translate([fx*outer_l - (snap_len + 2)/2, wall + inner_w - 0.01, body_h - lip_h/2 - 0.5])\n                    snap_prism(snap_len + 2, snap_d + 0.1);\n            }\n\n            // Hebelkerbe zum \u00d6ffnen (rechte Stirnseite, oben)\n            translate([outer_l - wall - 0.5, outer_w/2 - pry_w/2, body_h - 1.2])\n                cube([wall + 1, pry_w, 2]);\n        } else {\n            // IP65: die zwei Durchf\u00fchrungen (Kabelverschraubung + Ladebuchse)\n            for (pt = ports)\n                at_port(pt) translate([0, 0, -1]) cylinder(d = pt[4], h = wall + 2);\n            // IP65: Kernl\u00f6cher der Deckelschrauben\n            for (b = ip_bosses)\n                translate([b[0], b[1], body_h - ip_screw_depth])\n                    cylinder(d = ip_screw_pilot_d, h = ip_screw_depth + 1);\n        }\n\n        // Kernl\u00f6cher der Board-Schraubdome\n        for (h = pcb_holes)\n            translate([B(h)[0], B(h)[1], bz0 - screw_depth])\n                cylinder(d = screw_pilot_d, h = screw_depth + 1);\n    }\n}\n\n\n// =====================================================================\n//  [9b] IP65-DICHTUNG (eigenes Druckteil, TPU)\n//  Flachdichtung im Umriss der Wandoberkante, mit Laschen \u00fcber den\n//  Schraubdomen (dichtet auch die Schraubenl\u00f6cher ab).\n// =====================================================================\nmodule gasket() {\n    difference() {\n        intersection() {\n            union() {\n                difference() {\n                    rbox([outer_l, outer_w, ip_gasket_t], corner_r);\n                    translate([wall, wall, -1])\n                        rbox([inner_l, inner_w, ip_gasket_t + 2], inner_r);\n                }\n                for (b = ip_bosses)\n                    translate([b[0], b[1], 0]) cylinder(d = ip_boss_d, h = ip_gasket_t);\n            }\n            rbox([outer_l, outer_w, ip_gasket_t], corner_r);\n        }\n        for (b = ip_bosses)\n            translate([b[0], b[1], -1]) cylinder(d = ip_screw_clear_d, h = ip_gasket_t + 2);\n    }\n}\n\n\n// =====================================================================\n//  [10] DECKEL\n//  Lokale Koordinaten: Deckelplatte z = 0 \u2026 lid_t, Lippe/Einbauten\n//  h\u00e4ngen nach unten (z < 0). Druck: Oberseite auf dem Druckbett.\n// =====================================================================\nmodule lid() {\n    lip_o = [inner_l - 2*fit_clr, inner_w - 2*fit_clr];\n    gps_c = B([gps_bx_e + gps_l/2, pcb_w/2]);            // GPS-Mitte (XY)\n    gps_in = [gps_l + 2*tol, gps_w + 2*tol];\n    space = inner_h + lid_gap - pcb_top_z;                // Deckel-UK -> PCB-OK\n\n    difference() {\n        union() {\n            // Deckelplatte\n            rbox([outer_l, outer_w, lid_t_e], corner_r);\n\n            // Umlaufende Lippe (offen: mit federnden Rastzungen;\n            // IP65: nur Zentrierung, an den Schraubdomen ausgespart)\n            difference() {\n                translate([wall + fit_clr, wall + fit_clr, -lip_h])\n                    rbox([lip_o[0], lip_o[1], lip_h + 0.01], max(inner_r - fit_clr, 0.3));\n                translate([wall + fit_clr + lip_t, wall + fit_clr + lip_t, -lip_h - 1])\n                    rbox([lip_o[0] - 2*lip_t, lip_o[1] - 2*lip_t, lip_h + 2],\n                         max(inner_r - fit_clr - lip_t, 0.3));\n                if (!ip)\n                    // Schlitze neben den Rastnasen\n                    for (fx = [0.25, 0.75], sx = [-1, 1], yy = [wall - 1, outer_w - wall - lip_t - 1])\n                        translate([fx*outer_l + sx*(snap_len/2 + snap_slit/2) - snap_slit/2,\n                                   yy, -lip_h - 1])\n                            cube([snap_slit, lip_t + fit_clr + 2, lip_h + 1 - 0.5]);\n                else\n                    for (b = ip_bosses)\n                        translate([b[0], b[1], -lip_h - 1])\n                            cylinder(d = ip_boss_d + 2*fit_clr + 0.4, h = lip_h + 2);\n            }\n            // Rastnasen (nur offene Variante)\n            if (!ip)\n                for (fx = [0.25, 0.75]) {\n                    translate([fx*outer_l - snap_len/2, wall + fit_clr + 0.01, -lip_h/2 - 0.5])\n                        mirror([0, 1, 0]) snap_prism(snap_len, snap_d);\n                    translate([fx*outer_l - snap_len/2, outer_w - wall - fit_clr - 0.01, -lip_h/2 - 0.5])\n                        snap_prism(snap_len, snap_d);\n                }\n\n            // GPS-Rahmen (h\u00e4lt die Antenne seitlich; Kabelauslass zur +Y-Seite)\n            difference() {\n                translate([gps_c[0] - gps_in[0]/2 - gps_frame_t,\n                           gps_c[1] - gps_in[1]/2 - gps_frame_t, -gps_frame_h])\n                    cube([gps_in[0] + 2*gps_frame_t, gps_in[1] + 2*gps_frame_t, gps_frame_h + 0.01]);\n                translate([gps_c[0] - gps_in[0]/2, gps_c[1] - gps_in[1]/2, -gps_frame_h - 1])\n                    cube([gps_in[0], gps_in[1], gps_frame_h + 2]);\n                translate([gps_c[0] - gps_cable_w/2, gps_c[1], -gps_frame_h - 1])\n                    cube([gps_cable_w, gps_in[1], gps_frame_h + 2]);\n            }\n\n            // Lichtleiter-R\u00f6hrchen \u00fcber den LEDs\n            for (l = leds)\n                translate([B(l)[0], B(l)[1], -(space - led_pipe_gap)])\n                    cylinder(d = led_pipe_od, h = space - led_pipe_gap + 0.01);\n\n            // Niederhalter (dr\u00fccken das rechte Boardende auf die Auflage)\n            for (h = holddowns)\n                translate([B(h)[0], B(h)[1], -(space - holddown_gap)])\n                    cylinder(d = holddown_d, h = space - holddown_gap + 0.01);\n        }\n\n        // GPS-Tasche: Deckel von innen auf gps_roof_t ausged\u00fcnnt\n        translate([gps_c[0] - gps_in[0]/2, gps_c[1] - gps_in[1]/2, -1])\n            cube([gps_in[0], gps_in[1], 1 + gps_recess]);\n\n        // Lichtleiter-Bohrungen: offen = durchgehend, IP65 = Resthaut oben\n        for (l = leds)\n            translate([B(l)[0], B(l)[1], -space - 1])\n                cylinder(d = led_pipe_id,\n                         h = space + 1 + (ip ? lid_t_e - ip_led_skin : lid_t_e + 1));\n\n        // IP65: Schraubenl\u00f6cher im Deckel\n        if (ip)\n            for (b = ip_bosses)\n                translate([b[0], b[1], -1]) cylinder(d = ip_screw_clear_d, h = lid_t_e + 2);\n    }\n}\n\n\n// =====================================================================\n//  [11] DUMMY-BAUTEILE (nur Vorschau, werden nicht gedruckt)\n// =====================================================================\nmodule components() {\n    // Akkus\n    color(\"RoyalBlue\", 0.8) all_cells(0);\n    // Klettb\u00e4nder (Lage zwischen den Wiegen) \u2013 nur wenn strap_t > 0\n    if (strap_t > 0)\n    color(\"Black\", 0.5)\n        for (fx = [0.38, 0.62])\n            translate([cell_x0 + fx*bat_L - strap_w/2, bay_y0 - strap_t - tol + tol,\n                       floor_t + 0.1])\n                difference() {\n                    cube([strap_w, bay_w - 2*tol, bay_h + bat_lift + strap_t - 0.1]);\n                    translate([-1, strap_t, bat_lift - 0.1])\n                        cube([strap_w + 2, bay_w - 2*tol - 2*strap_t, bay_h + 0.1]);\n                }\n    // Schaumstoffpad / Isolierpapier zwischen Akkus und Modemkarte (h\u00e4lt die Zellen)\n    color(\"LightGray\", 0.6)\n        translate([cell_x0, bay_y0, floor_t + bat_top + 0.05])\n            cube([bat_L, n_side*bat_B + (n_side-1)*bat_gap_mid, bat_top_clr - 0.1]);\n    // 1S-Schutzplatine im Elektronikfach (Platzhalter)\n    color(\"MediumPurple\", 0.8)\n        translate([wall + 1.0, wall + 4, floor_t + 0.5]) cube(bms_dim);\n    // R\u00fcckleitung im Kabelkanal zwischen den Zellen\n    if (n_side == 2)\n        color(\"Red\", 0.8)\n            translate([wall + 1, wire_ch_y, floor_t + 0.9]) rotate([0, 90, 0])\n                cylinder(d = 1.6, h = inner_l - 2);\n    // Board\n    color(\"ForestGreen\") translate([bx0, by0, bz0]) cube([pcb_l, pcb_w, pcb_t]);\n    // ESP32-WROVER\n    color(\"Silver\") translate([bx0 + 43.5, by0 + 6.4, bzt]) cube([31, 18, 3.2]);\n    // USB-C\n    color(\"Gray\") translate([B([usb_x, 0])[0] - 4.47, by0 - 0.3, bzt]) cube([8.94, 7.3, 3.2]);\n    // mini-PCIe-Modemkarte (unter dem Board, rechts im Sockel)\n    color(\"DarkGreen\", 0.8)\n        translate([bx0 + pcb_l - 51.5, by0, bz0 - pcb_bot_h + 2.6]) cube([50.8, 30, 1.0]);\n    color(\"DimGray\", 0.8)\n        translate([bx0 + pcb_l - 51.5, by0 + 2, bz0 - pcb_bot_h]) cube([40, 26, 2.6]);\n    // GPS-Antenne\n    color(\"Tan\")\n        translate([B([gps_bx_e, pcb_w/2])[0], B([0, pcb_w/2])[1] - gps_w/2,\n                   body_h + lid_gap + gps_recess - gps_h])\n            cube([gps_l, gps_w, gps_h]);\n    // LTE-FPC an der +Y-Wand\n    color(\"OrangeRed\")\n        translate([lte_x0, wall + inner_w - lte_t, lte_zc - lte_w/2])\n            cube([lte_len_side, lte_t, lte_w]);\n    if (lte_len_end > 0)   // umgelegtes St\u00fcck auf der rechten Stirnwand\n        color(\"OrangeRed\")\n            translate([wall + inner_l - lte_t, wall + inner_w - lte_len_end, lte_zc - lte_w/2])\n                cube([lte_t, lte_len_end, lte_w]);\n    // IP65: Durchf\u00fchrungen (Mutter innen, K\u00f6rper au\u00dfen)\n    if (ip)\n        for (i = [0:1]) at_port(ports[i]) {\n            color(i == 0 ? \"DimGray\" : \"Gold\") {\n                translate([0, 0, -3]) cylinder(d = ports[i][5], h = 3, $fn = i == 0 ? 6 : 48);\n                translate([0, 0, wall]) cylinder(d = ports[i][4] + 3, h = i == 0 ? 12 : 3);\n            }\n        }\n}\n\n\n// =====================================================================\n//  [12] AUSGABE\n// =====================================================================\nif (view_mode == \"assembled\") {\n    body();\n    if (ip) color(\"DimGray\", 0.9) translate([0, 0, body_h + explode/2]) gasket();\n    translate([0, 0, body_h + lid_gap + explode]) lid();\n    if (show_components && $preview) components();\n}\nelse if (view_mode == \"print\") {\n    body();\n    translate([0, -10, lid_t_e]) rotate([180, 0, 0]) lid();\n    if (ip) translate([0, -2*outer_w - 20, 0]) gasket();\n}\nelse if (view_mode == \"body\")   body();\nelse if (view_mode == \"lid\")    translate([0, 0, lid_t_e]) rotate([180, 0, 0]) lid();\nelse if (view_mode == \"gasket\") gasket();   // nur bei enclosure = \"ip65\" sinnvoll (TPU)\n";
+
+/* ---------- Parameterdefinition ----------
+   t: n=Zahl, s=Auswahl, b=bool, a=Array/Ausdruck (Rohtext)               */
+const GROUPS = [
+ {id:"enc", title:"Gehäusevariante", params:[
+  {k:"height_mode",t:"s",o:["auto","antenna","manual"],d:"auto",l:"Gehäusehöhe",h:"auto = so niedrig wie möglich (Antenne reicht ggf. neben die Akkus) · antenna = Antenne ganz über den Akkus · manual = Höhe vorgeben"},
+  {k:"outer_h_set",t:"n",d:50,l:"Außenhöhe (manual)",u:"mm",h:"nie kleiner als das Minimum",manual:1},
+  {k:"enclosure",t:"s",o:["open","ip65"],d:"open",l:"Variante",h:"open = Schnappdeckel, USB/SIM/Taster offen · ip65 = verschraubt mit TPU-Dichtung, nur 2 Durchführungen: Kabelverschraubung + Ladebuchse"},
+  {k:"ip_lid_t",t:"n",d:2.4,l:"Deckelstärke IP65",u:"mm",ip:1},
+  {k:"ip_gasket_t",t:"n",d:1.0,l:"Dichtungsdicke (TPU)",u:"mm",h:"TPU 85A–95A, 100 % Infill",ip:1},
+  {k:"ip_gasket_comp",t:"n",d:0.75,l:"Restdicke verpresst (Faktor)",step:0.05,ip:1},
+  {k:"ip_wall",t:"n",d:2.0,l:"Wandstärke IP65",u:"mm",h:"5 Perimeter, dichter",ip:1},
+  {k:"ip_boss_d",t:"n",d:5.0,l:"Schraubdom-Ø",u:"mm",ip:1},
+  {k:"ip_screw_pilot_d",t:"n",d:2.1,l:"Kernloch Deckelschraube",u:"mm",h:"M2.5 Kunststoffschraube; für Gewindeeinsatz anpassen",ip:1},
+  {k:"ip_screw_clear_d",t:"n",d:2.9,l:"Durchgangsloch Deckel",u:"mm",ip:1},
+  {k:"ip_screw_depth",t:"n",d:4.5,l:"Gewindetiefe im Dom",u:"mm",h:"4,5 = M2.5 × 8 mm",ip:1},
+  {k:"ip_port_zone",t:"n",d:10,l:"Anschlussfach rechts",u:"mm",h:"Platz für Gegenmutter + Kabelbogen",ip:1},
+  {k:"p1_wall",t:"s",o:["right","left","front","back"],d:"right",l:"① Kabelverschraubung – Wand",h:"right/left = Stirnwände · front = USB-Seite · back = LTE-Seite",ip:1,sep:"① Kabelverschraubung"},
+  {k:"p1_d",t:"n",d:7.0,l:"① Bohrung Ø",u:"mm",h:"<b>Messen!</b>",ip:1},
+  {k:"p1_pos",t:"n",d:-9,l:"① Position entlang der Wand",u:"mm",h:"Versatz zur Wandmitte",ip:1},
+  {k:"p1_z",t:"n",d:9,l:"① Höhe der Mitte über Grund",u:"mm",h:"9 = unterhalb einer ums Eck geführten LTE-Antenne",ip:1},
+  {k:"p1_nut_d",t:"n",d:12,l:"① Platz innen (Mutter-Ø)",u:"mm",ip:1},
+  {k:"p2_wall",t:"s",o:["right","left","front","back"],d:"right",l:"② Ladebuchse – Wand",ip:1,sep:"② Ladebuchse"},
+  {k:"p2_d",t:"n",d:7.0,l:"② Bohrung Ø",u:"mm",h:"<b>Messen!</b>",ip:1},
+  {k:"p2_pos",t:"n",d:6,l:"② Position entlang der Wand",u:"mm",h:"Versatz zur Wandmitte",ip:1},
+  {k:"p2_z",t:"n",d:9,l:"② Höhe der Mitte über Grund",u:"mm",ip:1},
+  {k:"p2_nut_d",t:"n",d:11,l:"② Platz innen (Mutter-Ø)",u:"mm",ip:1},
+  {k:"ip_led_skin",t:"n",d:0.6,l:"Deckelhaut über LEDs",u:"mm",h:"hell/transparent drucken",ip:1}
+ ]},
+ {id:"view", title:"Ansicht", params:[
+  {k:"view_mode",t:"s",o:["assembled","print","body","lid","gasket"],d:"assembled",l:"Ansicht",h:"assembled = zusammengebaut · print = alle Teile flach · body / lid / gasket = Einzelteil zum STL-Export (gasket nur IP65)"},
+  {k:"show_components",t:"b",d:true,l:"Dummy-Bauteile zeigen",h:"Nur in der F5-Vorschau, nie im Export"},
+  {k:"explode",t:"n",d:0,l:"Deckel anheben",u:"mm"},
+  {k:"$fn",t:"n",d:48,l:"Rundungsauflösung ($fn)",step:1}
+ ]},
+ {id:"print", title:"Druck & Toleranzen", params:[
+  {k:"wall_open",t:"n",d:1.6,l:"Wandstärke (offen)",u:"mm",h:"4 Perimeter à 0,4 mm · IP65: eigene Wandstärke"},
+  {k:"floor_t",t:"n",d:1.2,l:"Bodenstärke",u:"mm"},
+  {k:"lid_t",t:"n",d:1.2,l:"Deckelstärke (offen)",u:"mm"},
+  {k:"gps_roof_t",t:"n",d:1.0,l:"Deckel über GPS",u:"mm",h:"Restwand über der Antenne – dünn ist besser"},
+  {k:"tol",t:"n",d:0.3,l:"Spiel um Bauteile",u:"mm"},
+  {k:"fit_clr",t:"n",d:0.2,l:"Spiel Deckellippe",u:"mm",h:"je Seite"},
+  {k:"corner_r",t:"n",d:3.0,l:"Eckenradius",u:"mm"}
+ ]},
+ {id:"board", title:"Board T-PCIE", params:[
+  {k:"pcb_l",t:"n",d:74.78,l:"Boardlänge",u:"mm",h:"aus DXF/STEP"},
+  {k:"pcb_w",t:"n",d:31.01,l:"Boardbreite",u:"mm",h:"aus DXF/STEP"},
+  {k:"pcb_t",t:"n",d:1.6,l:"PCB-Dicke",u:"mm"},
+  {k:"pcb_top_h",t:"n",d:3.5,l:"Bauhöhe oben",u:"mm",h:"<b>Messen!</b> Mit Stiftleisten 8,5–11 mm"},
+  {k:"pcb_bot_h",t:"n",d:9.0,l:"Bauhöhe unten (inkl. Modemkarte)",u:"mm",h:"<b>Messen!</b> Schätzwert, mit gesteckter Karte + u.FL"},
+  {k:"pcb_holes",t:"a",d:"[[2.31, 2.06], [2.31, 31.01 - 2.15]]",l:"Montagelöcher [bx, by]",h:"Board-Koordinaten, Ursprung links unten (USB-Kante)"},
+  {k:"screw_pilot_d",t:"n",d:1.7,l:"Kernloch Schraube",u:"mm",h:"M2 selbstschneidend"},
+  {k:"screw_depth",t:"n",d:6,l:"Kernlochtiefe",u:"mm"},
+  {k:"boss_d",t:"n",d:5.0,l:"Schraubdom-Ø",u:"mm"},
+  {k:"board_gap_left",t:"n",d:1.0,l:"Abstand links",u:"mm",h:"Akkustecker CN1 sitzt hier – <b>prüfen</b>"},
+  {k:"board_gap_right",t:"n",d:0.6,l:"Abstand rechts",u:"mm"},
+  {k:"board_gap_front",t:"n",d:0.4,l:"Abstand USB-Seite",u:"mm",h:"klein halten, sonst greift der USB-Stecker nicht"}
+ ]},
+ {id:"cut", title:"Aussparungen", params:[
+  {k:"usb_x",t:"n",d:9.31,l:"USB-C Position bx",u:"mm"},
+  {k:"usb_zc",t:"n",d:1.65,l:"USB-C Mitte über PCB",u:"mm"},
+  {k:"usb_cut_w",t:"n",d:12.8,l:"USB-Ausschnitt Breite",u:"mm"},
+  {k:"usb_cut_h",t:"n",d:7.0,l:"USB-Ausschnitt Höhe",u:"mm"},
+  {k:"reset_x",t:"n",d:20.70,l:"RESET Position bx",u:"mm"},
+  {k:"reset_zc",t:"n",d:1.0,l:"RESET Höhe über PCB",u:"mm"},
+  {k:"reset_hole_d",t:"n",d:2.4,l:"RESET Stiftloch-Ø",u:"mm"},
+  {k:"pwr_x",t:"n",d:23.78,l:"PWR Position bx",u:"mm"},
+  {k:"pwr_zc",t:"n",d:1.0,l:"PWR Höhe über PCB",u:"mm"},
+  {k:"pwr_hole_d",t:"n",d:3.0,l:"PWR Stiftloch-Ø",u:"mm"},
+  {k:"sim_side",t:"s",o:["+Y","none"],d:"+Y",l:"SIM-Schlitz",h:"none, falls der Halter anders öffnet"},
+  {k:"sim_x",t:"n",d:16.42,l:"SIM Position bx",u:"mm"},
+  {k:"sim_slot_w",t:"n",d:13.5,l:"SIM-Schlitz Breite",u:"mm"},
+  {k:"sim_slot_h",t:"n",d:2.6,l:"SIM-Schlitz Höhe",u:"mm"},
+  {k:"sim_zc",t:"n",d:-1.3,l:"SIM Mitte rel. PCB-Unterseite",u:"mm"},
+  {k:"leds",t:"a",d:"[[40.80, 23.11], [39.74, 14.88]]",l:"LED-Positionen [bx, by]"},
+  {k:"led_pipe_od",t:"n",d:4.0,l:"Lichtleiter außen-Ø",u:"mm"},
+  {k:"led_pipe_id",t:"n",d:2.2,l:"Lichtleiter innen-Ø",u:"mm"},
+  {k:"led_pipe_gap",t:"n",d:2.0,l:"Lichtleiter Abstand zur PCB",u:"mm"},
+  {k:"holddowns",t:"a",d:"[[72.2, 1.6], [72.2, 29.4]]",l:"Niederhalter [bx, by]"},
+  {k:"holddown_d",t:"n",d:3.0,l:"Niederhalter-Ø",u:"mm"},
+  {k:"holddown_gap",t:"n",d:0.2,l:"Niederhalter Luft",u:"mm",h:"0 = klemmt das Board"},
+  {k:"right_ledge_len",t:"n",d:6.0,l:"Auflageleiste rechts Länge",u:"mm"},
+  {k:"right_ledge_depth",t:"n",d:1.2,l:"Auflageleiste Tiefe unters Board",u:"mm"}
+ ]},
+ {id:"bat", title:"Akkus", params:[
+  {k:"bat_type",t:"s",o:["18650","21700","14500","lipo"],d:"21700",l:"Akkutyp",h:"21700 (6000 mAh): bestes Verhältnis Energie/Gehäusevolumen · 18650: kleinstes Gehäuse"},
+  {k:"bat_arrangement",t:"s",o:["side","stack"],d:"side",l:"Anordnung",h:"side = nebeneinander, stack = übereinander"},
+  {k:"_cyl_d",t:"n",d:21.6,l:"Zellen-Ø",u:"mm",h:"<b>Messen!</b> inkl. Schrumpfschlauch",virt:true},
+  {k:"_cyl_l",t:"n",d:71.0,l:"Zellenlänge",u:"mm",h:"<b>Messen!</b> inkl. Lötfahnen; geschützte Zellen sind 2–4 mm länger",virt:true},
+  {k:"_lipo_l",t:"n",d:50,l:"LiPo Länge",u:"mm",virt:true},
+  {k:"_lipo_b",t:"n",d:34,l:"LiPo Breite",u:"mm",virt:true},
+  {k:"_lipo_t",t:"n",d:10,l:"LiPo Dicke",u:"mm",virt:true},
+  {k:"bat_gap_mid",t:"n",d:0.6,l:"Spalt zwischen Zellen",u:"mm"},
+  {k:"strap_t",t:"n",d:0,l:"Banddicke (Klett/Kabelbinder)",u:"mm",h:"0 = kein Band (kompakt, Zellen über Schaumstoffpad gehalten) · 1,2 = mit Band"},
+  {k:"strap_w",t:"n",d:10,l:"Bandbreite (Vorschau)",u:"mm"},
+  {k:"bat_lift",t:"n",d:0.8,l:"Zellen über Boden",u:"mm"},
+  {k:"bat_end_gap",t:"n",d:1.5,l:"Platz Nickelstreifen rechts",u:"mm"},
+  {k:"_top_extra",t:"n",d:1.0,l:"Schaumstoff/Luft über Akkus → Modemkarte",u:"mm",h:"zusätzlich zum Band",virt:true},
+  {k:"elec_zone_l",t:"n",d:7.0,l:"Elektronikfach links",u:"mm",h:"Nickelstreifen, Verdrahtung, ggf. Schutzplatine"},
+  {k:"rib_t",t:"n",d:4.0,l:"Dicke Akku-Wiegen",u:"mm"},
+  {k:"wire_ch_w",t:"n",d:4.0,l:"Kabelkanal Breite",u:"mm",h:"am Boden zwischen den Zellen, für die Rückleitung"},
+  {k:"wire_ch_h",t:"n",d:3.0,l:"Kabelkanal Höhe",u:"mm"},
+  {k:"bms_dim",t:"a",d:"[3, 20, 8]",l:"Schutzplatine [x, y, z] (Vorschau)",h:"<b>Messen!</b> Platzhalter im Elektronikfach"}
+ ]},
+ {id:"ant", title:"Antennen", params:[
+  {k:"gps_l",t:"n",d:25,l:"GPS Länge",u:"mm",h:"<b>Messen!</b>"},
+  {k:"gps_w",t:"n",d:25,l:"GPS Breite",u:"mm",h:"<b>Messen!</b>"},
+  {k:"gps_h",t:"n",d:8,l:"GPS Höhe gesamt",u:"mm",h:"<b>Messen!</b> inkl. LNA-Platine"},
+  {k:"gps_gap",t:"n",d:0.5,l:"Luft GPS → Board",u:"mm"},
+  {k:"gps_bx",t:"n",d:2.5,l:"GPS linke Kante bx",u:"mm"},
+  {k:"gps_frame_t",t:"n",d:1.2,l:"GPS-Rahmen Wand",u:"mm"},
+  {k:"gps_frame_h",t:"n",d:3.0,l:"GPS-Rahmen Höhe",u:"mm"},
+  {k:"gps_cable_w",t:"n",d:6.0,l:"GPS Kabelauslass",u:"mm"},
+  {k:"lte_l",t:"n",d:110,l:"LTE Länge",u:"mm",h:"<b>Messen!</b> Zu lang für die Wand → läuft automatisch ums rechte hintere Eck"},
+  {k:"lte_w",t:"n",d:20,l:"LTE Höhe (an der Wand)",u:"mm",h:"<b>Messen!</b>"},
+  {k:"lte_t",t:"n",d:0.3,l:"LTE Dicke",u:"mm"},
+  {k:"lte_bx",t:"n",d:-0.7,l:"LTE Start bx",u:"mm",h:"−0,7 = direkt in der linken Ecke"},
+  {k:"lte_min_gap",t:"n",d:4.0,l:"Mindestabstand Board → LTE",u:"mm"},
+  {k:"lte_dz",t:"n",d:0,l:"LTE Feinverschiebung Höhe",u:"mm",h:"+ = nach oben · Standard: über den Akkus mittig, sonst oben bündig · Bereich unter „Prüfung“"}
+ ]},
+ {id:"lid", title:"Deckel & Schnapper", params:[
+  {k:"lip_h",t:"n",d:4.0,l:"Lippentiefe",u:"mm"},
+  {k:"lip_t",t:"n",d:1.2,l:"Lippenstärke",u:"mm"},
+  {k:"snap_d",t:"n",d:0.5,l:"Rastnasen-Höhe",u:"mm",h:"Überdeckung = snap_d − fit_clr"},
+  {k:"snap_len",t:"n",d:10,l:"Rastnasen-Länge",u:"mm"},
+  {k:"snap_slit",t:"n",d:0.8,l:"Federschlitz",u:"mm"},
+  {k:"pry_w",t:"n",d:10,l:"Hebelkerbe Breite",u:"mm"}
+ ]}
+];
+const CYL = {"18650":[18.6,65.5],"21700":[21.6,71.0],"14500":[14.6,50.5]};
+const P = {}; GROUPS.forEach(g=>g.params.forEach(p=>{p.g=g.id;P[p.k]=p;}));
+
+/* ---------- Zustand ---------- */
+let state = {}; let cylTable = JSON.parse(JSON.stringify(CYL));
+function defaults(){ const s={}; for(const k in P) s[k]=P[k].d; return s; }
+state = defaults();
+try{ const sv = JSON.parse(localStorage.getItem("tpcie_cfg")||"null"); if(sv&&sv.state){ Object.assign(state, sv.state); if(sv.cyl) cylTable=sv.cyl; } }catch(e){}
+let cfgName = "T-PCIE Gehäuse";
+try{ const sv = JSON.parse(localStorage.getItem("tpcie_cfg")||"null"); if(sv&&sv.name) cfgName=sv.name; }catch(e){}
+function save(){ try{ localStorage.setItem("tpcie_cfg", JSON.stringify({state, cyl:cylTable, name:cfgName})); }catch(e){} }
+
+/* ---------- Formular ---------- */
+const form = document.getElementById("form");
+GROUPS.forEach((g,gi)=>{
+  const det = document.createElement("details"); det.className="grp"; det.open = gi<3 || g.id==="bat" || g.id==="ant";
+  det.innerHTML = `<summary><span class="num">${String(gi+1).padStart(2,"0")}</span>${g.title}<span class="chg" id="chg_${g.id}"></span></summary><div class="fields"></div>`;
+  const box = det.querySelector(".fields");
+  if(g.id==="cut"){ const n=document.createElement("div"); n.id="cutnote"; n.className="help"; n.style.cssText="padding:0 14px 6px;color:var(--warn)"; n.textContent="IP65: USB-C, RESET, PWR und SIM-Schlitz werden nicht ausgeschnitten, LED-Bohrungen enden unter einer dünnen Deckelhaut."; box.before(n); }
+  g.params.forEach(p=>{
+    if(p.sep){ const h=document.createElement("div"); h.className="sepline"; h.id="sep_"+p.k; h.textContent=p.sep; box.appendChild(h); }
+    const f = document.createElement("div"); f.className="f"; f.id="f_"+p.k;
+    const code = p.virt ? "" : `<code>${p.k}</code>`;
+    let ctl;
+    if(p.t==="s") ctl = `<select id="i_${p.k}">${p.o.map(o=>`<option>${o}</option>`).join("")}</select>`;
+    else if(p.t==="b") ctl = `<label class="chk"><input type="checkbox" id="i_${p.k}"> aktiv</label>`;
+    else if(p.t==="a") ctl = `<input type="text" id="i_${p.k}" spellcheck="false">`;
+    else ctl = `<input type="number" id="i_${p.k}" step="${p.step||0.1}">`;
+    f.innerHTML = `<label><span>${p.l}</span>${code}</label><div class="ctl">${ctl}${p.u?`<span class="unit">${p.u}</span>`:""}<button class="rst" title="Standardwert">↺</button></div>${p.h?`<div class="help">${p.h}</div>`:""}`;
+    box.appendChild(f);
+    const inp = f.querySelector("#i_"+CSS.escape(p.k));
+    const ev = p.t==="s"||p.t==="b" ? "change" : "input";
+    inp.addEventListener(ev, ()=>{
+      let v = p.t==="b" ? inp.checked : p.t==="n" ? (inp.value===""?NaN:parseFloat(inp.value)) : inp.value;
+      if(p.k==="bat_type"){ state.bat_type=v; syncCyl(); }
+      else if(p.k==="enclosure"){ state.enclosure=v; fill(); }
+      else if(p.k==="height_mode"){ state.height_mode=v; fill(); }
+      else if(p.k==="_cyl_d"||p.k==="_cyl_l"){ state[p.k]=v; if(CYL[state.bat_type]&&!isNaN(v)) cylTable[state.bat_type][p.k==="_cyl_d"?0:1]=v; }
+      else state[p.k]=v;
+      update();
+    });
+    f.querySelector(".rst").addEventListener("click",()=>{
+      if(p.k==="_cyl_d"||p.k==="_cyl_l"){ const t=state.bat_type; if(CYL[t]) cylTable[t][p.k==="_cyl_d"?0:1]=CYL[t][p.k==="_cyl_d"?0:1]; syncCyl(); }
+      else state[p.k]=p.d;
+      fill(); update();
+    });
+  });
+  form.appendChild(det);
+});
+function syncCyl(){ const t=state.bat_type; if(CYL[t]){ state._cyl_d=cylTable[t][0]; state._cyl_l=cylTable[t][1]; } fill(); }
+function fill(){
+  for(const k in P){ const p=P[k], el=document.getElementById("i_"+k); if(!el) continue;
+    if(p.t==="b") el.checked=!!state[k]; else el.value = (typeof state[k]==="number"&&isNaN(state[k]))?"":state[k]; }
+  const ipm = state.enclosure==="ip65";
+  document.getElementById("f_outer_h_set").style.display = state.height_mode==="manual" ? "" : "none";
+  for(const k in P) if(P[k].ip){ document.getElementById("f_"+k).style.display = ipm?"":"none"; const sp=document.getElementById("sep_"+k); if(sp) sp.style.display = ipm?"":"none"; }
+  document.getElementById("cutnote").style.display = ipm?"":"none";
+  const lipo = state.bat_type==="lipo";
+  ["_cyl_d","_cyl_l"].forEach(k=>document.getElementById("f_"+k).style.display=lipo?"none":"");
+  ["_lipo_l","_lipo_b","_lipo_t"].forEach(k=>document.getElementById("f_"+k).style.display=lipo?"":"none");
+}
+function isDefault(k){
+  if(k==="_cyl_d"||k==="_cyl_l"){ const t=state.bat_type; if(!CYL[t]) return true; return cylTable[t][k==="_cyl_d"?0:1]===CYL[t][k==="_cyl_d"?0:1]; }
+  const a=state[k], b=P[k].d; return P[k].t==="a" ? String(a).replace(/\s/g,"")===String(b).replace(/\s/g,"") : a===b;
+}
+function cylChanged(){ return Object.keys(CYL).some(t=>cylTable[t][0]!==CYL[t][0]||cylTable[t][1]!==CYL[t][1]); }
+
+/* ---------- Validierung ---------- */
+const ARR_RE = /^[\[\]\d\s.,+\-*\/]+$/;
+function arrOk(s){ if(!ARR_RE.test(s)) return false; let d=0; for(const c of s){ if(c==="[")d++; if(c==="]")d--; if(d<0) return false;} return d===0 && s.trim().startsWith("["); }
+function evalArr(s){ try{ return Function('"use strict";return ('+s+')')(); }catch(e){ return null; } }
+
+/* ---------- SCAD-Generierung ---------- */
+function fmt(v){ return String(Math.round(v*10000)/10000); }
+function scadVal(p,v){ if(p.t==="s") return `"${v}"`; if(p.t==="b") return v?"true":"false"; if(p.t==="a") return v.trim(); return fmt(v); }
+function esc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+function generate(){
+  const cut = TEMPLATE.indexOf("//  [7] ABGELEITETE");
+  let head = TEMPLATE.slice(0,cut), tail = TEMPLATE.slice(cut);
+  const changed = [];
+  for(const k in P){ const p=P[k]; if(p.virt) continue;
+    const v = state[k]; if(p.t==="n"&&isNaN(v)) continue; if(p.t==="a"&&!arrOk(v)) continue;
+    const re = new RegExp("((?:^|;)[ \\t]*"+esc(k)+"[ \\t]*=[ \\t]*)([^;\\n]*)(;)","m");
+    head = head.replace(re,(m,a,b,c)=>{ if(isDefault(k)) return m; changed.push(k); return a+scadVal(p,v)+c; });
+  }
+  // Akku-Tabellen und abgeleitete Zeilen
+  const t = cylTable;
+  head = head.replace(/^function cyl_d\(t\) = .*$/m, `function cyl_d(t) = t=="21700" ? ${fmt(t["21700"][0])} : t=="14500" ? ${fmt(t["14500"][0])} : ${fmt(t["18650"][0])};`);
+  head = head.replace(/^function cyl_l\(t\) = .*$/m, `function cyl_l(t) = t=="21700" ? ${fmt(t["21700"][1])} : t=="14500" ? ${fmt(t["14500"][1])} : ${fmt(t["18650"][1])};`);
+  if(cylChanged()) changed.push("cyl_d","cyl_l");
+  const lp=[state._lipo_l,state._lipo_b,state._lipo_t];
+  if(lp.every(x=>!isNaN(x))){ head = head.replace(/^(bat_lipo\s*=\s*)\[[^\]]*\]/m, `$1[${lp.map(fmt).join(", ")}]`);
+    if(!["_lipo_l","_lipo_b","_lipo_t"].every(isDefault)) changed.push("bat_lipo"); }
+  if(!isNaN(state._top_extra)){ head = head.replace(/^(bat_top_clr\s*=\s*strap_t \+ )[^;]*;/m, `$1${fmt(state._top_extra)};`);
+    if(!isDefault("_top_extra")) changed.push("bat_top_clr"); }
+  const stamp = `// Erzeugt mit dem T-PCIE Gehäuse-Konfigurator am ${new Date().toLocaleString("de-CH")}\n// Geänderte Parameter: ${changed.length?changed.join(", "):"keine (Standardwerte)"}\n`;
+  return {code: stamp + head + tail, changed};
+}
+
+/* ---------- Abgeleitete Maße (wie Abschnitt [7]) ---------- */
+function effState(){ return Object.assign({}, state, {wall: state.enclosure==="ip65" ? state.ip_wall : state.wall_open}); }
+function derive(){
+  const s = effState(), cyl = s.bat_type!=="lipo";
+  const bat_L = cyl? s._cyl_l : s._lipo_l, bat_B = cyl? s._cyl_d : s._lipo_b, bat_H = cyl? s._cyl_d : s._lipo_t;
+  const side = s.bat_arrangement==="side", n_side=side?2:1, n_stack=side?1:2;
+  const bat_top_clr = s.strap_t + s._top_extra;
+  const bay_w = n_side*bat_B + (n_side-1)*s.bat_gap_mid + 2*(s.strap_t+s.tol);
+  const bay_h = n_stack*bat_H + (n_stack-1)*s.bat_gap_mid;
+  const bay_l = s.elec_zone_l + bat_L + s.bat_end_gap;
+  const ip = s.enclosure==="ip65";
+  const lid_t_e = ip? s.ip_lid_t : s.lid_t, lid_gap = ip? s.ip_gasket_t*s.ip_gasket_comp : 0;
+  const inner_w = Math.max(bay_w + s.lte_t + 0.2, s.board_gap_front + s.pcb_w + s.lte_min_gap + s.lte_t);
+  const inner_l0 = Math.max(s.board_gap_left + s.pcb_l + s.board_gap_right, bay_l) + (ip? s.ip_port_zone : 0);
+  const lte_x0 = s.wall + s.board_gap_left + s.lte_bx;
+  const lte_wrap0 = s.lte_l - (s.wall + inner_l0 - lte_x0);
+  const lte_extra_l = (!ip && lte_wrap0 > 0) ? Math.max(0, s.lte_min_gap - s.board_gap_right) : 0;
+  const inner_l = inner_l0 + lte_extra_l;
+  const lte_len_side = Math.min(s.lte_l, s.wall + inner_l - lte_x0), lte_len_end = Math.max(0, s.lte_l - lte_len_side);
+  const bat_top = s.bat_lift + bay_h;
+  const pcb_bot_z = bat_top + bat_top_clr + s.pcb_bot_h;
+  const pcb_top_z = pcb_bot_z + s.pcb_t;
+  const gps_recess = lid_t_e - s.gps_roof_t;
+  const ip_boss_h = s.ip_screw_depth + 0.8 + s.ip_boss_d/2;
+  const inner_h_base = pcb_top_z + s.pcb_top_h + s.gps_gap + s.gps_h - gps_recess - lid_gap;
+  const lte_top_lim = ip ? Math.max(s.lip_h, ip_boss_h) : s.lip_h;
+  const inner_h_min = Math.max(inner_h_base, ip ? pcb_top_z + s.pcb_top_h + 0.5 + ip_boss_h : 0);
+  const inner_h_ant = Math.max(inner_h_min, bat_top + 1 + s.lte_w + lte_top_lim);
+  const inner_h = s.height_mode==="antenna" ? inner_h_ant : s.height_mode==="manual" ? Math.max(inner_h_min, s.outer_h_set - s.floor_t - lid_gap - lid_t_e) : inner_h_min;
+  const outer_h_min = s.floor_t + inner_h_min + lid_gap + lid_t_e, outer_h_ant = s.floor_t + inner_h_ant + lid_gap + lid_t_e;
+  const outer_l = inner_l + 2*s.wall, outer_w = inner_w + 2*s.wall, body_h = s.floor_t + inner_h, outer_h = body_h + lid_gap + lid_t_e;
+  const bx0 = s.wall + s.board_gap_left;
+  const gps_bx_e = ip? Math.max(s.gps_bx, s.wall + s.ip_boss_d + 0.5 - bx0 + s.tol + s.gps_frame_t) : s.gps_bx;
+  const ip_bo = s.ip_boss_d/2 - 0.3;
+  const bosses = [[s.wall+ip_bo, outer_w/2],[s.wall+ip_bo, outer_w-s.wall-ip_bo],[bx0+52, s.wall+ip_bo],[outer_l-s.wall-ip_bo, s.wall+ip_bo],[outer_l-s.wall-ip_bo, outer_w-s.wall-ip_bo]];
+  const ports = [["Kabelverschraubung",s.p1_wall,s.p1_pos,s.p1_z,s.p1_d,s.p1_nut_d],["Ladebuchse",s.p2_wall,s.p2_pos,s.p2_z,s.p2_d,s.p2_nut_d]];
+  const portZ = pt => pt[3];
+  const holes = evalArr(s.pcb_holes); const hx = holes&&holes[0]?holes[0][0]:2.31;
+  const bar_d = s.board_gap_left + hx + s.boss_d/2 + 0.7;
+  const lte_z_lo = s.floor_t + bat_top + 0.5, lte_z_hi = (ip ? Math.min(body_h - s.lip_h, body_h - ip_boss_h) : body_h - s.lip_h) - 0.5;
+  const lte_z_min = s.floor_t + 0.5;
+  const lte_zc0 = (s.lte_w <= lte_z_hi - lte_z_lo) ? (lte_z_lo + lte_z_hi)/2 : lte_z_hi - s.lte_w/2;
+  const lte_zc = lte_zc0 + s.lte_dz;
+  const lte_dz_lo = (lte_z_min + s.lte_w/2) - lte_zc0, lte_dz_hi = (lte_z_hi - s.lte_w/2) - lte_zc0;
+  const lte_beside = Math.min(s.lte_w, Math.max(0, lte_z_lo - (lte_zc - s.lte_w/2)));
+  const bar_low_rel = pcb_bot_z - 3 - bar_d - 0.5;
+  return {pcbZabs: s.floor_t + pcb_bot_z, bar_low_rel,ip,lid_t_e,lid_gap,ip_boss_h,gps_bx_e,bosses,ports,portZ,lte_x0,lte_len_side,lte_len_end,lte_extra_l,lte_zc,lte_z_min,lte_dz_lo,lte_dz_hi,lte_beside,outer_h_min,outer_h_ant,bzt:s.floor_t+pcb_top_z,cyl,bat_L,bat_B,bat_H,n_side,n_stack,bay_w,bay_h,bay_l,inner_w,inner_l,bat_top,bat_top_clr,pcb_bot_z,pcb_top_z,gps_recess,inner_h,outer_l,outer_w,body_h,outer_h,bar_d,lte_z_lo,lte_z_hi};
+}
+
+/* ---------- Prüfungen ---------- */
+function checks(d){
+  const s=effState(), w=[];
+  for(const k in P){ const p=P[k]; const el=document.getElementById("f_"+k);
+    const bad = (p.t==="n"&&isNaN(s[k])) || (p.t==="a"&&!arrOk(s[k]));
+    el.classList.toggle("bad",bad); if(bad) w.push(`„${p.l}“ ist ungültig – im Code bleibt der alte Wert.`); }
+  w.push(`Info: Höhe ${s.height_mode} – Minimum ${fmt(d.outer_h_min)} mm, mit Antenne ganz über den Akkus ${fmt(d.outer_h_ant)} mm.`);
+  if(s.height_mode==="manual" && s.outer_h_set < d.outer_h_min - 0.01) w.push(`Außenhöhe ${fmt(s.outer_h_set)} mm ist kleiner als das Minimum – verwendet werden ${fmt(d.outer_h)} mm.`);
+  if(d.lte_zc + s.lte_w/2 > d.lte_z_hi + 0.01) w.push(`LTE-Antenne ragt oben ${fmt(d.lte_zc + s.lte_w/2 - d.lte_z_hi)} mm in den Bereich von ${d.ip?"Schraubdomen":"Deckellippe"} – Feinverschiebung senken.`);
+  if(d.lte_zc - s.lte_w/2 < d.lte_z_min - 0.01) w.push(`LTE-Antenne ragt unten ${fmt(d.lte_z_min - (d.lte_zc - s.lte_w/2))} mm in den Boden – Feinverschiebung erhöhen oder höheres Gehäuse.`);
+  if(d.lte_beside > 0.01) w.push(`Info: ${fmt(d.lte_beside)} mm der LTE-Antenne liegen neben den Akkus – die Metallhülsen dämpfen dort etwas. „Gehäusehöhe: antenna“ vermeidet das.`);
+  w.push(`Info: LTE-Unterkante ${fmt(d.lte_zc - s.lte_w/2)} mm über Grund · Feinverschiebung zulässig ${fmt(d.lte_dz_lo)} … ${fmt(d.lte_dz_hi)} mm.`);
+  if(d.lte_len_end>0) w.push(`Info: LTE-Antenne läuft ums Eck – ${fmt(d.lte_len_side)} mm an der +Y-Wand, ${fmt(d.lte_len_end)} mm an der rechten Stirnwand${d.lte_extra_l>0?` (Gehäuse dafür ${fmt(d.lte_extra_l)} mm länger)`:""}.`);
+  if(d.lte_len_end > d.inner_w - 2) w.push("LTE-Antenne ist auch ums Eck zu lang für die Stirnwand.");
+  if(d.bar_d > s.elec_zone_l - 0.3) w.push("Die Board-Konsole ragt über die Akkus – Elektronikfach links vergrößern.");
+  { const bt = d.pcbZabs - 1, bl = bt - d.bar_d - 2;
+    const bar_w = Math.min(d.inner_w, s.board_gap_front + s.pcb_w + 0.5);
+    if(d.lte_x0 < s.wall - 0.01) w.push("LTE-Antenne beginnt vor der linken Innenwand – „LTE Start bx“ erhöhen.");
+    if(bar_w > d.inner_w - s.lte_t - 0.2 && d.lte_x0 < s.wall + d.bar_d + 0.3 && d.lte_zc - s.lte_w/2 < bt && d.lte_zc + s.lte_w/2 > bl)
+      w.push(`LTE-Antenne beginnt über der Board-Konsole – „LTE Start bx“ auf mindestens ${fmt(s.wall + d.bar_d + 0.3 - s.wall - s.board_gap_left)} mm setzen.`);
+    if(!d.ip){
+      const cov = (x,z,r)=> x+r > d.lte_x0 && x-r < d.lte_x0 + d.lte_len_side && z+r > d.lte_zc - s.lte_w/2 && z-r < d.lte_zc + s.lte_w/2;
+      const bx0 = s.wall + s.board_gap_left;
+      if(cov(bx0 + s.pwr_x, d.bzt + s.pwr_zc, s.pwr_hole_d/2)) w.push("Info: PWR-Stiftloch entfällt – die LTE-Antenne klebt davor (Taster nur bei offenem Deckel).");
+      if(s.sim_side==="+Y" && cov(bx0 + s.sim_x, d.pcbZabs + s.sim_zc, Math.max(s.sim_slot_w, s.sim_slot_h)/2)) w.push("Info: SIM-Schlitz entfällt – die LTE-Antenne klebt davor (SIM nur bei offenem Deckel).");
+    } }
+  if(d.bay_l > s.board_gap_left + s.pcb_l + s.board_gap_right + 0.01) w.push(`Info: Die Akkulänge bestimmt die Gehäuselänge (+${fmt(d.bay_l-(s.board_gap_left+s.pcb_l+s.board_gap_right))} mm gegenüber dem Board).`);
+  if(d.ip){
+    const wl = w => (w==="right"||w==="left") ? d.inner_w : d.inner_l;
+    d.ports.forEach(pt=>{ const zc=d.portZ(pt), n=pt[0];
+      if(zc + pt[5]/2 > d.body_h - d.ip_boss_h) w.push(`${n}: Mutter stößt oben an die Schraubdome – Höhe senken.`);
+      if(zc - pt[5]/2 < s.floor_t) w.push(`${n}: Mutter stößt an den Boden – Höhe erhöhen.`);
+      if(Math.abs(pt[2]) + pt[5]/2 > wl(pt[1])/2) w.push(`${n}: Mutter stößt an die Nachbarwand – Position ändern.`);
+      if(!(pt[1]==="right" && s.ip_port_zone>=6) && zc - pt[5]/2 < d.bzt + s.pcb_top_h) w.push(`${n}: an dieser Wand liegen innen Board/Akkus – Freiraum prüfen.`);
+      if(pt[1]==="right" && d.lte_len_end>0 && d.outer_w/2+pt[2]+pt[5]/2 > s.wall+d.inner_w-d.lte_len_end && zc+pt[5]/2 > d.lte_zc-s.lte_w/2 && zc-pt[5]/2 < d.lte_zc+s.lte_w/2) w.push(`${n} überdeckt das umgelegte Ende der LTE-Antenne.`);
+      if(pt[1]==="back" && d.outer_l/2+pt[2]+pt[5]/2 > d.lte_x0 && d.outer_l/2+pt[2]-pt[5]/2 < d.lte_x0+d.lte_len_side && zc+pt[5]/2 > d.lte_zc-s.lte_w/2 && zc-pt[5]/2 < d.lte_zc+s.lte_w/2) w.push(`${n} überdeckt die LTE-Antenne an der +Y-Wand.`);
+    });
+    if(s.p1_wall===s.p2_wall && Math.abs(s.p1_pos-s.p2_pos) < (s.p1_nut_d+s.p2_nut_d)/2+1 && Math.abs(s.p1_z-s.p2_z) < (s.p1_nut_d+s.p2_nut_d)/2+1) w.push("Kabelverschraubung und Ladebuchse liegen zu nah beieinander.");
+    if(d.gps_bx_e > s.gps_bx + 1e-9) w.push(`Info: GPS-Antenne wird für den linken Schraubdom nach rechts verschoben (bx ${fmt(d.gps_bx_e)} mm).`);
+    if(s.ip_screw_clear_d >= s.ip_boss_d - 1) w.push("Schraubenloch fast so groß wie der Dom.");
+    if(s.ip_gasket_comp >= 1 || s.ip_gasket_comp <= 0.4) w.push("Verpressfaktor der Dichtung sollte zwischen 0,5 und 0,9 liegen.");
+  }
+  if(s.bat_arrangement==="side" && s.wire_ch_h > s.bat_lift + (d.cyl ? d.bat_H*0.4 : 3)) w.push("Kabelkanal ist höher als die Akku-Wiegen.");
+  { const bm = evalArr(s.bms_dim);
+    if(Array.isArray(bm) && bm.length===3 && bm[0] > s.elec_zone_l - 1.5) w.push("Schutzplatine ist dicker als das Elektronikfach links erlaubt.");
+    if(Array.isArray(bm) && bm.length===3 && bm[2] > d.bar_low_rel) w.push(`Schutzplatine ist höher als der Raum unter der Board-Konsole (${fmt(d.bar_low_rel)} mm).`); }
+  if(!d.ip && s.snap_d - s.fit_clr <= 0.05) w.push("Rastnase greift kaum (snap_d − fit_clr ≤ 0,05 mm).");
+  if(s.gps_roof_t < 0.6) w.push("GPS-Deckel unter 0,6 mm – kaum sauber druckbar.");
+  if(s.wall < 1.2) w.push("Wandstärke unter 1,2 mm ist für FDM sehr dünn.");
+  if(d.ip && s.ip_wall < 1.8) w.push("IP65 mit weniger als 1,8 mm Wand: FDM-Wände werden leichter undicht.");
+  if(s.strap_t===0) w.push("Info: Ohne Klettband halten die Wiegen und ein Schaumstoffpad (Raum über den Akkus) die Zellen – Pad gegen die Modemkarte isolieren.");
+  if(s.board_gap_front > 1.0) w.push("Board steht >1 mm von der USB-Wand weg – der USB-C-Stecker greift evtl. nicht mehr.");
+  if(s.pcb_top_h + s.gps_gap < 2) w.push("Sehr wenig Platz zwischen Board-Bauteilen und GPS.");
+  if(s.bat_type!=="lipo" && d.bat_L>66 && s.bat_type==="18650") w.push("Hinweis: lange (geschützte) 18650 – Gehäuse wird länger.");
+  return w;
+}
+
+/* ---------- Schnittzeichnung ---------- */
+let view="y";
+document.querySelectorAll("#vtabs button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("#vtabs button").forEach(x=>x.classList.toggle("on",x===b));update();});
+function svgSection(d){
+  const s=effState(), W = view==="y"? d.outer_w : d.outer_l, H = d.outer_h, pad=6;
+  const ext = (view==="x" && state.enclosure==="ip65") ? 13 : 0;
+  const vb=`${-pad} ${-pad} ${W+2*pad+ext} ${H+2*pad+10}`;
+  const Y = z=>H - z; // z nach oben
+  const r=(x,z,w,h,fill,op=1,extra="")=>`<rect x="${x}" y="${Y(z+h)}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fill}" fill-opacity="${op}" ${extra}/>`;
+  let g="";
+  const C={shell:"#3a4247",cell:"#4a6fb5",board:"#2f7d4f",card:"#1f5a37",gps:"#c9a46b",lte:"#d1561c",lid:"#59636a"};
+  const wall=s.wall, fl=s.floor_t;
+  // Schale
+  g+=r(0,0,W,fl,C.shell)+r(0,0,wall,d.body_h,C.shell)+r(W-wall,0,wall,d.body_h,C.shell);
+  const lz=d.body_h+d.lid_gap;
+  g+=r(0,lz,W,d.lid_t_e,C.lid);
+  g+=r(wall+s.fit_clr,lz-s.lip_h,s.lip_t,s.lip_h,C.lid)+r(W-wall-s.fit_clr-s.lip_t,lz-s.lip_h,s.lip_t,s.lip_h,C.lid);
+  if(d.ip){ g+=r(0,d.body_h,wall,d.lid_gap,"#111")+r(W-wall,d.body_h,wall,d.lid_gap,"#111");
+    // Schraubdome (Projektion)
+    d.bosses.forEach(b=>{ const c = view==="y"? b[1] : b[0]; const top=d.body_h, cylb=top-s.ip_screw_depth-0.8, bot=top-d.ip_boss_h, rr=s.ip_boss_d/2;
+      g+=`<polygon points="${c-rr},${Y(top)} ${c+rr},${Y(top)} ${c+rr},${Y(cylb)} ${c},${Y(bot)} ${c-rr},${Y(cylb)}" fill="${C.shell}" fill-opacity=".55"/>`; }); }
+  const pcbZ=fl+d.pcb_bot_z;
+  if(view==="y"){
+    const by0=wall+s.board_gap_front, y0=wall+(d.inner_w-d.bay_w-s.lte_t-0.2)/2+s.strap_t+s.tol;
+    for(let i=0;i<d.n_side;i++)for(let j=0;j<d.n_stack;j++){
+      const cy=y0+i*(d.bat_B+s.bat_gap_mid), cz=fl+s.bat_lift+j*(d.bat_H+s.bat_gap_mid);
+      g+= d.cyl ? `<circle cx="${cy+d.bat_B/2}" cy="${Y(cz+d.bat_H/2)}" r="${d.bat_B/2}" fill="${C.cell}"/>` : r(cy,cz,d.bat_B,d.bat_H,C.cell);
+    }
+    g+=r(by0,pcbZ,s.pcb_w,s.pcb_t,C.board);
+    g+=r(by0,pcbZ-s.pcb_bot_h+2.6,30,1,C.card,.9)+r(by0+2,pcbZ-s.pcb_bot_h,26,2.6,"#777",.6);
+    g+=r(by0+s.pcb_w/2-s.gps_w/2,lz+d.gps_recess-s.gps_h,s.gps_w,s.gps_h,C.gps,.95);
+    g+=r(W-wall-0.8,d.lte_zc-s.lte_w/2,0.8,s.lte_w,C.lte);
+    if(d.lte_len_end>0) g+=r(W-wall-d.lte_len_end,d.lte_zc-s.lte_w/2,d.lte_len_end,s.lte_w,C.lte,.35,`stroke="${C.lte}" stroke-width=".4" stroke-dasharray="1.5 1"`);
+    if(d.ip) d.ports.forEach((pt,i)=>{ if(pt[1]!=="right"&&pt[1]!=="left") return; const cy=W/2+pt[2], zc=d.portZ(pt), col=i?"#d4a017":"#444";
+      g+=`<circle cx="${cy}" cy="${Y(zc)}" r="${pt[5]/2}" fill="none" stroke="${col}" stroke-width=".5" stroke-dasharray="1.2 .8"/><circle cx="${cy}" cy="${Y(zc)}" r="${pt[4]/2}" fill="${col}" fill-opacity=".6"/>`; });
+    g+=`<text x="${W/2}" y="${H+pad+6}" font-size="3.2" text-anchor="middle" fill="#69737a" font-family="IBM Plex Mono">B ${fmt(d.outer_w)} mm · USB links${d.ip?" · ①② Stirnwand":""}</text>`;
+  }else{
+    const bx0=wall+s.board_gap_left, cx0=wall+s.elec_zone_l;
+    for(let j=0;j<d.n_stack;j++) g+=r(cx0,fl+s.bat_lift+j*(d.bat_H+s.bat_gap_mid),d.bat_L,d.bat_H,C.cell,.85,'rx="2"');
+    // Konsole
+    const bt=pcbZ-1, bl=bt-d.bar_d-2;
+    g+=`<polygon points="${wall},${Y(bl)} ${wall+d.bar_d},${Y(bl+d.bar_d)} ${wall+d.bar_d},${Y(bt)} ${wall},${Y(bt)}" fill="${C.shell}"/>`;
+    g+=r(bx0,pcbZ,s.pcb_l,s.pcb_t,C.board);
+    g+=r(bx0+s.pcb_l-51.5,pcbZ-s.pcb_bot_h+2.6,50.8,1,C.card,.9)+r(bx0+s.pcb_l-51.5,pcbZ-s.pcb_bot_h,40,2.6,"#777",.6);
+    g+=r(bx0+43.5,pcbZ+s.pcb_t,31,3.2,"#b8bec2");
+    g+=r(bx0+d.gps_bx_e,lz+d.gps_recess-s.gps_h,s.gps_l,s.gps_h,C.gps,.95);
+    if(d.ip) d.ports.forEach((pt,i)=>{ const zc=d.portZ(pt), col=i?"#d4a017":"#444";
+      if(pt[1]==="right") g+=r(W-wall-3,zc-pt[5]/2,3,pt[5],col,.8)+r(W,zc-pt[4]/2-1.5,i?3:12,pt[4]+3,col,.6);
+      else if(pt[1]==="left") g+=r(wall,zc-pt[5]/2,3,pt[5],col,.8);
+      else { const cx=W/2+pt[2]; g+=`<circle cx="${cx}" cy="${Y(zc)}" r="${pt[5]/2}" fill="none" stroke="${col}" stroke-width=".5" stroke-dasharray="1.2 .8"/><circle cx="${cx}" cy="${Y(zc)}" r="${pt[4]/2}" fill="${col}" fill-opacity=".6"/>`; } });
+    g+=r(bx0+s.lte_bx,d.lte_zc-s.lte_w/2,d.lte_len_side,s.lte_w,C.lte,.35,`stroke="${C.lte}" stroke-width=".4" stroke-dasharray="1.5 1"`);
+    { const bm = evalArr(s.bms_dim); if(Array.isArray(bm)&&bm.length===3) g+=r(wall+1,fl+0.5,bm[0],bm[2],"#8a6fc2",.8); }
+    g+=`<text x="${W/2}" y="${H+pad+6}" font-size="3.2" text-anchor="middle" fill="#69737a" font-family="IBM Plex Mono">L ${fmt(d.outer_l)} mm · LTE gestrichelt (Rückwand)</text>`;
+  }
+  g+=`<text x="${-pad+1}" y="${Y(H/2)}" font-size="3.2" fill="#69737a" font-family="IBM Plex Mono" transform="rotate(-90 ${-pad+3} ${Y(H/2)})" text-anchor="middle">${fmt(d.outer_h)} mm</text>`;
+  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+}
+
+/* ---------- Code-Anzeige ---------- */
+function escHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderCode(code, changed){
+  const names = new Set(changed);
+  return code.split("\n").map(line=>{
+    const m = line.match(/^\s*(?:function\s+)?([a-z_$][a-z0-9_]*)\s*[=(]/i);
+    const h = m && names.has(m[1]) && !line.includes("Geänderte Parameter");
+    return h ? `<span class="hl">${escHtml(line)}</span>` : escHtml(line);
+  }).join("\n");
+}
+
+/* ---------- Update ---------- */
+let current = "";
+function update(){
+  const d = derive();
+  const ok = [d.outer_l,d.outer_w,d.outer_h].every(x=>isFinite(x));
+  document.getElementById("dL").innerHTML = ok?`${fmt(d.outer_l)}<small> mm</small>`:"–";
+  document.getElementById("dW").innerHTML = ok?`${fmt(d.outer_w)}<small> mm</small>`:"–";
+  document.getElementById("dH").innerHTML = ok?`${fmt(d.outer_h)}<small> mm</small>`:"–";
+  document.getElementById("dSub").textContent = ok?`Innen ${fmt(d.inner_l)} × ${fmt(d.inner_w)} × ${fmt(d.inner_h)} mm · Volumen ${fmt(Math.round(d.outer_l*d.outer_w*d.outer_h/100)/10)} cm³ · Spalt Board→LTE ${fmt(d.inner_w-s0("board_gap_front")-s0("pcb_w"))} mm`:"";
+  const w = checks(d);
+  document.getElementById("warns").innerHTML = w.length? w.map(x=>`<div class="w${x.startsWith("Info:")?" ok":""}">${x}</div>`).join("") : `<div class="w ok">Keine Konflikte gefunden.</div>`;
+  document.getElementById("svgbox").innerHTML = ok? svgSection(d) : "";
+  const {code, changed} = generate(); current = code;
+  document.getElementById("code").innerHTML = renderCode(code, changed);
+  for(const g of GROUPS){ const n=g.params.filter(p=>!isDefault(p.k)).length; const el=document.getElementById("chg_"+g.id); el.textContent=n+" geändert"; el.classList.toggle("on",n>0); }
+  for(const k in P) document.getElementById("f_"+k).classList.toggle("changed",!isDefault(k));
+  save();
+  if(typeof markStale==="function") markStale();
+  const pn=document.getElementById("profName"); if(pn) pn.textContent = profileName();
+}
+function s0(k){ return state[k]; }
+
+/* ---------- Aktionen ---------- */
+const status = m=>{ const el=document.getElementById("status"); el.textContent=m; clearTimeout(status.t); status.t=setTimeout(()=>el.textContent="",5000); };
+async function copyText(t, msg){ try{ await navigator.clipboard.writeText(t); status(msg); }catch(e){ status("Kopieren nicht erlaubt – Code im Feld markieren und mit Strg/Cmd+C kopieren."); } }
+document.getElementById("copy").onclick = ()=>copyText(current,"Code kopiert – in OpenSCAD in eine neue Datei einfügen.");
+/* ---------- Dateien anbieten (claude.ai: downloads-Fähigkeit, lokal: normaler Download) ---------- */
+let dlNS = null;
+if(window.claude && window.claude.use){ window.claude.use("downloads").then(ns=>{ dlNS=ns; }).catch(()=>{}); }
+async function offerFile(filename, data, mime){
+  if(!dlNS && window.claude && window.claude.use){ try{ dlNS = await window.claude.use("downloads"); }catch(e){} }
+  if(dlNS){
+    try{ await dlNS.save({filename, data}); return "ok"; }
+    catch(e){ return (e&&e.code==="declined") ? "declined" : "fail"; }
+  }
+  try{
+    const blob = data instanceof Blob ? data : new Blob([data],{type:mime||"application/octet-stream"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    return "ok";
+  }catch(e){ return "fail"; }
+}
+function baseName(){
+  const n = (cfgName||"T-PCIE_Gehaeuse").normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/ß/g,"ss")
+            .replace(/[^A-Za-z0-9._-]+/g,"_").replace(/^_+|_+$/g,"") || "T-PCIE_Gehaeuse";
+  return n + "_" + (state.enclosure==="ip65" ? "IP65" : "offen");
+}
+document.getElementById("dl").onclick = async ()=>{
+  const inClaude = !!dlNS || !!(window.claude && window.claude.use);
+  const r = await offerFile(baseName() + (inClaude ? ".scad.txt" : ".scad"), current, "text/plain");
+  status(r==="ok" ? (inClaude ? "Gespeichert als .scad.txt – Endung „.txt“ entfernen, dann in OpenSCAD öffnen." : "Download gestartet.")
+       : r==="declined" ? "Download abgebrochen." : "Download hier nicht möglich – bitte „Code kopieren“ nutzen.");
+};
+
+/* ---------- Profile ---------- */
+const PROFILE_KEYS = ["wall_open","ip_wall","floor_t","lid_t","strap_t","bat_lift","bat_end_gap","_top_extra","gps_gap","ip_boss_d","ip_screw_depth"];
+const ROBUST = {wall_open:2.0, ip_wall:2.0, floor_t:1.6, lid_t:1.6, strap_t:1.2, bat_lift:1.5, bat_end_gap:2.5, _top_extra:0.4, gps_gap:0.8, ip_boss_d:5.5, ip_screw_depth:5.5};
+function applyProfile(robust){
+  PROFILE_KEYS.forEach(k=>{ state[k] = robust ? ROBUST[k] : P[k].d; });
+  fill(); update(); status(robust ? "Profil „Robust“ übernommen." : "Profil „Kompakt“ übernommen.");
+}
+function profileName(){
+  if(PROFILE_KEYS.every(k=>state[k]===P[k].d)) return "Kompakt";
+  if(PROFILE_KEYS.every(k=>state[k]===ROBUST[k])) return "Robust";
+  return "Eigene Werte";
+}
+document.getElementById("profCompact").onclick = ()=>applyProfile(false);
+document.getElementById("profRobust").onclick = ()=>applyProfile(true);
+
+/* ---------- Konfiguration speichern / laden ---------- */
+const CFG_FORMAT = "tpcie-gehaeuse-konfiguration";
+const nameEl = document.getElementById("cfgName");
+nameEl.value = cfgName;
+nameEl.addEventListener("input", ()=>{ cfgName = nameEl.value.trim() || "T-PCIE Gehäuse"; save(); });
+function configObject(){
+  const changed = Object.keys(P).filter(k=>!isDefault(k));
+  return { format: CFG_FORMAT, version: 3, name: cfgName, created: new Date().toISOString(),
+           summary: { enclosure: state.enclosure, battery: state.bat_type, changed },
+           state, cyl: cylTable };
+}
+document.getElementById("saveCfg").onclick = async ()=>{
+  const r = await offerFile(baseName() + ".json", JSON.stringify(configObject(), null, 2), "application/json");
+  status(r==="ok" ? "Konfiguration gespeichert." : r==="declined" ? "Speichern abgebrochen." : "Speichern hier nicht möglich.");
+};
+function applyConfig(j, source){
+  if(!j || typeof j!=="object" || !j.state || (j.format && j.format!==CFG_FORMAT)) throw new Error("Keine Konfigurationsdatei dieses Konfigurators.");
+  const ns = defaults(); let unknown = 0, applied = 0;
+  for(const k in j.state){
+    if(!(k in P)){ unknown++; continue; }
+    const p = P[k], v = j.state[k];
+    const ok = p.t==="n" ? typeof v==="number" : p.t==="b" ? typeof v==="boolean" : p.t==="s" ? p.o.includes(v) : typeof v==="string";
+    if(ok){ ns[k]=v; applied++; } else unknown++;
+  }
+  state = ns;
+  cylTable = JSON.parse(JSON.stringify(CYL));
+  if(j.cyl) for(const t in CYL) if(Array.isArray(j.cyl[t]) && j.cyl[t].length===2 && j.cyl[t].every(x=>typeof x==="number")) cylTable[t]=j.cyl[t].slice();
+  if(CYL[state.bat_type]){ state._cyl_d=cylTable[state.bat_type][0]; state._cyl_l=cylTable[state.bat_type][1]; }
+  if(typeof j.name==="string" && j.name.trim()){ cfgName=j.name.trim().slice(0,60); nameEl.value=cfgName; }
+  fill(); update(); resetRender();
+  status(`Konfiguration „${cfgName}“ geladen (${applied} Werte${unknown?`, ${unknown} unbekannte ignoriert`:""}).`);
+}
+async function loadFile(file){
+  try{ const txt = await file.text(); applyConfig(JSON.parse(txt), file.name); }
+  catch(e){ status("Laden fehlgeschlagen: " + (e.message||"ungültige Datei")); }
+}
+const fileEl = document.getElementById("cfgFile");
+document.getElementById("loadCfg").onclick = ()=>fileEl.click();
+fileEl.onchange = ()=>{ if(fileEl.files[0]) loadFile(fileEl.files[0]); fileEl.value=""; };
+const dropEl = document.getElementById("drop"); let dragN = 0;
+window.addEventListener("dragenter", e=>{ if([...(e.dataTransfer?.types||[])].includes("Files")){ dragN++; dropEl.classList.add("on"); } });
+window.addEventListener("dragleave", ()=>{ dragN=Math.max(0,dragN-1); if(!dragN) dropEl.classList.remove("on"); });
+window.addEventListener("dragover", e=>{ e.preventDefault(); });
+window.addEventListener("drop", e=>{ e.preventDefault(); dragN=0; dropEl.classList.remove("on"); const f=e.dataTransfer?.files?.[0]; if(f) loadFile(f); });
+document.getElementById("resetAll").onclick=()=>{ state=defaults(); cylTable=JSON.parse(JSON.stringify(CYL)); fill(); update(); resetRender(); status("Alle Werte zurückgesetzt."); };
+
+/* ---------- OpenSCAD (WebAssembly) im Browser ---------- */
+let enginePromise = null, lastResult = null, renderedKey = null;
+const stateKey = ()=>JSON.stringify([state, cylTable]);
+const rstatus = m=>{ document.getElementById("rstatus").textContent = m; };
+const rprog = (f)=>{ const el=document.getElementById("rprog"); el.classList.toggle("on", f!=null); document.getElementById("rbar").style.width = ((f||0)*100)+"%"; };
+const tick = ()=>new Promise(r=>setTimeout(r,30));
+function loadEngine(){
+  if(typeof globalThis.createOpenSCAD === "function") return Promise.resolve();
+  if(!enginePromise) enginePromise = new Promise((res, rej)=>{
+    const sc=document.createElement("script"); sc.src="../openscad.js";
+    sc.onload=()=> typeof globalThis.createOpenSCAD==="function" ? res() : rej(new Error("Engine nicht gefunden"));
+    sc.onerror=()=>{ enginePromise=null; rej(new Error("openscad.js konnte nicht geladen werden – liegt die Datei neben dieser HTML-Datei?")); };
+    document.head.appendChild(sc);
+  });
+  return enginePromise;
+}
+async function renderPart(code, mode, log){
+  const os = await globalThis.createOpenSCAD({ print: t=>log.push(t), printErr: t=>log.push(t) });
+  const inst = os.getInstance();
+  inst.FS.writeFile("/in.scad", code);
+  let rc;
+  try{ rc = inst.callMain(["/in.scad", "--backend=manifold", "--export-format", "binstl",
+                           "-D", `view_mode="${mode}"`, "-D", "show_components=false", "-o", "/out.stl"]); }
+  catch(e){ throw new Error("OpenSCAD abgebrochen: " + (e && e.message || e)); }
+  let data; try{ data = inst.FS.readFile("/out.stl"); }catch(e){ data = null; }
+  if(rc !== 0 || !data || data.length < 84) throw new Error("OpenSCAD hat kein STL erzeugt (siehe Ausgabe).");
+  return new Uint8Array(data);
+}
+function stlInfo(u8){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), n = dv.getUint32(80, true);
+  const mn=[Infinity,Infinity,Infinity], mx=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<n;i++){ const o=84+i*50+12; for(let v=0;v<3;v++) for(let a=0;a<3;a++){ const x=dv.getFloat32(o+v*12+a*4,true); if(x<mn[a])mn[a]=x; if(x>mx[a])mx[a]=x; } }
+  return { tris:n, min:mn, max:mx, size:[mx[0]-mn[0], mx[1]-mn[1], mx[2]-mn[2]] };
+}
+/* 3MF selbst erzeugen: Meshes aus den STL, Teile nebeneinander auf der Platte */
+function stlToMesh(u8){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), n = dv.getUint32(80, true);
+  const map = new Map(), verts = [], tris = [];
+  for(let i=0;i<n;i++){ const o=84+i*50+12, t=[];
+    for(let v=0;v<3;v++){ const x=dv.getFloat32(o+v*12,true), y=dv.getFloat32(o+v*12+4,true), z=dv.getFloat32(o+v*12+8,true);
+      const key = x.toFixed(5)+","+y.toFixed(5)+","+z.toFixed(5); let id = map.get(key);
+      if(id===undefined){ id=verts.length; map.set(key,id); verts.push([x,y,z]); } t.push(id); }
+    if(t[0]!==t[1] && t[1]!==t[2] && t[0]!==t[2]) tris.push(t); }
+  return {verts, tris};
+}
+function make3mf(parts){
+  let objs = "", items = "", y = 0; const r = v=>+v.toFixed(5);
+  parts.forEach((p,i)=>{
+    const m = stlToMesh(p.stl), inf = p.info;
+    const vx = m.verts.map(v=>`<vertex x="${r(v[0])}" y="${r(v[1])}" z="${r(v[2])}"/>`).join("");
+    const tx = m.tris.map(t=>`<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join("");
+    objs += `<object id="${i+1}" name="${p.label}" type="model"><mesh><vertices>${vx}</vertices><triangles>${tx}</triangles></mesh></object>`;
+    const dx = -inf.min[0], dy = y - inf.min[1], dz = -inf.min[2];
+    items += `<item objectid="${i+1}" transform="1 0 0 0 1 0 0 0 1 ${r(dx)} ${r(dy)} ${r(dz)}"/>`;
+    y += inf.size[1] + 10;
+  });
+  const model = `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="de-DE" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${escHtml(cfgName)}</metadata><metadata name="Application">T-PCIE Gehäuse-Konfigurator</metadata><resources>${objs}</resources><build>${items}</build></model>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
+  return zipStore([["[Content_Types].xml", ct], ["_rels/.rels", rels], ["3D/3dmodel.model", model]]);
+}
+/* Minimaler ZIP-Schreiber (unkomprimiert, "store") */
+const CRC_T = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c = CRC_T[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){
+  const enc = new TextEncoder(), chunks = [], central = []; let off = 0;
+  const d = new Date(), dt = ((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)) & 0xFFFF, dd = (((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate()) & 0xFFFF;
+  for(const [name, content] of files){
+    const data = typeof content==="string" ? enc.encode(content) : content, nm = enc.encode(name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint16(10,dt,true); h.setUint16(12,dd,true); h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true);
+    h.setUint16(26,nm.length,true); h.setUint16(28,0,true);
+    chunks.push(new Uint8Array(h.buffer), nm, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true);
+    c.setUint16(12,dt,true); c.setUint16(14,dd,true); c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true);
+    c.setUint16(28,nm.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + data.length;
+  }
+  const cSize = central.reduce((a,b)=>a+b.length,0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,cSize,true); e.setUint32(16,off,true);
+  return new Blob([...chunks, ...central, new Uint8Array(e.buffer)], {type:"application/zip"});
+}
+const fmtKB = n => n>1e6 ? (n/1048576).toFixed(1)+" MB" : Math.round(n/1024)+" kB";
+function resetRender(){ lastResult=null; renderedKey=null; rstatus("Bereit – „Druckdateien erzeugen“ rendert die aktuelle Konfiguration."); document.getElementById("zipBtn").disabled=true; document.getElementById("parts").innerHTML=""; }
+function markStale(){ if(lastResult && renderedKey!==stateKey()){ document.getElementById("zipBtn").disabled=true; rstatus("Parameter geändert – bitte Druckdateien neu erzeugen."); } }
+document.getElementById("renderBtn").onclick = async ()=>{
+  const btn = document.getElementById("renderBtn"); btn.disabled = true; document.getElementById("zipBtn").disabled = true;
+  const ip = state.enclosure === "ip65", code = current, base = baseName();
+  const list = [["body","Boden","boden"],["lid","Deckel","deckel"]].concat(ip ? [["gasket","Dichtung (TPU)","dichtung_TPU"]] : []);
+  const log = [], parts = []; const logEl = document.getElementById("rlog");
+  try{
+    rprog(0.05); rstatus("Lade OpenSCAD-Engine (≈ 11 MB, nur beim ersten Mal) …"); await tick();
+    await loadEngine();
+    for(let i=0;i<list.length;i++){
+      const [mode,label,file] = list[i];
+      rprog(0.1 + 0.8*i/list.length); rstatus(`Rendere ${label} (${i+1}/${list.length}) …`); await tick();
+      const t0 = performance.now(); log.push(`--- ${label} ---`);
+      const stl = await renderPart(code, mode, log);
+      parts.push({mode,label,file,stl,info:stlInfo(stl),ms:performance.now()-t0});
+    }
+    rprog(0.95); rstatus("Erzeuge 3MF und ZIP …"); await tick();
+    const m3 = make3mf(parts);
+    const m3u8 = new Uint8Array(await m3.arrayBuffer());
+    const readme = `T-PCIE Gehäuse – ${cfgName}\nVariante: ${ip?"IP65":"offen"} · erzeugt ${new Date().toLocaleString("de-CH")}\n\n`+
+      parts.map(p=>`${base}_${p.file}.stl  –  ${p.label}, ${p.info.size.map(v=>v.toFixed(1)).join(" x ")} mm`).join("\n")+
+      `\n${base}_alle_Teile.3mf  –  alle Teile als getrennte Objekte (Dichtung im Slicer auf TPU stellen)\n${base}.scad  –  OpenSCAD-Quelle\n${base}.json  –  Konfiguration (im Konfigurator wieder laden)\n\n`+
+      `Akkus: parallel (1S2P) – gleiche Zellen, vorher auf gleiche Spannung bringen, geschützt oder mit 1S-Schutzplatine.\nDruckhinweise: Boden aufrecht, Deckel mit der Oberseite aufs Bett (bereits so ausgerichtet), Dichtung flach in TPU 85A–95A mit 100 % Infill.\n`+
+      `Maße, die gemessen werden müssen, sind in der .scad mit "MESSEN!" markiert.\n`;
+    const files = parts.map(p=>[`${base}_${p.file}.stl`, p.stl])
+      .concat([[`${base}_alle_Teile.3mf`, m3u8], [`${base}.scad`, code], [`${base}.json`, JSON.stringify(configObject(), null, 2)], ["LIESMICH.txt", readme]]);
+    lastResult = { blob: zipStore(files), name: base + ".zip" }; renderedKey = stateKey();
+    document.getElementById("parts").innerHTML = `<tr><th>Teil</th><th>Maße (mm)</th><th class="n">Dreiecke</th><th class="n">STL</th></tr>` +
+      parts.map(p=>`<tr><td>${p.label}</td><td style="font-family:var(--mono)">${p.info.size.map(v=>v.toFixed(1)).join(" × ")}</td><td class="n">${p.info.tris.toLocaleString("de-CH")}</td><td class="n">${fmtKB(p.stl.length)}</td></tr>`).join("") +
+      `<tr><td>3MF (alle Teile)</td><td></td><td></td><td class="n">${fmtKB(m3u8.length)}</td></tr>`;
+    const warn = log.filter(l=>/WARNUNG|WARNING|ERROR/.test(l) && !/Fontconfig/.test(l));
+    rstatus(`Fertig: ${parts.length} Teile in ${(parts.reduce((a,p)=>a+p.ms,0)/1000).toFixed(1)} s gerendert` + (warn.length ? ` – ${warn.length} Warnung(en), siehe Ausgabe.` : ".") + " ZIP bereit.");
+    document.getElementById("zipBtn").disabled = false;
+  }catch(e){
+    rstatus("Fehler: " + (e.message || e));
+  }finally{
+    logEl.textContent = log.filter(l=>!/Fontconfig/.test(l)).join("\n"); rprog(null); btn.disabled = false;
+  }
+};
+document.getElementById("zipBtn").onclick = async ()=>{
+  if(!lastResult) return;
+  const r = await offerFile(lastResult.name, lastResult.blob, "application/zip");
+  rstatus(r==="ok" ? `${lastResult.name} gespeichert.` : r==="declined" ? "Download abgebrochen." : "Download hier nicht möglich.");
+};
+
+if(CYL[state.bat_type]){ state._cyl_d=cylTable[state.bat_type][0]; state._cyl_l=cylTable[state.bat_type][1]; }
+fill(); update();
+</script>
+</body>
+</html>
