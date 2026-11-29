@@ -3,104 +3,150 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Challenger Gehäuse-Konfigurator</title>
+<title>Challenger NB-IoT Gehäuse-Konfigurator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: sachlich wie ein Werkstattblatt, knapp, deutsch.
-   IDEA: Fertigungszeichnung mit Stückliste – links das Teil, rechts die Masse.
-   PICTURE: das gerenderte Gehäuse selbst, drehbar, mit Bauteilen und Schnitt.
-   COLOUR and TYPE: weiss, Tinte, Rot für die Aktion, Schiefer fürs Teil; Source Serif 4 + Inter.
-   LAYOUT: Titel, darunter Vorschau (breit) neben Parameterliste; schmal gestapelt. */
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5b6670,#9aa8b2);
---panel:light-dark(#e3ecf0,#17242b);--rule:light-dark(#c9d6dd,#2a3a43);--red:#e3120b;--slate:light-dark(#2e6f8e,#5ea7c9);
---field:light-dark(#ffffff,#0c1418);--warnbg:light-dark(#fff1f0,#2a1414)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
-header.band{padding-bottom:12px}
-.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:3px 10px;margin-bottom:10px}
-h1{font:600 clamp(28px,4vw,44px)/1.05 "Source Serif 4",Georgia,serif;margin:0 0 8px;text-wrap:balance}
-.lead{margin:0;color:var(--mute);max-width:68ch}
-main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:24px;padding-top:8px;align-items:start}
-.viewer{position:sticky;top:12px}
-.fig{position:relative;height:min(62vh,560px);min-height:340px;background:var(--panel);border-top:3px solid var(--ink)}
-.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-.status{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
-.dims{display:flex;flex-wrap:wrap;gap:6px 28px;padding:14px 0 6px;border-bottom:1px solid var(--rule)}
-.dims .big{font:600 clamp(26px,3.4vw,38px)/1.1 "Source Serif 4",Georgia,serif;white-space:nowrap}
-.dims .lbl{font-size:13px;color:var(--mute)}
-.dims .sm{font-size:16px;white-space:nowrap}
-.warn{margin:10px 0 0;padding:10px 12px;background:var(--warnbg);border-left:3px solid var(--red);font-size:14px}
-.warn:empty,.info:empty{display:none}
-.info{margin:10px 0 0;padding:10px 12px;background:var(--panel);border-left:3px solid var(--slate);font-size:14px}
-.toolbar{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 0}
-.seg{display:inline-flex;border:1px solid var(--rule)}
-.seg button{border:0;background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;min-height:40px;padding:0 12px;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg span{align-self:center;padding:0 10px;font-size:13px;color:var(--mute)}
-.panel details{border-top:1px solid var(--rule)}
-.panel summary{font:600 17px "Source Serif 4",Georgia,serif;padding:12px 0;cursor:pointer;list-style-position:outside}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:0 0 16px}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
-label.f .row{display:flex;align-items:center;border:1px solid var(--rule);background:var(--field)}
-label.f input{border:0;background:transparent;color:var(--ink);font:16px Inter,sans-serif;padding:9px 8px;width:100%;min-height:42px}
-label.f .u{padding:0 8px;color:var(--mute);font-size:13px;white-space:nowrap}
-label.f.changed .row{border-color:var(--slate);box-shadow:inset 3px 0 0 var(--slate)}
-label.c{display:flex;align-items:center;gap:8px;font-size:15px;grid-column:1/-1;min-height:40px}
-label.c input{width:20px;height:20px;accent-color:var(--slate)}
-.hint{grid-column:1/-1;font-size:13px;color:var(--mute);margin:-2px 0 0}
-select{font:16px Inter,sans-serif;min-height:42px;padding:0 8px;border:1px solid var(--rule);background:var(--field);color:var(--ink);width:100%}
-input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.export{border-top:3px solid var(--ink);padding:16px 0 4px;display:grid;gap:12px}
-.btn{font:600 16px Inter,sans-serif;min-height:46px;padding:0 18px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
-.btn:disabled{opacity:.5;cursor:wait}
-.btns{display:flex;flex-wrap:wrap;gap:8px}
-.msg{font-size:14px;color:var(--mute);min-height:1.5em}
-textarea{width:100%;min-height:140px;font:13px ui-monospace,Menlo,monospace;border:1px solid var(--rule);background:var(--field);color:var(--ink);padding:8px}
-.io{display:none;gap:8px}.io.open{display:grid}
-footer{color:var(--mute);font-size:13px;border-top:1px solid var(--rule)}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.viewer{position:static}.fig{height:52vh}}
-@media(max-width:420px){.grid{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+/* Design wie die LilyGO-Konfiguratoren (T-PCIE, Tacho-Tracker): gleiche Variablen, Schriften und Bausteine */
+:root{
+  --bg:#f3f1ec; --panel:#fbfaf7; --ink:#1d2327; --muted:#69737a; --line:#d9d5cc;
+  --accent:#d1561c; --accent-soft:#f6e1d4; --ok:#2f7d4f; --warn:#b5401b; --warn-bg:#fbe7df;
+  --cell:#4a6fb5; --board:#2f7d4f; --gps:#c9a46b; --lte:#d1561c; --shell:#3a4247;
+  --mono:'IBM Plex Mono',ui-monospace,monospace; --sans:'IBM Plex Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45}
+header{padding:22px 28px 14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline;justify-content:space-between}
+header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+header h1 span{color:var(--accent)}
+header p{margin:2px 0 0;color:var(--muted);max-width:720px}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,520px);gap:0;min-height:calc(100vh - 80px)}
+@media (max-width:980px){main{grid-template-columns:1fr}.side{position:static!important;height:auto!important;border-left:0!important;border-top:1px solid var(--line)}}
+.form{padding:18px 28px 60px}
+.side{position:sticky;top:0;height:100vh;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:18px 22px 40px}
+details.grp{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:12px}
+details.grp>summary{list-style:none;cursor:pointer;padding:11px 14px;font-weight:600;display:flex;align-items:center;gap:10px;user-select:none}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.grp[open]>summary::before{transform:rotate(45deg)}
+summary .num{font-family:var(--mono);color:var(--muted);font-weight:400;font-size:12px}
+summary .chg{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:1px 8px;display:none}
+summary .chg.on{display:inline}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 18px;padding:2px 14px 14px}
+.f{display:flex;flex-direction:column;gap:3px;padding:7px 0;border-top:1px dashed #e6e2d9}
+.f label{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.f label code{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.f .ctl{display:flex;align-items:center;gap:6px}
+.f input[type=number],.f input[type=text],.f select{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.f input:focus,.f select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.f .unit{font-family:var(--mono);font-size:12px;color:var(--muted);width:22px}
+.f .help{font-size:12px;color:var(--muted)}
+.f.changed input,.f.changed select{border-color:var(--accent);background:#fffaf6}
+.f .rst{border:0;background:none;color:var(--accent);cursor:pointer;font-size:12px;padding:0 2px;visibility:hidden}
+.f.changed .rst{visibility:visible}
+.f.wide{grid-column:1/-1}
+.ghelp{font-size:12px;color:var(--muted);padding:0 14px 12px}
+.cfgname{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.cfgname input{font:inherit;font-size:13px;color:var(--ink);padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;width:190px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px}
+button.b{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.b.ghost{background:transparent;color:var(--ink)}
+button.b.acc{background:var(--accent);border-color:var(--accent)}
+button.b:disabled{opacity:.45;cursor:default}
+.dims{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
+.dim{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.dim .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.dim .v{font-family:var(--mono);font-size:22px;font-weight:500}
+.dim .v small{font-size:12px;color:var(--muted);font-weight:400}
+.sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:14px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px;font-weight:500}
+.warns{display:flex;flex-direction:column;gap:6px}
+.w{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:7px 10px;font-size:12.5px}
+.w.ok{background:#e4f0e8;color:var(--ok)}
+.w.inf{background:#eef1f6;color:#33506e}
+.svgbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:0;position:relative;height:340px;overflow:hidden}
+.svgbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.status{font-size:12px;color:var(--muted);min-height:18px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.tabs button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:5px;padding:4px 10px;cursor:pointer;color:var(--muted)}
+.tabs button.on{border-color:var(--ink);color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.note a{color:var(--accent)}
+.profile{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+.profile .help{flex-basis:100%;font-size:12px;color:var(--muted)}
+.info{border-left:3px solid var(--ok);background:#e4f0e8;padding:10px 12px;border-radius:0 6px 6px 0;font-size:12.5px;margin:0 0 14px;color:#1f4d33}
+.drop{position:fixed;inset:0;background:rgba(209,86,28,.12);border:3px dashed var(--accent);display:none;align-items:center;justify-content:center;font-size:20px;font-weight:600;color:var(--accent);z-index:20;pointer-events:none}
+.drop.on{display:flex}
 </style>
 </head>
 <body>
 <div style="font:13px/1.4 system-ui,sans-serif;padding:8px 16px;background:#0f1117;color:#9aa3b2"><a href="/" style="color:#7c9bff;text-decoration:none;font-weight:700">eberle.cc</a> › <a href="/konfiguratoren/" style="color:#7c9bff;text-decoration:none">3MF Konfiguratoren</a></div>
-<header class="band">
-  <div class="tab">Gehäuse-Konfigurator</div>
-  <h1>Challenger+ NB-IoT Mini-Gehäuse</h1>
-  <p class="lead">21700-Zelle unten, Board darüber, Magnetstecker in der Stirnwand (Maxnetic oder rund, abschaltbar), O-Ring-Dichtung und Schrauben in den Innenecken. Werte ändern, Vorschau prüfen, 3MF speichern.</p>
+<header>
+  <div>
+    <h1>Challenger+ <span>NB-IoT</span> Gehäuse-Konfigurator</h1>
+    <p>Mini-Gehäuse für das iLabs Challenger+ RP2350 NB-IoT: 21700-Akku unten, Board darüber, Flexantennen innen, O-Ring-Dichtung, Magnetstecker und runder Durchgang frei platzierbar. Die Geometrie rechnet manifold-3d live im Browser, Ausgabe als 3MF. Werte mit * sind Schätzwerte zum Nachmessen.</p>
+  </div>
+  <div class="hbtns">
+    <label class="cfgname">Konfiguration <input type="text" id="cfgName" maxlength="60" spellcheck="false"></label>
+    <button class="b" id="saveCfg">Speichern (.json)</button>
+    <button class="b ghost" id="loadCfg">Laden…</button>
+    <input type="file" id="cfgFile" accept=".json,application/json" hidden>
+    <button class="b ghost" id="resetAll">Zurücksetzen</button>
+  </div>
 </header>
-
-<main class="band">
-  <section class="viewer" aria-label="Vorschau">
-    <div class="fig" id="fig"><canvas id="cv" aria-label="3D-Vorschau, ziehen zum Drehen, Mausrad zum Zoomen"></canvas><div class="status" id="status">Geometrie-Kern wird geladen …</div></div>
-    <div class="toolbar">
-      <div class="seg" role="group" aria-label="Deckel"><span>Deckel</span><button data-lid="zu" aria-pressed="false">zu</button><button data-lid="offen" aria-pressed="true">offen</button><button data-lid="aus" aria-pressed="false">aus</button></div>
-      <div class="seg" role="group" aria-label="Ansicht"><button id="tDummy" aria-pressed="true">Bauteile</button><button id="tCut" aria-pressed="false">Schnitt</button><button id="tReset" aria-pressed="false">Ansicht zurück</button></div>
-    </div>
-    <div class="dims" id="dims"></div>
-    <div class="info" id="info" role="status"></div>
-    <div class="warn" id="warn" role="status"></div>
+<main>
+  <section class="form" id="form">
+    <div class="profile"><span><b>Akku-Vorlage:</b> <span id="profName">–</span></span>
+      <span id="presetBtns"></span>
+      <span class="help">Setzt Zellen-Ø und -Länge. Geschützte 21700 sind ca. 73–76 mm lang, ungeschützte 70 mm (dann mit 1S-Schutzplatine).</span></div>
+    <div class="info"><b>USB über den Magnetstecker:</b> 4 Kontakte (VBUS, D−, D+, GND) zum kurzen USB-C-Stecker-Pigtail am Board; D+/D− liegen nicht auf den Stiftleisten. 2-polige Magnetstecker können nur laden. Litzenbelegung vor dem ersten Einstecken durchmessen.</div>
   </section>
-
-  <section class="panel" aria-label="Parameter">
-    <div id="groups"></div>
-    <div class="export">
-      <div class="seg" role="group" aria-label="Ausgabe"><span>3MF enthält</span><button data-out="beide" aria-pressed="true">beide Teile</button><button data-out="base" aria-pressed="false">Unterteil</button><button data-out="lid" aria-pressed="false">Deckel</button></div>
-      <div class="btns"><button class="btn primary" id="bSave" disabled>3MF speichern</button><button class="btn" id="bReset">Zurücksetzen</button></div>
-      <div class="msg" id="msg"></div>
-      <div class="btns"><button class="btn" id="bCopy">Parameter kopieren</button><button class="btn" id="bPaste">Parameter einfügen</button><button class="btn" id="bHtml">Konfigurator als HTML speichern</button></div>
-      <div class="io" id="io"><textarea id="ioText" aria-label="Parameter als JSON" spellcheck="false"></textarea><div class="btns"><button class="btn" id="ioApply">Übernehmen</button><button class="btn" id="ioClose">Schliessen</button></div></div>
+  <aside class="side">
+    <h3 style="margin-top:0">Außenmaße</h3>
+    <div class="dims">
+      <div class="dim"><div class="k">Länge</div><div class="v" id="dL">–</div></div>
+      <div class="dim"><div class="k">Breite</div><div class="v" id="dW">–</div></div>
+      <div class="dim"><div class="k">Höhe</div><div class="v" id="dH">–</div></div>
     </div>
-  </section>
+    <div class="sub" id="dSub"></div>
+
+    <h3>Prüfung</h3>
+    <div class="warns" id="warns"></div>
+
+    <h3>Vorschau</h3>
+    <div class="tabs">
+      <button data-lid="zu">Deckel zu</button><button data-lid="offen" class="on">Deckel offen</button><button data-lid="aus">ohne Deckel</button>
+      <button id="tDummy" class="on">Bauteile</button><button id="tCut">Schnitt</button><button id="tReset">Ansicht zurück</button>
+    </div>
+    <div class="svgbox" id="fig"><canvas id="cv" aria-label="3D-Vorschau, ziehen zum Drehen, Mausrad zum Zoomen"></canvas></div>
+    <div class="legend">
+      <span><i style="background:var(--shell)"></i>Gehäuse</span>
+      <span><i style="background:#c3ccd1"></i>Deckel</span>
+      <span><i style="background:var(--cell)"></i>Akku</span>
+      <span><i style="background:var(--board)"></i>Board</span>
+      <span><i style="background:var(--lte)"></i>Antennen</span>
+      <span><i style="background:#d4a017"></i>Magnetstecker</span>
+      <span><i style="background:#9aa0a6"></i>USB-C-Stecker</span>
+    </div>
+    <div class="status" id="status">Geometrie-Kern wird geladen …</div>
+
+    <h3>Druckdatei (3MF)</h3>
+    <div class="tabs">
+      <button data-out="beide" class="on">beide Teile</button><button data-out="base">nur Unterteil</button><button data-out="lid">nur Deckel</button>
+    </div>
+    <div class="actions">
+      <button class="b acc" id="bSave" disabled>3MF herunterladen</button>
+      <button class="b" id="bHtml">Konfigurator als HTML</button>
+    </div>
+    <div class="status" id="msg">Der Deckel liegt in der 3MF schon umgedreht (Oberseite aufs Bett).</div>
+    <p class="note">Die Geometrie rechnet <a href="https://github.com/elalish/manifold" target="_blank" rel="noopener">manifold-3d</a> (Apache-2.0), die Vorschau <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Alles läuft lokal im Browser, nichts wird hochgeladen.</p>
+  </aside>
 </main>
-
-<footer class="band">Der Deckel liegt in der 3MF schon umgedreht (Oberseite aufs Bett). Werte mit Stern sind Annahmen und sollten am echten Teil nachgemessen werden. Geometrie: manifold-3d, Vorschau: three.js.</footer>
+<div class="drop" id="drop">Konfigurationsdatei (.json) hier ablegen</div>
 
 <script data-own>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -581,80 +627,96 @@ const SRC_CLONE = document.documentElement.cloneNode(true);
 const G = window.G, T = window.THREE;
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 1) => Number(v).toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Parameterliste ----------
 const N = (k, l, u = "mm", st = 0.1, extra = {}) => ({ k, l, u, st, ...extra });
 const B = (k, l, show) => ({ k, l, bool: true, show });
 const S = (k, l, opts, show) => ({ k, l, sel: opts, show });
-const MM = (P) => P.mm_on, RT = (P) => P.mm_on && P.mm_type === "rtlecs", RTS = (P) => RT(P) && P.rt_screws, MX = (P) => P.mm_on && P.mm_type === "maxnetic", HO = (P) => P.ho_on;
+const MM = (P) => P.mm_on, RT = (P) => P.mm_on && P.mm_type === "rtlecs", RTS = (P) => RT(P) && P.rt_screws, MX = (P) => P.mm_on && P.mm_type === "maxnetic", RD = (P) => P.mm_on && P.mm_type === "rund", HO = (P) => P.ho_on;
 const GROUPS = [
-  { t: "Akku", open: true, preset: true, f: [N("cell_d", "Zellen-Ø inkl. Spiel"), N("cell_len", "Zellenlänge *"), N("cell_end_gap", "Platz an den Enden")], h: "Geschützte 21700 ca. 73–76 mm, ungeschützte 70 mm." },
-  { t: "Board", open: false, f: [N("pcb_l", "Länge"), N("pcb_w", "Breite"), N("comp_top", "Bauteile oben *"), N("comp_bot", "Bauteile unten *"), N("usb_zone", "Zone USB-C-Stecker *"), N("pcb_clr", "Spiel rundum", "mm", 0.05)] },
-  { t: "Antennen", open: true, f: [N("ant_clear", "Abstand zu Board/Zelle"), B("nb_frame", "NB-IoT-Antenne an der Längswand"), N("nb_l", "NB-IoT Länge *", "mm", 1), N("nb_h", "NB-IoT Höhe *", "mm", 1), B("gnss_frame", "GNSS-Antenne am Deckel"), N("gnss_l", "GNSS Länge *", "mm", 1), N("gnss_b", "GNSS Breite *", "mm", 1)], h: "Grösserer Abstand = besserer Empfang, grösseres Gehäuse. Ist die NB-IoT-Antenne länger als die Längswand, läuft sie um den Eckdom auf die Stirnwand." },
-  { t: "Magnetstecker", open: true, f: [
+  { id: "bat", t: "Akku", open: true, f: [N("cell_d", "Zellen-Ø inkl. Spiel"), N("cell_len", "Zellenlänge *"), N("cell_end_gap", "Platz an den Enden")] },
+  { id: "ant", t: "Antennen", open: true, f: [N("ant_clear", "Abstand zu Board/Zelle"), B("nb_frame", "NB-IoT-Antenne (Längswand)"), N("nb_l", "NB-IoT Länge *", "mm", 1, { show: (P) => P.nb_frame }), N("nb_h", "NB-IoT Höhe *", "mm", 1, { show: (P) => P.nb_frame }), B("gnss_frame", "GNSS-Antenne (Deckel)"), N("gnss_l", "GNSS Länge *", "mm", 1, { show: (P) => P.gnss_frame }), N("gnss_b", "GNSS Breite *", "mm", 1, { show: (P) => P.gnss_frame })],
+    h: "Grösserer Abstand = besserer Empfang, grösseres Gehäuse. Ist die NB-IoT-Antenne länger als die Längswand, läuft sie um den Eckdom auf die Stirnwand." },
+  { id: "mm", t: "Magnetstecker", open: true, f: [
     B("mm_on", "Magnetstecker einbauen"),
-    S("mm_type", "Bauform", [["maxnetic", "Mill-Max Maxnetic 879-20-004 (rechteckig)"], ["rund", "rund, 360°, 4/5-polig (AliExpress)"], ["rtlecs", "RTLECS MG0422 4-polig mit Litzen + USB-C-Kabel"]], MM),
+    S("mm_type", "Bauform", [["maxnetic", "Mill-Max Maxnetic 879-20-004 (rechteckig)"], ["rund", "rund, 360°, 4/5-polig (AliExpress)"], ["rtlecs", "RTLECS MG0422 4-polig, Litzen + USB-C-Kabel"]], MM),
     S("mm_rot", "Ausrichtung", [["auto", "automatisch (Maxnetic senkrecht, RTLECS waagrecht)"], ["waagrecht", "waagrecht (Längsachse quer)"], ["senkrecht", "senkrecht (Längsachse hoch)"]], (P) => P.mm_on && P.mm_type !== "rund"),
     N("mm_dy", "Versatz seitlich", "mm", 0.5, { show: MM }), N("mm_dz", "Versatz Höhe", "mm", 0.5, { show: MM }),
-    N("rd_d", "Ø durch die Wand *", "mm", 0.1, { show: (P) => P.mm_on && P.mm_type === "rund" }), N("rd_flange", "Ø Bund innen *", "mm", 0.1, { show: (P) => P.mm_on && P.mm_type === "rund" }), N("rd_pot", "Tiefe Vergusswanne", "mm", 0.5, { show: (P) => P.mm_on && P.mm_type === "rund" }),
+    N("rd_d", "Ø durch die Wand *", "mm", 0.1, { show: RD }), N("rd_flange", "Ø Bund innen *", "mm", 0.1, { show: RD }), N("rd_pot", "Tiefe Vergusswanne", "mm", 0.5, { show: RD }),
     N("rt_l", "Körper Länge *", "mm", 0.1, { show: RT }), N("rt_b", "Körper Breite *", "mm", 0.1, { show: RT }),
-    B("rt_screws", "mit Einbaurahmen (2 × M1,4)", RT),
+    B("rt_screws", "Einbaurahmen (2 × M1,4)", RT),
     N("rt_screw", "Schraubenabstand *", "mm", 0.1, { show: RTS }), N("rt_frame_l", "Rahmen Länge *", "mm", 0.5, { show: RTS }), N("rt_frame_b", "Rahmen Breite *", "mm", 0.5, { show: RTS }),
     N("rt_flange_t", "Flansch Dicke *", "mm", 0.1, { show: RTS }), N("rt_boss_d", "Schraubdom Ø", "mm", 0.1, { show: RTS }), N("rt_pilot", "Vorbohrung Ø", "mm", 0.05, { show: RTS }),
     N("rt_space", "Platz innen (Flansch, Litzen)", "mm", 0.5, { show: RT }),
     N("mm_l", "Körperlänge *", "mm", 0.1, { show: MX }), N("mm_b", "Körperbreite *", "mm", 0.1, { show: MX }), N("pot_depth", "Tiefe Vergusswanne", "mm", 0.5, { show: MX }),
     N("mm_clr", "Spiel", "mm", 0.05, { show: MM }), N("pot_wall", "Wand Vergusswanne", "mm", 0.1, { show: (P) => P.mm_on && !(P.mm_type === "rtlecs" && P.rt_screws) })],
-    h: "Sitzt in der Stirnwand am USB-Ende. Für USB-Daten 4 Kontakte (VBUS, D−, D+, GND); die 2-poligen 10-A-Stecker können nur laden. Werte mit Stern nachmessen. Ohne Magnetstecker: Laden und Programmieren über die USB-C-Buchse bei offenem Deckel." },
-  { t: "Runder Durchgang", open: true, f: [
+    h: "Sitzt in der Stirnwand am USB-Ende. Ohne Magnetstecker: Laden und Programmieren über die USB-C-Buchse bei offenem Deckel." },
+  { id: "ho", t: "Runder Durchgang", open: true, f: [
     B("ho_on", "Durchgang einbauen"),
     S("ho_wall", "Seite", [["links", "Stirnwand links (gegenüber Stecker)"], ["rechts", "Stirnwand rechts (Steckerseite)"], ["vorne", "Längswand vorne (Antennenseite)"], ["hinten", "Längswand hinten"], ["boden", "Boden"], ["deckel", "Deckel"]], HO),
     N("ho_d", "Durchmesser", "mm", 0.1, { show: HO }),
     N("ho_u", "Position u (seitlich ab Mitte)", "mm", 0.5, { show: HO }),
-    N("ho_v", "Position v (Wand: Höhe über Innenboden; Boden/Deckel: quer ab Mitte)", "mm", 0.5, { show: HO })],
+    N("ho_v", "Position v (Höhe bzw. quer ab Mitte)", "mm", 0.5, { show: HO, h: "Wände: Höhe über Innenboden · Boden/Deckel: quer ab Mitte" })],
     h: "Für eine Kabelverschraubung oder ein Druckausgleichselement innen Platz für die Mutter lassen.", live: "hoHint" },
-  { t: "Gehäuse und Dichtung", open: false, f: [N("wall", "Wandstärke"), N("floor_t", "Boden"), N("lid_t", "Deckel"), N("corner_r", "Kantenradius aussen"), N("groove_w", "Nutbreite (O-Ring 1,5)", "mm", 0.05), N("groove_d", "Nuttiefe", "mm", 0.05), N("seal_mat", "Material um Nut/Loch", "mm", 0.05), N("skirt_h", "Zentrierkragen Höhe"), N("skirt_clr", "Kragen Spiel", "mm", 0.05)] },
-  { t: "Schrauben (M3, Einschmelzmutter)", open: false, f: [N("insert_d", "Loch Einschmelzmutter", "mm", 0.05), N("insert_dep", "Tiefe Einschmelzmutter"), N("screw_hole", "Durchgang im Deckel", "mm", 0.05), N("head_d", "Senkung Ø"), N("head_h", "Senkung Tiefe")] },
-  { t: "Montage und Ausgabe", open: false, f: [B("mount_tabs", "Wandlaschen an den Stirnseiten"), N("tab_len", "Laschenlänge", "mm", 0.5), N("tab_hole", "Laschenloch", "mm", 0.1), N("segments", "Kreissegmente", "", 4)] },
+  { id: "pcb", t: "Board", open: false, f: [N("pcb_l", "Länge"), N("pcb_w", "Breite"), N("comp_top", "Bauteile oben *"), N("comp_bot", "Bauteile unten *"), N("usb_zone", "Zone USB-C-Stecker *"), N("pcb_clr", "Spiel rundum", "mm", 0.05)] },
+  { id: "box", t: "Gehäuse und Dichtung", open: false, f: [N("wall", "Wandstärke"), N("floor_t", "Boden"), N("lid_t", "Deckel"), N("corner_r", "Kantenradius aussen"), N("groove_w", "Nutbreite (O-Ring 1,5)", "mm", 0.05), N("groove_d", "Nuttiefe", "mm", 0.05), N("seal_mat", "Material um Nut/Loch", "mm", 0.05), N("skirt_h", "Zentrierkragen Höhe"), N("skirt_clr", "Kragen Spiel", "mm", 0.05)] },
+  { id: "scr", t: "Schrauben (M3, Einschmelzmutter)", open: false, f: [N("insert_d", "Loch Einschmelzmutter", "mm", 0.05), N("insert_dep", "Tiefe Einschmelzmutter"), N("screw_hole", "Durchgang im Deckel", "mm", 0.05), N("head_d", "Senkung Ø"), N("head_h", "Senkung Tiefe")] },
+  { id: "out", t: "Montage und Ausgabe", open: false, f: [B("mount_tabs", "Wandlaschen an den Stirnseiten"), N("tab_len", "Laschenlänge", "mm", 0.5, { show: (P) => P.mount_tabs }), N("tab_hole", "Laschenloch", "mm", 0.1, { show: (P) => P.mount_tabs }), N("segments", "Kreissegmente", "", 4)] },
 ];
 const PRESETS = {
-  "21700 geschützt (76 mm)": { cell_d: 21.8, cell_len: 76 },
-  "21700 ungeschützt (70 mm)": { cell_d: 21.6, cell_len: 70 },
-  "18650 geschützt (69 mm)": { cell_d: 18.8, cell_len: 69 },
+  "21700 geschützt": { cell_d: 21.8, cell_len: 76 },
+  "21700 ungeschützt": { cell_d: 21.6, cell_len: 70 },
+  "18650 geschützt": { cell_d: 18.8, cell_len: 69 },
 };
+const LS_KEY = "chg-mini-params";
+let P = { ...G.DEFAULTS }, cfgName = "Challenger Mini";
+try { const s = JSON.parse(localStorage.getItem(LS_KEY) || "null"); if (s) { const st = s.state || s; for (const k in G.DEFAULTS) if (k in st) P[k] = st[k]; if (s.name) cfgName = s.name; } } catch {}
 
-let P = { ...G.DEFAULTS };
-try { const s = JSON.parse(localStorage.getItem("chg-mini-params") || "null"); if (s) for (const k in G.DEFAULTS) if (k in s) P[k] = s[k]; } catch {}
+const form = $("form");
+const FIELDS = [];
+GROUPS.forEach((g, gi) => {
+  const det = document.createElement("details"); det.className = "grp"; det.open = g.open;
+  det.innerHTML = `<summary><span class="num">${String(gi + 1).padStart(2, "0")}</span>${esc(g.t)}<span class="chg" id="chg_${g.id}"></span></summary><div class="fields"></div>` +
+    (g.h ? `<div class="ghelp">${esc(g.h)}</div>` : "") + (g.live ? `<div class="ghelp" id="${g.live}"></div>` : "");
+  const box = det.querySelector(".fields");
+  g.f.forEach((p) => {
+    p.g = g.id; FIELDS.push(p);
+    const f = document.createElement("div"); f.className = "f" + (p.sel ? " wide" : ""); f.id = "f_" + p.k;
+    let ctl;
+    if (p.sel) ctl = `<select id="i_${p.k}">${p.sel.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select>`;
+    else if (p.bool) ctl = `<label class="chk"><input type="checkbox" id="i_${p.k}"> aktiv</label>`;
+    else ctl = `<input type="number" inputmode="decimal" id="i_${p.k}" step="${p.st}">`;
+    f.innerHTML = `<label><span>${esc(p.l)}</span><code>${p.k}</code></label><div class="ctl">${ctl}${p.u ? `<span class="unit">${esc(p.u)}</span>` : ""}<button class="rst" title="Standardwert">↺</button></div>${p.h ? `<div class="help">${esc(p.h)}</div>` : ""}`;
+    box.appendChild(f);
+    const inp = f.querySelector("#i_" + p.k);
+    inp.addEventListener(p.bool || p.sel ? "change" : "input", () => {
+      if (p.sel) P[p.k] = inp.value;
+      else if (p.bool) P[p.k] = inp.checked;
+      else { const v = parseFloat(String(inp.value).replace(",", ".")); if (!isFinite(v)) return; P[p.k] = v; }
+      marks(); updateVis(); schedule();
+    });
+    f.querySelector(".rst").addEventListener("click", () => { P[p.k] = G.DEFAULTS[p.k]; fillInputs(); updateVis(); schedule(); });
+  });
+  form.appendChild(det);
+});
+$("presetBtns").innerHTML = Object.keys(PRESETS).map((n) => `<button class="b ghost" data-preset="${esc(n)}">${esc(n)}</button>`).join(" ");
+document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => { Object.assign(P, PRESETS[b.dataset.preset]); fillInputs(); updateVis(); schedule(); }));
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-$("groups").innerHTML = GROUPS.map((g, gi) => `<details ${g.open ? "open" : ""}><summary>${esc(g.t)}</summary><div class="grid">` +
-  (g.preset ? `<label class="f" style="grid-column:1/-1">Vorlage<select id="preset"><option value="">– wählen –</option>${Object.keys(PRESETS).map((n) => `<option>${esc(n)}</option>`).join("")}</select></label>` : "") +
-  g.f.map((f) => f.sel
-    ? `<label class="f" id="w_${f.k}" style="grid-column:1/-1">${esc(f.l)}<select id="p_${f.k}">${f.sel.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select></label>`
-    : f.bool
-    ? `<label class="c" id="w_${f.k}"><input type="checkbox" id="p_${f.k}">${esc(f.l)}</label>`
-    : `<label class="f" id="l_${f.k}" data-w="${f.k}">${esc(f.l)}<span class="row"><input type="number" inputmode="decimal" step="${f.st}" id="p_${f.k}"><span class="u">${esc(f.u)}</span></span></label>`).join("") +
-  (g.h ? `<p class="hint">${esc(g.h)}</p>` : "") + (g.live ? `<p class="hint" id="${g.live}"></p>` : "") + `</div></details>`).join("");
-
-const FIELDS = GROUPS.flatMap((g) => g.f);
-function updateVis() {
-  for (const f of FIELDS) { if (!f.show) continue; const el = $("w_" + f.k) || $("l_" + f.k); if (el) el.style.display = f.show(P) ? "" : "none"; }
+function marks() {
+  const cnt = {};
+  for (const p of FIELDS) { const ch = P[p.k] !== G.DEFAULTS[p.k]; $("f_" + p.k).classList.toggle("changed", ch); if (ch) cnt[p.g] = (cnt[p.g] || 0) + 1; }
+  for (const g of GROUPS) { const el = $("chg_" + g.id); const n = cnt[g.id] || 0; el.textContent = n + " geändert"; el.classList.toggle("on", n > 0); }
+  const pre = Object.entries(PRESETS).find(([, v]) => Object.entries(v).every(([k, x]) => P[k] === x));
+  $("profName").textContent = pre ? pre[0] : "eigene Werte";
 }
+function updateVis() { for (const p of FIELDS) if (p.show) $("f_" + p.k).style.display = p.show(P) ? "" : "none"; }
 function fillInputs() {
-  for (const f of FIELDS) {
-    const el = $("p_" + f.k);
-    if (f.sel) el.value = P[f.k]; else if (f.bool) el.checked = !!P[f.k]; else { el.value = P[f.k]; $("l_" + f.k).classList.toggle("changed", P[f.k] !== G.DEFAULTS[f.k]); }
-  }
+  for (const p of FIELDS) { const el = $("i_" + p.k); if (p.bool) el.checked = !!P[p.k]; else el.value = P[p.k]; }
+  $("cfgName").value = cfgName; marks();
 }
 fillInputs(); updateVis();
-for (const f of FIELDS) {
-  $("p_" + f.k).addEventListener(f.bool || f.sel ? "change" : "input", (e) => {
-    if (f.sel) P[f.k] = e.target.value;
-    else if (f.bool) P[f.k] = e.target.checked;
-    else { const v = parseFloat(String(e.target.value).replace(",", ".")); if (!isFinite(v)) return; P[f.k] = v; $("l_" + f.k).classList.toggle("changed", v !== G.DEFAULTS[f.k]); }
-    updateVis(); schedule();
-  });
-}
-$("preset").addEventListener("change", (e) => { const p = PRESETS[e.target.value]; if (!p) return; Object.assign(P, p); fillInputs(); updateVis(); schedule(); });
+$("cfgName").addEventListener("input", (e) => { cfgName = e.target.value; save(); });
 
 // ---------- Vorschau ----------
 const cv = $("cv"), fig = $("fig");
@@ -663,15 +725,16 @@ renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.localClippingEnabled = true;
 const scene = new T.Scene();
 const cam = new T.PerspectiveCamera(35, 1, 1, 5000); cam.up.set(0, 0, 1);
-scene.add(new T.HemisphereLight(0xffffff, 0x8899aa, 1.6));
-const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(-1, -2, 3); scene.add(sun);
+scene.add(new T.HemisphereLight(0xffffff, 0xb8b2a6, 1.7));
+const sun = new T.DirectionalLight(0xffffff, 1.5); sun.position.set(-1, -2, 3); scene.add(sun);
 const fill = new T.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 1, 1); scene.add(fill);
 const clip = new T.Plane(new T.Vector3(0, 1, 0), 0);
 const groupBase = new T.Group(), groupLid = new T.Group(), groupDummy = new T.Group();
 scene.add(groupBase, groupLid, groupDummy);
-const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const mat = (color, opts = {}) => new T.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, flatShading: true, side: T.DoubleSide, ...opts });
-let matBase = mat(0x2e6f8e), matLid = mat(0xb9c6cd, { transparent: true, opacity: 0.55 });
+const mat = (color, opts = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.02, flatShading: true, side: T.DoubleSide, ...opts });
+// Farben wie in den LilyGO-Konfiguratoren: Gehäuse --shell, Akku --cell, Board --board, Antennen --lte
+const COL = { cell: 0x4a6fb5, pcb: 0x2f7d4f, usb: 0x9aa0a6, mm: 0xd4a017, nb: 0xd1561c, gnss: 0xc9a46b };
+let matBase = mat(0x3a4247), matLid = mat(0xc3ccd1, { transparent: true, opacity: 0.55 });
 
 function toGeo(m) {
   const mesh = m.getMesh(), np = mesh.numProp, vp = mesh.vertProperties;
@@ -688,6 +751,7 @@ function place() {
   cam.position.set(view.tgt.x + view.dist * c * Math.cos(view.th), view.tgt.y + view.dist * c * Math.sin(view.th), view.tgt.z + view.dist * Math.sin(view.ph));
   cam.lookAt(view.tgt);
 }
+let M = null, cur = null, timer = 0;
 function fitDist() {
   const L = cur ? Math.max(cur.d.out_l + 25, cur.d.out_h + 40) : 130;
   const t = Math.tan((cam.fov * Math.PI / 180) / 2);
@@ -698,7 +762,6 @@ function resize() { const r = fig.getBoundingClientRect(); renderer.setSize(r.wi
 function draw() { place(); renderer.render(scene, cam); }
 const ro = new ResizeObserver(resize); ro.observe(fig);
 
-// Ziehen / Zoomen
 const ptrs = new Map(); let pinch0 = 0, dist0 = 0;
 cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = view.dist; } });
 cv.addEventListener("pointermove", (e) => {
@@ -713,8 +776,8 @@ cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 cv.addEventListener("wheel", (e) => { e.preventDefault(); view.dist = Math.max(60, Math.min(900, view.dist * Math.exp(e.deltaY * 0.001))); draw(); }, { passive: false });
 
 // ---------- Rechnen ----------
-let M = null, cur = null, timer = 0;
-function schedule() { clearTimeout(timer); timer = setTimeout(rebuild, 220); try { localStorage.setItem("chg-mini-params", JSON.stringify(P)); } catch {} }
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify({ state: P, name: cfgName })); } catch {} }
+function schedule() { clearTimeout(timer); timer = setTimeout(rebuild, 220); save(); }
 function applyView() {
   if (!cur) return;
   groupLid.visible = view.lid !== "aus";
@@ -726,65 +789,63 @@ function applyView() {
   scene.traverse((o) => { if (o.isMesh) { o.material.clippingPlanes = planes; o.material.needsUpdate = true; } });
   draw();
 }
+const mmv = (v) => `${fmt(v)} <small>mm</small>`;
 function rebuild() {
   if (!M) return;
   const t0 = performance.now();
   let r;
-  try { r = G.build(M, P); } catch (err) { $("status").textContent = "Diese Werte ergeben keine gültige Geometrie."; $("warn").textContent = String(err && err.message || err); return; }
+  try { r = G.build(M, P); } catch (err) { $("status").textContent = "Diese Werte ergeben keine gültige Geometrie."; $("warns").innerHTML = `<div class="w">${esc(err && err.message || err)}</div>`; return; }
   if (cur) { cur.base.delete?.(); cur.lid.delete?.(); }
   cur = r;
   clearGroup(groupBase); clearGroup(groupLid); clearGroup(groupDummy);
   groupBase.add(new T.Mesh(toGeo(r.base), matBase));
   groupLid.add(new T.Mesh(toGeo(r.lid), matLid));
-  for (const dm of G.dummies(M, P, r.d)) { const ms = new T.Mesh(toGeo(dm.m), mat(dm.color)); if (dm.name === "gnss") { ms.userData.dummy = true; groupLid.add(ms); } else groupDummy.add(ms); dm.m.delete?.(); }
+  for (const dm of G.dummies(M, P, r.d)) { const ms = new T.Mesh(toGeo(dm.m), mat(COL[dm.name] ?? dm.color)); if (dm.name === "gnss") { ms.userData.dummy = true; groupLid.add(ms); } else groupDummy.add(ms); dm.m.delete?.(); }
   const d = r.d;
   view.tgt.set(d.in_l / 2, d.in_w / 2, d.in_h / 2);
   const vb = r.base.volume() / 1000, vl = r.lid.volume() / 1000;
-  $("dims").innerHTML = `<div><div class="lbl">Aussen L × B × H</div><div class="big">${fmt(d.out_l)} × ${fmt(d.out_w)} × ${fmt(d.out_h)} mm</div></div>` +
-    `<div><div class="lbl">Höhe bestimmt durch</div><div class="sm">${esc(d.h_driver)}</div></div>` +
-    `<div><div class="lbl">Innen</div><div class="sm">${fmt(d.in_l)} × ${fmt(d.in_w)} × ${fmt(d.in_h)} mm</div></div>` +
-    `<div><div class="lbl">Material (voll)</div><div class="sm">${fmt(vb)} + ${fmt(vl)} cm³</div></div>`;
-  $("warn").textContent = d.warn.join(" ");
-  $("info").textContent = d.info || "";
+  $("dL").innerHTML = mmv(d.out_l); $("dW").innerHTML = mmv(d.out_w); $("dH").innerHTML = mmv(d.out_h);
+  $("dSub").textContent = `innen ${fmt(d.in_l)} × ${fmt(d.in_w)} × ${fmt(d.in_h)} mm · Höhe bestimmt durch ${d.h_driver} · Material ${fmt(vb)} + ${fmt(vl)} cm³ (voll)`;
+  $("warns").innerHTML = (d.info ? `<div class="w inf">${esc(d.info)}</div>` : "") +
+    (d.warn.length ? d.warn.map((w) => `<div class="w">${esc(w)}</div>`).join("") : `<div class="w ok">Keine Konflikte gefunden.</div>`);
   if (P.ho_on) { const hf = G.holeFace(P, d); $("hoHint").textContent = "Freie Fläche auf „" + hf.name + "“: " + hf.hint + "."; } else $("hoHint").textContent = "";
-  $("status").textContent = `berechnet in ${Math.round(performance.now() - t0)} ms · ziehen = drehen, Rad/zwei Finger = zoomen`;
+  $("status").textContent = `berechnet in ${Math.round(performance.now() - t0)} ms · ziehen = drehen, Mausrad / zwei Finger = zoomen`;
   applyView();
 }
 
 // ---------- Bedienelemente ----------
-document.querySelectorAll("[data-lid]").forEach((b) => b.addEventListener("click", () => { view.lid = b.dataset.lid; document.querySelectorAll("[data-lid]").forEach((x) => x.setAttribute("aria-pressed", x === b)); applyView(); }));
-document.querySelectorAll("[data-out]").forEach((b) => b.addEventListener("click", () => { view.out = b.dataset.out; document.querySelectorAll("[data-out]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
-$("tDummy").addEventListener("click", (e) => { view.dummy = !view.dummy; e.currentTarget.setAttribute("aria-pressed", view.dummy); applyView(); });
-$("tCut").addEventListener("click", (e) => { view.cut = !view.cut; e.currentTarget.setAttribute("aria-pressed", view.cut); applyView(); });
+const tabSel = (sel, el) => document.querySelectorAll(sel).forEach((x) => x.classList.toggle("on", x === el));
+document.querySelectorAll("[data-lid]").forEach((b) => b.addEventListener("click", () => { view.lid = b.dataset.lid; tabSel("[data-lid]", b); applyView(); }));
+document.querySelectorAll("[data-out]").forEach((b) => b.addEventListener("click", () => { view.out = b.dataset.out; tabSel("[data-out]", b); }));
+$("tDummy").addEventListener("click", (e) => { view.dummy = !view.dummy; e.currentTarget.classList.toggle("on", view.dummy); applyView(); });
+$("tCut").addEventListener("click", (e) => { view.cut = !view.cut; e.currentTarget.classList.toggle("on", view.cut); applyView(); });
 $("tReset").addEventListener("click", () => { view.th = -2.25; view.ph = 0.55; view.dist = fitDist(); draw(); });
-$("bReset").addEventListener("click", () => { P = { ...G.DEFAULTS }; fillInputs(); updateVis(); $("preset").value = ""; schedule(); msg("Auf Standardwerte zurückgesetzt."); });
+$("resetAll").addEventListener("click", () => { P = { ...G.DEFAULTS }; fillInputs(); updateVis(); schedule(); msg("Auf Standardwerte zurückgesetzt."); });
 
 const msg = (t) => { $("msg").textContent = t; };
 let downloads = null, inClaude = !!(window.claude && window.claude.use);
 if (inClaude) window.claude.use("downloads").then((d) => { downloads = d; }).catch(() => {});
-
 function localDownload(blob, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
-// In Claude sind .3mf-Downloads nicht erlaubt: die fertige .3mf wird deshalb in ein ZIP gepackt.
+// In Claude sind .3mf-Downloads nicht erlaubt: dort wird die fertige .3mf in ein ZIP gepackt.
 async function offer(blob, name, wrapInZip) {
   if (downloads) {
     try {
       if (wrapInZip) {
-        const inner = new Uint8Array(await blob.arrayBuffer());
-        const outer = await G.zip([{ name, data: inner }]);
+        const outer = await G.zip([{ name, data: new Uint8Array(await blob.arrayBuffer()) }]);
         const zname = name.replace(/\.3mf$/, "") + ".zip";
         await downloads.save({ filename: zname, data: outer });
-        return `Gespeichert als ${zname}. Entpacken – darin liegt ${name}, die öffnest du im Slicer.`;
+        return `Gespeichert als ${zname}. Entpacken – darin liegt ${name}.`;
       }
       await downloads.save({ filename: name, data: blob }); return `Gespeichert: ${name}`;
-    }
-    catch (e) { const c = e && e.code; if (c === "declined") return "Speichern abgebrochen."; if (c === "rate_limited") return "Es ist schon ein Speicherdialog offen."; if (c === "host_unavailable") return "Diese App kann keine Dateien speichern. Öffne die Seite im Browser."; return "Speichern ist hier nicht möglich (" + (c || "unbekannt") + ")."; }
+    } catch (e) { const c = e && e.code; if (c === "declined") return "Speichern abgebrochen."; if (c === "rate_limited") return "Es ist schon ein Speicherdialog offen."; if (c === "host_unavailable") return "Diese App kann keine Dateien speichern. Öffne die Seite im Browser."; return "Speichern ist hier nicht möglich (" + (c || "unbekannt") + ")."; }
   }
   if (!inClaude) { localDownload(blob, name); return `Gespeichert: ${name}`; }
   return "Speichern ist in dieser Ansicht nicht verfügbar.";
 }
+const fileStem = () => (cfgName || "challenger").trim().replace(/[^\wäöüÄÖÜ.-]+/g, "_") || "challenger";
 $("bSave").addEventListener("click", async (e) => {
   if (!cur) return;
   const b = e.currentTarget; b.disabled = true; msg("3MF wird erstellt …");
@@ -793,28 +854,32 @@ $("bSave").addEventListener("click", async (e) => {
     if (view.out !== "lid") objs.push({ name: "Unterteil", manifold: cur.base });
     if (view.out !== "base") objs.push({ name: "Deckel", manifold: G.lidForPrint(cur.lid, d, P) });
     const blob = await G.make3mf(objs);
-    const stem = `challenger_mini_${view.out}_${fmt(d.out_l, 0)}x${fmt(d.out_w, 0)}x${fmt(d.out_h, 0)}`.replace(/[^\w.-]/g, "_");
+    const stem = `${fileStem()}_${view.out}_${fmt(d.out_l, 0)}x${fmt(d.out_w, 0)}x${fmt(d.out_h, 0)}`.replace(/[^\w.-]/g, "_");
     msg(await offer(blob, stem + ".3mf", true));
   } catch (err) { msg("Fehler beim Erstellen: " + (err && err.message || err)); }
   b.disabled = false;
 });
-$("bCopy").addEventListener("click", async () => {
-  const txt = JSON.stringify(P, null, 1);
-  try { await navigator.clipboard.writeText(txt); msg("Parameter als JSON kopiert."); }
-  catch { $("ioText").value = txt; $("io").classList.add("open"); msg("Kopieren nicht erlaubt – Text unten markieren und kopieren."); }
+// Konfiguration als .json speichern / laden (wie in den LilyGO-Konfiguratoren)
+$("saveCfg").addEventListener("click", async () => {
+  const json = JSON.stringify({ tool: "challenger-mini", name: cfgName, state: P }, null, 1);
+  msg(await offer(new Blob([json], { type: "application/json" }), fileStem() + ".json", false));
 });
-$("bPaste").addEventListener("click", () => { $("ioText").value = ""; $("io").classList.add("open"); $("ioText").focus(); });
-$("ioClose").addEventListener("click", () => $("io").classList.remove("open"));
-$("ioApply").addEventListener("click", () => {
-  try { const o = JSON.parse($("ioText").value); let n = 0; for (const k in G.DEFAULTS) if (k in o && typeof o[k] === typeof G.DEFAULTS[k]) { P[k] = o[k]; n++; } fillInputs(); updateVis(); schedule(); $("io").classList.remove("open"); msg(`${n} Werte übernommen.`); }
-  catch { msg("Das ist kein gültiges JSON."); }
-});
+function loadJson(text) {
+  try { const o = JSON.parse(text); const st = o.state || o; let n = 0; for (const k in G.DEFAULTS) if (k in st && typeof st[k] === typeof G.DEFAULTS[k]) { P[k] = st[k]; n++; } if (o.name) cfgName = String(o.name); fillInputs(); updateVis(); schedule(); msg(`${n} Werte geladen.`); }
+  catch { msg("Das ist keine gültige Konfigurationsdatei."); }
+}
+$("loadCfg").addEventListener("click", () => $("cfgFile").click());
+$("cfgFile").addEventListener("change", async (e) => { const f = e.target.files[0]; if (f) loadJson(await f.text()); e.target.value = ""; });
+let dragN = 0;
+window.addEventListener("dragenter", (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { dragN++; $("drop").classList.add("on"); } });
+window.addEventListener("dragleave", () => { if (--dragN <= 0) { dragN = 0; $("drop").classList.remove("on"); } });
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", async (e) => { e.preventDefault(); dragN = 0; $("drop").classList.remove("on"); const f = e.dataTransfer.files[0]; if (f) loadJson(await f.text()); });
 $("bHtml").addEventListener("click", async () => {
   const c = SRC_CLONE.cloneNode(true);
   c.removeAttribute("data-theme"); c.removeAttribute("style");
   c.querySelectorAll("script:not([data-own])").forEach((s) => s.remove());
-  const html = "<!DOCTYPE html>\n" + c.outerHTML;
-  msg(await offer(new Blob([html], { type: "text/html" }), "challenger_gehaeuse_konfigurator.html"));
+  msg(await offer(new Blob(["<!DOCTYPE html>\n" + c.outerHTML], { type: "text/html" }), "challenger_gehaeuse_konfigurator.html", false));
 });
 
 // ---------- Start ----------
