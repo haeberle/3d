@@ -223,3 +223,34 @@ input[type=range] { width: 100%; accent-color: var(--blue); }
 .targets .board-pic { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; margin-bottom: 6px; border-radius: 4px; background: #fff; }
 .targets button[aria-checked="true"] .board-pic { outline: 2px solid var(--blue); outline-offset: -2px; }
 .boards .credit { font-size: 12px; }
+
+/* ---------- Assistent „Stift ausrichten“ ---------- */
+.calib { width: min(620px, 96vw); }
+.cal-steps { grid-template-columns: repeat(4, 1fr); }
+.cal-figure { background: #FBF8F1; border: 1px solid var(--rule); border-radius: var(--r-s); padding: 6px; }
+.calart { width: 100%; height: auto; display: block; }
+.calart.small { max-width: 170px; margin: 0 auto; }
+.calart .ca-egg { fill: #fffdf7; stroke: #1F2A2E; stroke-width: 2; }
+.calart .ca-holder { fill: #9aa3a8; }
+.calart .ca-axis { stroke: #9aa3a8; stroke-width: 2; stroke-dasharray: 4 4; }
+.calart .ca-equator { stroke: #9aa3a8; stroke-width: 1.5; stroke-dasharray: 3 5; }
+.calart .ca-arm { stroke: #55616A; stroke-width: 9; stroke-linecap: round; }
+.calart .ca-penbody { stroke: #1F2A2E; stroke-width: 7; stroke-linecap: round; }
+.calart .ca-pivot { fill: #1F2A2E; }
+.calart .ca-pen { fill: #2C4BD6; }
+.calart .ca-target { fill: none; stroke: #2C4BD6; stroke-width: 3; stroke-dasharray: 5 4; }
+.calart .ca-label { font: 600 15px var(--font); fill: #2C4BD6; }
+.calart .ca-small { font: 12px var(--font); fill: #55616A; }
+.calart .ca-turn { fill: none; stroke: #55616A; stroke-width: 2; stroke-linecap: round; }
+.calart .ca-gap { stroke: #A86F00; stroke-width: 2; stroke-dasharray: 2 3; }
+.calart .ca-done line { stroke: #2F7D4F; stroke-width: 2; }
+.calart .ca-done text { font: 600 12px var(--font); fill: #2F7D4F; }
+.cal-text { margin: 0; font-size: 16px; }
+.cal-ctrl { display: grid; gap: 8px; }
+.cal-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cal-row .btn { min-width: 48px; }
+.cal-lbl { width: 86px; color: var(--ink-2); }
+.cal-row output { min-width: 7ch; text-align: center; font-weight: 600; }
+.cal-pens { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cal-pen { background: #FBF8F1; border: 1px solid var(--rule); border-radius: var(--r-s); padding: 4px; }
+.cal-steps li[data-state="done"]::after { content: " ✓"; }

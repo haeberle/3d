@@ -160,6 +160,11 @@
 
     <div class="tab" data-pane="manual" role="tabpanel" hidden>
       <fieldset class="group" data-needs="motion">
+        <legend>Ausrichten</legend>
+        <p class="hint">Vor dem ersten Plot und nach jedem Umbau: Der Assistent zeigt Schritt für Schritt, wo der Stiftarm stehen soll, und speichert Mitte, Bildränder und Stifthöhe.</p>
+        <button type="button" class="btn primary" id="btnCalib">Stift ausrichten …</button>
+      </fieldset>
+      <fieldset class="group" data-needs="motion">
         <legend>Stift</legend>
         <div class="row2">
           <button type="button" class="btn" data-act="penUp">Stift heben</button>
@@ -197,7 +202,7 @@
 
       <fieldset class="group" data-needs="motion">
         <legend>Kalibrierung</legend>
-        <p class="hint">Stiftgrenzen ignorieren, Stift an den mechanischen Anschlag fahren, dann übernehmen.</p>
+        <p class="hint">Für Fortgeschrittene. Einfacher geht es mit „Stift ausrichten …“ oben.</p>
         <div class="row2">
           <button type="button" class="btn" data-act="limitNeg">Untere Grenze hier</button>
           <button type="button" class="btn" data-act="limitPos">Obere Grenze hier</button>
@@ -255,6 +260,63 @@
   <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><i></i></div>
   <span class="bar-status" id="plotStatus" aria-live="polite"></span>
 </footer>
+
+<dialog class="setup calib" id="calib" aria-labelledby="calTitle">
+  <div class="setup-inner">
+    <header>
+      <h2 id="calTitle">Stift ausrichten</h2>
+      <button class="close" type="button" aria-label="Schliessen" id="calClose">×</button>
+    </header>
+    <ol class="steps cal-steps" aria-label="Ablauf">
+      <li data-cal="middle">Mitte</li>
+      <li data-cal="top">Oberer Rand</li>
+      <li data-cal="bottom">Unterer Rand</li>
+      <li data-cal="pen">Stifthöhe</li>
+    </ol>
+    <div class="cal-figure" id="calArt"></div>
+    <p class="cal-text" id="calText"></p>
+    <div class="cal-ctrl" id="calJog">
+      <div class="cal-row">
+        <span class="cal-lbl">Stiftarm</span>
+        <button type="button" class="btn" data-caljog="pen,-100" title="100 Schritte">◀◀</button>
+        <button type="button" class="btn" data-caljog="pen,-10" title="10 Schritte">◀</button>
+        <button type="button" class="btn" data-caljog="pen,10" title="10 Schritte">▶</button>
+        <button type="button" class="btn" data-caljog="pen,100" title="100 Schritte">▶▶</button>
+        <output id="calPos"></output>
+      </div>
+      <div class="cal-row" id="calRotRow">
+        <span class="cal-lbl">Ei drehen</span>
+        <button type="button" class="btn" data-caljog="rot,-100">◀◀</button>
+        <button type="button" class="btn" data-caljog="rot,-20">◀</button>
+        <button type="button" class="btn" data-caljog="rot,20">▶</button>
+        <button type="button" class="btn" data-caljog="rot,100">▶▶</button>
+      </div>
+      <p class="hint">In welche Richtung sich der Arm bewegt, siehst du am Gerät. Grosse Schritte zum Hinfahren, kleine zum Feineinstellen.</p>
+    </div>
+    <div class="cal-ctrl" id="calPenCtrl">
+      <div class="cal-pens">
+        <div class="cal-pen" id="calPenUpArt"></div>
+        <div class="cal-pen" id="calPenDownArt"></div>
+      </div>
+      <div class="cal-row"><span class="cal-lbl">Stift unten</span>
+        <button type="button" class="btn" data-calservo="down,-3">höher</button>
+        <output id="calDown"></output>
+        <button type="button" class="btn" data-calservo="down,3">tiefer</button>
+        <button type="button" class="btn" id="calTestDown">Senken</button></div>
+      <div class="cal-row"><span class="cal-lbl">Stift oben</span>
+        <button type="button" class="btn" data-calservo="up,-3">weniger</button>
+        <output id="calUp"></output>
+        <button type="button" class="btn" data-calservo="up,3">mehr</button>
+        <button type="button" class="btn" id="calTestUp">Heben</button></div>
+      <p class="hint">Falls „tiefer“ den Stift anhebt, ist das Servo andersherum eingebaut: dann „höher“ verwenden. Ziel: unten berührt der Stift das Ei leicht, oben hat er 2–3 mm Abstand.</p>
+    </div>
+    <p class="setup-msg" id="calMsg" aria-live="polite"></p>
+    <footer class="setup-actions">
+      <button type="button" class="btn" id="calBack" hidden>Zurück zur Mitte</button>
+      <button type="button" class="btn primary" id="calNext"></button>
+    </footer>
+  </div>
+</dialog>
 
 <dialog class="setup" id="setup" aria-labelledby="setupTitle">
   <form method="dialog" class="setup-inner">

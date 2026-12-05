@@ -58,6 +58,7 @@ export class AppController extends EventTarget {
       plot: { state: PlotState.IDLE, progress: 0, unit: 0, x: null, y: null, message: '' },
       jog: { unit: 'deg', steps: 100, deg: 5, ignoreLimits: false },
       setup: { open: false },
+      cal: { open: false },
       log: [],
       busy: false,
     };
@@ -529,6 +530,91 @@ export class AppController extends EventTarget {
       const lim = await s.setPenLimits(next[0], next[1]);
       this.log('info', `Stiftgrenzen gespeichert: ${lim.neg} bis ${lim.pos} (${lim.pos - lim.neg} Schritte).`);
     });
+  }
+
+  // ---------- Assistent „Stift ausrichten“ ----------
+  // Schritte: intro → middle → top → bottom → pen → done
+  // Nullpunkt = Mitte des Eis; Grenzen = die beiden Bildränder; Bildrichtung ergibt sich daraus,
+  // auf welcher Seite der Nutzer den oberen Rand markiert (reversePen).
+
+  async calOpen() {
+    this.state.cal = { open: true, step: 'intro', top: null, bottom: null, message: '' };
+    this._changed();
+  }
+
+  async calStart() {
+    const c = this.state.cal;
+    await this._manual(async (s) => {
+      await s.configureServo(this.state.settings.penUpDeg, this.state.settings.penDownDeg);
+      await s.pen(true, this.state.settings.penUpDelay);
+      await s.motors(true);
+      await s.setLimitsEnabled(false); // frei verfahren, bis die neuen Grenzen stehen
+      c.step = 'middle'; c.message = '';
+    });
+  }
+
+  /** @param {'pen'|'rot'} axis @param {number} steps */
+  calJog(axis, steps) {
+    return this._manual(async (s) => {
+      const dur = Math.max(30, Math.ceil((1000 * Math.abs(steps)) / this.state.settings.travelSpeed));
+      if (axis === 'pen') await s.moveRelative(dur, steps, 0); else await s.moveRelative(dur, 0, steps);
+    });
+  }
+
+  calSetMiddle() {
+    return this._manual(async (s) => { await s.setHome(); Object.assign(this.state.cal, { step: 'top', top: null, bottom: null, message: '' }); });
+  }
+
+  calMark(which) {
+    const c = this.state.cal; const pos = this.session?.pos.pen ?? 0;
+    if (Math.abs(pos) < 50) { c.message = 'Der Stift steht noch fast in der Mitte. Bitte weiter Richtung Spitze fahren.'; this._changed(); return; }
+    if (which === 'bottom' && c.top !== null && Math.sign(pos) === Math.sign(c.top)) {
+      c.message = 'Das ist dieselbe Seite wie der obere Rand. Bitte zur anderen Spitze fahren.'; this._changed(); return;
+    }
+    c[which] = pos; c.message = '';
+    return this._manual(async (s) => {
+      // zurück zur Mitte; danach zur anderen Seite bzw. Stifthöhe einstellen
+      await s.moveRelative(Math.max(30, Math.ceil((1000 * Math.abs(pos)) / this.state.settings.travelSpeed)), -pos, 0);
+      if (which === 'top') c.step = 'bottom';
+      else { c.step = 'pen'; await s.pen(false, this.state.settings.penDownDelay); }
+    });
+  }
+
+  /** Servo-Winkel ändern und sofort zeigen. */
+  calServo(which, deg) {
+    const key = which === 'down' ? 'penDownDeg' : 'penUpDeg';
+    this.setSetting(key, Math.max(0, Math.min(180, Math.round(deg))));
+    return this._manual(async (s) => {
+      await s.configureServo(this.state.settings.penUpDeg, this.state.settings.penDownDeg);
+      await s.pen(which !== 'down', which === 'down' ? this.state.settings.penDownDelay : this.state.settings.penUpDelay);
+    });
+  }
+  calPen(up) { return this._manual((s) => s.pen(up, up ? this.state.settings.penUpDelay : this.state.settings.penDownDelay)); }
+
+  async calFinish() {
+    const c = this.state.cal;
+    await this._manual(async (s) => {
+      await s.pen(true, this.state.settings.penUpDelay);
+      const lim = await s.setPenLimits(c.top, c.bottom);
+      // Oberer Bildrand liegt bei der kleineren Grenze; liegt er auf der positiven Seite → umkehren
+      this.setSetting('reversePen', c.top > c.bottom);
+      await s.setLimitsEnabled(true);
+      await s.goHome();
+      c.step = 'done';
+      c.result = { ...lim, reversed: c.top > c.bottom };
+      this.log('info', `Stift ausgerichtet: Mitte = Nullpunkt, Bildränder ${c.top} und ${c.bottom} Schritte, Servo oben ${this.state.settings.penUpDeg}°, unten ${this.state.settings.penDownDeg}°.`);
+    });
+    this._recompile(); this._changed();
+  }
+
+  async calClose() {
+    const c = this.state.cal;
+    if (c?.open && c.step !== 'done' && c.step !== 'intro' && this.motionReady) {
+      // abgebrochen: Grenzen wieder einschalten, Stift hoch
+      await this._manual(async (s) => { await s.pen(true, this.state.settings.penUpDelay); await s.setLimitsEnabled(true); });
+    }
+    this.state.cal = { open: false };
+    this._changed();
   }
 
   // ---------- Einrichtung / Firmware ----------

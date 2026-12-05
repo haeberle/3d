@@ -5,6 +5,7 @@ import { PlotState } from '../plot/runner.js';
 import { makeMapper } from '../plot/planner.js';
 import { PATTERNS, generatePattern } from '../design/patterns.js';
 import { manifestTargets } from '../flash/boards.js';
+import { eggTopView, penSideView } from './calart.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -145,6 +146,67 @@ export function bindUi(app) {
   $('#setupBootPort').onclick = () => app.setupChooseBootPort();
   $('#setupAppPort').onclick = () => app.setupChooseAppPort();
   $$('#setupTargets [data-target]').forEach((b) => { b.onclick = () => app.setSetupTarget(b.dataset.target); });
+
+  // ---- Assistent „Stift ausrichten“ ----
+  const cal = $('#calib');
+  $('#btnCalib').onclick = () => { app.calOpen(); cal.showModal(); };
+  const closeCal = () => { app.calClose(); if (cal.open) cal.close(); };
+  $('#calClose').onclick = closeCal;
+  cal.addEventListener('cancel', (e) => { e.preventDefault(); closeCal(); });
+  $$('[data-caljog]').forEach((b) => { b.onclick = () => { const [axis, n] = b.dataset.caljog.split(','); app.calJog(axis, Number(n)); }; });
+  $$('[data-calservo]').forEach((b) => { b.onclick = () => { const [w, d] = b.dataset.calservo.split(','); const s = st().settings; app.calServo(w, (w === 'down' ? s.penDownDeg : s.penUpDeg) + Number(d)); }; });
+  $('#calTestDown').onclick = () => app.calPen(false);
+  $('#calTestUp').onclick = () => app.calPen(true);
+  $('#calBack').onclick = () => app.calJog('pen', -(app.session?.pos.pen || 0));
+  $('#calNext').onclick = () => {
+    const c = st().cal;
+    if (c.step === 'intro') app.calStart();
+    else if (c.step === 'middle') app.calSetMiddle();
+    else if (c.step === 'top') app.calMark('top');
+    else if (c.step === 'bottom') app.calMark('bottom');
+    else if (c.step === 'pen') app.calFinish();
+    else closeCal();
+  };
+
+  const CAL_TEXT = {
+    intro: 'Ei einspannen und Stift einsetzen, Netzteil anschliessen. Der Assistent hebt den Stift an, schaltet die Motoren ein und führt dich in vier Schritten durch das Ausrichten.',
+    middle: 'Fahre den Stift genau über die Mitte des Eis, also über die dickste Stelle (Bild). Drehe das Ei so, dass die Stelle, an der die Zeichnung beginnen soll, unter dem Stift liegt.',
+    top: 'Fahre den Stift Richtung einer Spitze – so weit, wie er noch sauber auf das Ei zeichnen kann. Diese Seite wird der obere Bildrand. Welche Spitze du nimmst, entscheidest du.',
+    bottom: 'Der Stift ist zurück in der Mitte. Fahre ihn jetzt zur anderen Spitze, ebenso weit. Das wird der untere Bildrand.',
+    pen: 'Der Stift ist jetzt gesenkt und sollte das Ei leicht berühren. Stelle die Höhe mit „höher“/„tiefer“ ein und prüfe mit „Heben“ und „Senken“.',
+    done: 'Fertig. Der Stift steht wieder in der Mitte. Mitte, Bildränder und Stifthöhe sind gespeichert; die Vorschau richtet die Zeichnung danach aus.',
+  };
+  const CAL_NEXT = { intro: 'Start', middle: 'Der Stift steht in der Mitte', top: 'Hier ist der obere Bildrand', bottom: 'Hier ist der untere Bildrand', pen: 'Speichern', done: 'Schliessen' };
+  const CAL_ORDER = ['middle', 'top', 'bottom', 'pen'];
+  let lastCalArt = '';
+  const renderCal = (c) => {
+    if (!c.open) { if (cal.open) cal.close(); return; }
+    const s = st(); const ready = app.motionReady;
+    const art = c.step === 'pen' || c.step === 'done' ? (c.step === 'done' ? eggTopView('middle', { marked: { top: true, bottom: true } }) : '')
+      : eggTopView(c.step === 'intro' ? 'middle' : c.step, { marked: { top: c.top !== null, bottom: c.bottom !== null } });
+    if (art !== lastCalArt) { $('#calArt').innerHTML = art; lastCalArt = art; }
+    $('#calArt').hidden = !art;
+    $('#calText').textContent = !ready && c.step === 'intro' ? 'Bitte zuerst mit dem Plotter verbinden (oben „Verbinden“). Die Firmware muss kompatibel sein.' : CAL_TEXT[c.step];
+    const idx = CAL_ORDER.indexOf(c.step);
+    $$('.cal-steps li').forEach((li, i) => { li.dataset.state = c.step === 'done' || i < idx ? 'done' : i === idx ? 'now' : ''; });
+    const jog = ['middle', 'top', 'bottom'].includes(c.step);
+    $('#calJog').hidden = !jog;
+    $('#calRotRow').hidden = c.step !== 'middle';
+    const pos = s.pos.pen;
+    $('#calPos').textContent = c.step === 'middle' ? `${fmtNum(pos)}` : `${pos > 0 ? '+' : ''}${fmtNum(pos)} ab Mitte`;
+    $('#calPenCtrl').hidden = c.step !== 'pen';
+    if (c.step === 'pen') {
+      if (!$('#calPenUpArt').innerHTML) { $('#calPenUpArt').innerHTML = penSideView(false); $('#calPenDownArt').innerHTML = penSideView(true); }
+      $('#calDown').textContent = `${s.settings.penDownDeg}°`; $('#calUp').textContent = `${s.settings.penUpDeg}°`;
+    }
+    $('#calBack').hidden = !(c.step === 'top' || c.step === 'bottom') || Math.abs(pos) < 1;
+    const msg = $('#calMsg'); msg.textContent = c.step === 'done' && c.result ? `Bildränder bei ${c.result.neg} und ${c.result.pos} Schritten${c.result.reversed ? ' (Bild gedreht, damit oben oben ist)' : ''}.` : (c.message || '');
+    msg.dataset.kind = c.step === 'done' ? 'done' : c.message ? 'error' : '';
+    const next = $('#calNext'); next.textContent = CAL_NEXT[c.step];
+    const busy = s.busy || !ready;
+    next.disabled = c.step !== 'done' && busy;
+    $$('#calib [data-caljog], #calib [data-calservo], #calTestDown, #calTestUp, #calBack').forEach((b) => { b.disabled = busy; });
+  };
 
   // ---------- Darstellung ----------
 
@@ -320,6 +382,7 @@ export function bindUi(app) {
 
     renderDesign();
     renderSetup(s.setup);
+    renderCal(s.cal);
   };
 
   const renderSetup = (su) => {
