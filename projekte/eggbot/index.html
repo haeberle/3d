@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EggBot-Steuerung – EggDuino im Browser | eberle.cc</title>
+<meta name="description" content="SVG-Dateien auf einem selbst gebauten EggBot plotten und die EggDuino-Firmware direkt im Browser installieren.">
+<link rel="icon" href="img/egg.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+<nav class="sitenav" data-area="projekte" aria-label="Hauptnavigation">
+  <a class="sitenav-home" href="/"><i></i>eberle.cc</a>
+  <ul class="sitenav-topics">
+    <li><a href="/3d/">3D-Druck</a></li>
+    <li><a href="/minecraft/">Minecraft</a></li>
+    <li><a href="/projekte/" class="is-active">Projekte</a></li>
+  </ul>
+  <div class="sitenav-crumbs"><a href="/projekte/">Projekte</a> › EggBot</div>
+</nav>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="EggDuino Startseite">
+    <svg viewBox="0 0 32 40" aria-hidden="true" class="brand-egg"><path d="M16 2C8 2 2 15 2 25a14 14 0 0 0 28 0C30 15 24 2 16 2Z"/><path class="brand-stroke" d="M4.5 23c4-3 7 3 11.5 0s7.5 3 11.5 0"/></svg>
+    <span>EggDuino</span>
+  </a>
+  <div class="mode" role="radiogroup" aria-label="Betriebsart">
+    <button type="button" role="radio" data-mode="real" aria-checked="true">Plotter</button>
+    <button type="button" role="radio" data-mode="demo" aria-checked="false">Demo</button>
+  </div>
+  <div class="conn" aria-live="polite">
+    <span class="conn-dot" id="connDot"></span>
+    <span id="connText">Nicht verbunden</span>
+  </div>
+  <div class="top-actions">
+    <button type="button" class="btn ghost" id="btnSetup">Firmware einrichten</button>
+    <button type="button" class="btn primary" id="btnConnect">Verbinden</button>
+  </div>
+</header>
+
+<div class="notice" id="noticeSerial" hidden>
+  Dieser Browser kann nicht auf USB-Ports zugreifen. Bitte Chrome oder Edge verwenden. Die Demo funktioniert trotzdem.
+</div>
+<div class="notice demo" id="noticeDemo" hidden>
+  Demo: Ein simulierter EggBot antwortet. Es werden keine Daten an USB-Geräte gesendet.
+</div>
+<div class="notice warn" id="noticeCompat" hidden></div>
+
+<main class="work">
+  <section class="stage" aria-label="Vorschau">
+    <div class="shell" id="shell">
+      <canvas id="preview" aria-label="Vorschau der Zeichnung auf der abgerollten Eioberfläche"></canvas>
+      <button type="button" class="drop" id="drop">
+        <strong>SVG-Datei hierher ziehen</strong>
+        <span>oder klicken zum Auswählen. Die Datei bleibt auf diesem Rechner.</span>
+      </button>
+    </div>
+    <div class="stage-meta">
+      <span id="fileInfo">Keine Datei geladen</span>
+      <span id="posInfo"></span>
+      <button type="button" class="link" id="btnZoomReset" hidden>Ansicht zurücksetzen</button>
+    </div>
+    <input type="file" id="fileInput" accept=".svg,image/svg+xml" hidden>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="manual">Steuerung</button>
+      <button role="tab" aria-selected="false" data-tab="settings">Einstellungen</button>
+      <button role="tab" aria-selected="false" data-tab="log">Protokoll</button>
+    </nav>
+
+    <div class="tab" data-pane="manual" role="tabpanel">
+      <fieldset class="group" data-needs="motion">
+        <legend>Stift</legend>
+        <div class="row2">
+          <button type="button" class="btn" data-act="penUp">Stift heben</button>
+          <button type="button" class="btn" data-act="penDown">Stift senken</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="group" data-needs="motion">
+        <legend>Verfahren</legend>
+        <div class="seg" role="radiogroup" aria-label="Einheit">
+          <button type="button" role="radio" data-jogunit="deg" aria-checked="true">Grad</button>
+          <button type="button" role="radio" data-jogunit="steps" aria-checked="false">Schritte</button>
+        </div>
+        <label class="field"><span>Schrittweite <output id="jogVal">5°</output></span>
+          <input type="range" id="jogAmount" min="1" max="90" value="5"></label>
+        <div class="pad">
+          <button type="button" class="btn" data-jog="0,-1" aria-label="Stift nach oben">▲</button>
+          <button type="button" class="btn" data-jog="-1,0" aria-label="Ei nach links drehen">◀</button>
+          <button type="button" class="btn" data-jog="1,0" aria-label="Ei nach rechts drehen">▶</button>
+          <button type="button" class="btn" data-jog="0,1" aria-label="Stift nach unten">▼</button>
+          <span class="pad-label pad-pen">Stiftachse</span>
+          <span class="pad-label pad-egg">Ei-Achse</span>
+        </div>
+        <p class="readout">Position: Ei <b id="posRot">0</b>, Stift <b id="posPen">0</b> Schritte</p>
+        <label class="check"><input type="checkbox" id="ignoreLimits"> Stiftgrenzen beim Verfahren ignorieren</label>
+      </fieldset>
+
+      <fieldset class="group" data-needs="motion">
+        <legend>Nullpunkt</legend>
+        <div class="row2">
+          <button type="button" class="btn" data-act="setHome">Hier Nullpunkt setzen</button>
+          <button type="button" class="btn" data-act="goHome">Zum Nullpunkt fahren</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="group" data-needs="motion">
+        <legend>Kalibrierung</legend>
+        <p class="hint">Stiftgrenzen ignorieren, Stift an den mechanischen Anschlag fahren, dann übernehmen.</p>
+        <div class="row2">
+          <button type="button" class="btn" data-act="limitNeg">Untere Grenze hier</button>
+          <button type="button" class="btn" data-act="limitPos">Obere Grenze hier</button>
+        </div>
+        <p class="readout">Stiftgrenzen: <b id="limNeg">−400</b> bis <b id="limPos">200</b></p>
+        <div class="row2">
+          <button type="button" class="btn" data-act="sendServo">Servo-Werte speichern</button>
+          <button type="button" class="btn" data-act="queryDebug">Status abfragen</button>
+        </div>
+        <div class="row2">
+          <button type="button" class="btn" data-act="motorsOn">Motoren an</button>
+          <button type="button" class="btn" data-act="motorsOff">Motoren aus</button>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="tab" data-pane="settings" role="tabpanel" hidden>
+      <fieldset class="group">
+        <legend>Stift-Servo</legend>
+        <label class="field"><span>Oben <output data-out="penUpDeg"></output></span><input type="range" min="0" max="180" data-set="penUpDeg"></label>
+        <label class="field"><span>Unten <output data-out="penDownDeg"></output></span><input type="range" min="0" max="180" data-set="penDownDeg"></label>
+        <div class="row2">
+          <label class="field"><span>Wartezeit oben (ms)</span><input type="number" min="0" max="5000" step="50" data-set="penUpDelay"></label>
+          <label class="field"><span>Wartezeit unten (ms)</span><input type="number" min="0" max="5000" step="50" data-set="penDownDelay"></label>
+        </div>
+      </fieldset>
+      <fieldset class="group">
+        <legend>Geschwindigkeit (Schritte/s)</legend>
+        <label class="field"><span>Zeichnen <output data-out="drawSpeed"></output></span><input type="range" min="50" max="2000" step="10" data-set="drawSpeed"></label>
+        <label class="field"><span>Leerfahrt <output data-out="travelSpeed"></output></span><input type="range" min="50" max="2000" step="10" data-set="travelSpeed"></label>
+      </fieldset>
+      <fieldset class="group">
+        <legend>Zeichnung</legend>
+        <label class="field"><span>Kurvengenauigkeit <output data-out="smoothness"></output></span><input type="range" min="0.1" max="5" step="0.1" data-set="smoothness"></label>
+        <p class="hint">Kleiner = glattere Kurven, mehr Segmente.</p>
+        <label class="field"><span>Schritte für eine Eiumdrehung</span>
+          <select data-set="rotStepsPerRev"><option value="3200">3200 (16-fach Mikroschritt)</option><option value="6400">6400 (32-fach, nur MS1-Jumper)</option></select></label>
+        <label class="check"><input type="checkbox" data-set="reversePen"> Stiftmotor umkehren</label>
+        <label class="check"><input type="checkbox" data-set="reverseRot"> Eimotor umkehren</label>
+      </fieldset>
+    </div>
+
+    <div class="tab" data-pane="log" role="tabpanel" hidden>
+      <div class="log" id="log" aria-live="polite"></div>
+    </div>
+  </aside>
+</main>
+
+<footer class="bar">
+  <button type="button" class="btn" id="btnLoad">SVG öffnen</button>
+  <button type="button" class="btn primary" id="btnPlot" disabled>Plot starten</button>
+  <button type="button" class="btn" id="btnPause" hidden>Pausieren</button>
+  <button type="button" class="btn primary" id="btnResume" hidden>Fortsetzen</button>
+  <button type="button" class="btn danger" id="btnAbort" hidden>Abbrechen</button>
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><i></i></div>
+  <span class="bar-status" id="plotStatus" aria-live="polite"></span>
+</footer>
+
+<dialog class="setup" id="setup" aria-labelledby="setupTitle">
+  <form method="dialog" class="setup-inner">
+    <header>
+      <h2 id="setupTitle">Firmware installieren</h2>
+      <button class="close" value="close" aria-label="Schliessen" id="setupClose">×</button>
+    </header>
+    <ol class="steps" aria-label="Ablauf">
+      <li data-step="intro">Firmware</li>
+      <li data-step="confirm">USB-Port</li>
+      <li data-step="flashing">Installieren</li>
+      <li data-step="verifying">Prüfen</li>
+    </ol>
+    <dl class="facts" id="setupFacts"></dl>
+    <p class="setup-msg" id="setupMsg" aria-live="polite"></p>
+    <div class="progress big" id="setupProgress" hidden><i></i></div>
+    <p class="setup-hint" id="setupHint" hidden></p>
+    <details class="boards">
+      <summary>Unterstützte Platinen</summary>
+      <p>Arduino Uno R3 (auch SMD) und Uno R1/R2 mit ATmega328P und Optiboot-Bootloader. Uno-kompatible Nachbauten mit CH340-, FTDI- oder CP210x-Wandler, sofern Optiboot mit 115200 Baud installiert ist. Nicht unterstützt: Uno R4 Minima und WiFi, Uno WiFi Rev2, Nachbauten mit altem 57600-Baud-Bootloader. Der Mikrocontroller wird vor dem Schreiben über seine Signatur geprüft.</p>
+    </details>
+    <footer class="setup-actions">
+      <button type="button" class="btn" id="setupPort">USB-Port wählen</button>
+      <button type="button" class="btn primary" id="setupGo" hidden>Firmware jetzt installieren</button>
+      <button type="button" class="btn" id="setupManual" hidden>Mit Reset-Taste erneut versuchen</button>
+      <button type="button" class="btn primary" id="setupDone" hidden>Fertig</button>
+    </footer>
+  </form>
+</dialog>
+
+</div>
+</body>
+</html>

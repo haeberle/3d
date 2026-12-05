@@ -1,0 +1,13 @@
+EggBot-Steuerung (EggDuino im Browser)
+======================================
+
+Dieser Ordner ist die gebaute Web-App aus dem Projekt eggduino-modern
+(Branch web-serial-pages, Commit 150f24ee), ergänzt um die gemeinsame
+Navigation von eberle.cc (index.html: <nav class="sitenav"> und /assets/site.css).
+
+Firmware: firmware/eggduino-uno.hex, Build g150f24ee, für Arduino Uno (ATmega328P, Optiboot).
+Angaben und SHA-256: firmware/manifest.json.
+Quelltext und Lizenzen der Firmware: https://github.com/mlaustin44/eggduino-modern (src/, lib/)
+
+Aktualisieren: im eggduino-Repository "npm run build" (bzw. den GitHub-Workflow) ausführen
+und den Inhalt von dist/ hierher kopieren. Danach die sitenav-Zeilen in index.html wieder einfügen.

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WeaponMaster – Waffen & Items | Minecraft | eberle.cc</title>
 <meta name="description" content="Vollständige deutsche Übersicht aller 77 Waffen, Rüstungen und Items des WeaponMaster Minecraft-Plugins.">
+<link rel="stylesheet" href="/assets/site.css">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -92,16 +93,15 @@ footer a { color:var(--accent); text-decoration:none; }
 </head>
 <body>
 
-<nav class="navbar">
-  <a href="/index.html" class="nav-logo">eberle.cc</a>
-  <span class="nav-sep">›</span>
-  <a href="/minecraft/index.html" class="nav-link">Minecraft</a>
-  <span class="nav-sep">›</span>
-  <span style="font-size:0.82rem;">WeaponMaster Waffen</span>
-  <div class="nav-right">
-    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">🌙</button>
-    <a href="/minecraft/index.html" class="back-btn">← Minecraft</a>
-  </div>
+<nav class="sitenav" data-area="minecraft" aria-label="Hauptnavigation">
+  <a class="sitenav-home" href="/"><i></i>eberle.cc</a>
+  <ul class="sitenav-topics">
+    <li><a href="/3d/">3D-Druck</a></li>
+    <li><a href="/minecraft/" class="is-active">Minecraft</a></li>
+    <li><a href="/projekte/">Projekte</a></li>
+  </ul>
+  <div class="sitenav-crumbs"><a href="/minecraft/">Minecraft</a> › WeaponMaster Waffen</div>
+  <button class="theme-btn" id="theme-btn" type="button" onclick="toggleTheme()" aria-label="Hell/Dunkel umschalten">🌙</button>
 </nav>
 
 <div class="container">

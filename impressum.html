@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Impressum & Datenschutz – eberle.cc Tools</title>
 <meta name="robots" content="noindex">
+<link rel="stylesheet" href="/assets/site.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0f1117; color: #e8eaf0; font-family: 'Inter', system-ui, sans-serif; padding: 2rem 1rem 4rem; max-width: 720px; margin: 0 auto; line-height: 1.7; }
+  body { background: #0f1117; color: #e8eaf0; font-family: 'Inter', system-ui, sans-serif; line-height: 1.7; }
+  main { padding: 2rem 1rem 4rem; max-width: 720px; margin: 0 auto; }
   h1 { font-size: 1.6rem; font-weight: 800; margin-bottom: 2rem; background: linear-gradient(135deg,#4f7fff,#7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   h2 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 0.5rem; color: #e8eaf0; }
   p, li { font-size: 0.9rem; color: #9ca3af; margin-bottom: 0.5rem; }
@@ -19,7 +21,16 @@
 </style>
 </head>
 <body>
-  <a class="back" href="/">← Back to STL → 3MF Tool</a>
+<nav class="sitenav" aria-label="Hauptnavigation">
+  <a class="sitenav-home" href="/"><i></i>eberle.cc</a>
+  <ul class="sitenav-topics">
+    <li><a href="/3d/">3D-Druck</a></li>
+    <li><a href="/minecraft/">Minecraft</a></li>
+    <li><a href="/projekte/">Projekte</a></li>
+  </ul>
+</nav>
+<main>
+  
   <h1>Impressum & Datenschutz</h1>
 
   <div class="card">
@@ -47,8 +58,12 @@
       <li>Sprachauswahl</li>
       <li>Hell/Dunkel-Modus</li>
       <li>Sync-Selektion Einstellung</li>
+      <li>Einstellungen der EggBot-Steuerung (Servo, Geschwindigkeit, Kurvengenauigkeit)</li>
     </ul>
     <p>Diese Daten können jederzeit über die Browser-Einstellungen gelöscht werden.</p>
+
+    <h2 style="font-size:0.95rem; margin-top:1rem;">USB-Zugriff (EggBot-Steuerung)</h2>
+    <p>Die EggBot-Steuerung unter <a href="/projekte/eggbot/">/projekte/eggbot/</a> greift über die Web-Serial-Schnittstelle des Browsers auf einen seriellen USB-Port zu, aber erst nachdem Sie diesen im Auswahldialog des Browsers ausdrücklich gewählt haben. Die Daten (Plotbefehle, SVG-Dateien) fliessen nur zwischen Ihrem Browser und dem angeschlossenen Gerät und werden nicht an Server übertragen. Die Firmware wird von dieser Website geladen.</p>
 
     <h2 style="font-size:0.95rem; margin-top:1rem;">Externe Ressourcen</h2>
     <p>Diese Website lädt folgende externe Bibliotheken von CDN-Servern (cdnjs.cloudflare.com):</p>
@@ -70,5 +85,6 @@
     <h2>Urheberrecht</h2>
     <p>Der Quellcode dieser Website ist unter der <a href="https://opensource.org/licenses/MIT" target="_blank">MIT Lizenz</a> veröffentlicht. Die generierten 3MF-Dateien gehören vollständig dem Nutzer.</p>
   </div>
+</main>
 </body>
 </html>

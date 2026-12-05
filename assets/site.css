@@ -1,0 +1,33 @@
+/* Gemeinsame Navigationsleiste für alle Bereiche von eberle.cc.
+   Bewusst eigenständig gestylt (eigene Variablen, eigene Schrift), damit sie auf jedem
+   Bereichs-Theme gleich aussieht. Der aktive Bereich setzt seine Farbe über --area. */
+.sitenav {
+  --sn-bg: #14161c; --sn-fg: #c3c8d4; --sn-strong: #ffffff; --sn-muted: #7d8494;
+  display: flex; align-items: center; gap: 4px 22px; flex-wrap: wrap;
+  min-height: 44px; padding: 0 20px; margin: 0;
+  background: var(--sn-bg); color: var(--sn-fg);
+  font: 500 14px/1.2 system-ui, "Segoe UI", sans-serif; letter-spacing: 0;
+  position: relative; z-index: 50; box-sizing: border-box;
+}
+.sitenav * { box-sizing: border-box; }
+.sitenav a { color: inherit; text-decoration: none; }
+.sitenav a:hover { color: var(--sn-strong); }
+.sitenav a:focus-visible { outline: 2px solid var(--area, #8fa8ff); outline-offset: 3px; border-radius: 2px; }
+.sitenav-home { display: inline-flex; align-items: center; gap: 8px; color: var(--sn-strong) !important; font-weight: 700; font-size: 15px; margin-right: 6px; }
+.sitenav-home i { width: 10px; height: 10px; border-radius: 2px; background: linear-gradient(135deg, #4f7fff 0 33%, #5b9b3c 33% 66%, #e0a526 66%); transform: rotate(45deg); }
+.sitenav-topics { display: flex; gap: 18px; padding: 0; margin: 0; list-style: none; }
+.sitenav-topics a { display: inline-block; padding: 13px 0 11px; border-bottom: 2px solid transparent; }
+.sitenav-topics a.is-active { color: var(--sn-strong); border-bottom-color: var(--area, #8fa8ff); }
+.sitenav-crumbs { margin-left: auto; color: var(--sn-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.sitenav-crumbs a { color: var(--sn-fg); }
+.sitenav[data-area="3d"] { --area: #6f93ff; }
+.sitenav[data-area="minecraft"] { --area: #6fbf4a; }
+.sitenav[data-area="projekte"] { --area: #e0a526; }
+/* Seiten mit Innenabstand am body: Leiste bis an den Rand ziehen */
+.sitenav.is-bleed { margin: -1.5rem -1rem 1.5rem; }
+@media (max-width: 640px) {
+  .sitenav { padding: 0 14px; gap: 0 16px; }
+  .sitenav-crumbs { display: none; }
+}
+.sitenav .theme-btn { margin-left: auto; background: none; border: 1px solid #2c313c; color: var(--sn-fg); border-radius: 6px; padding: 4px 8px; font-size: 13px; line-height: 1.2; cursor: pointer; }
+.sitenav-crumbs + .theme-btn { margin-left: 12px; }

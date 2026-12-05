@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D-Druck – Werkzeuge und Konfiguratoren | eberle.cc</title>
+<meta name="description" content="STL-Dateien zu mehrfarbigem 3MF kombinieren und parametrische Gehäuse für IoT-Boards im Browser konfigurieren.">
+<meta name="robots" content="index, follow">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--border:#2e3350;--accent:#4f7fff;--accent2:#7c3aed;--text:#e8eaf0;--muted:#6b7280;--font:'Inter',system-ui,sans-serif;--radius:10px; }
+:root.light { --bg:#f0f2f7;--surface:#fff;--surface2:#e8ecf4;--border:#d0d6e8;--text:#1a1d2e; }
+body { background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh; }
+.navbar-unused { background:var(--surface);border-bottom:1px solid var(--border);padding:0.6rem 1.5rem;display:flex;align-items:center;gap:12px; }
+.nav-logo { font-weight:800;font-size:0.95rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none; }
+.nav-right { margin-left:auto; }
+.theme-btn { background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:13px;cursor:pointer; }
+.hero { text-align:center;padding:4rem 1rem 2rem; }
+.hero h1 { font-size:2.5rem;font-weight:800;margin-bottom:0.5rem; }
+.hero p { color:var(--muted);font-size:1rem;max-width:560px;margin:0 auto;line-height:1.5; }
+.grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;max-width:900px;margin:2rem auto;padding:0 1rem; }
+.card { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;text-decoration:none;color:var(--text);transition:border-color 0.2s,transform 0.15s;display:flex;flex-direction:column;gap:0.75rem; }
+.card:hover { border-color:var(--accent);transform:translateY(-2px); }
+.card-icon { font-size:2rem; }
+.card h2 { font-size:1rem;font-weight:700; }
+.card p { font-size:0.82rem;color:var(--muted);line-height:1.5; }
+.card-tag { display:inline-block;background:rgba(79,127,255,0.12);color:var(--accent);border-radius:4px;padding:2px 8px;font-size:0.72rem;font-weight:600;margin-top:auto;width:fit-content; }
+.note { max-width:900px;margin:0 auto;padding:0 1rem;font-size:0.78rem;color:var(--muted);line-height:1.6; }
+.note a { color:var(--accent);text-decoration:none; }
+footer { text-align:center;padding:2rem;font-size:0.75rem;color:var(--muted);border-top:1px solid var(--border);margin-top:4rem; }
+footer a { color:var(--accent);text-decoration:none; }
+
+.section { max-width:900px;margin:2.5rem auto 0;padding:0 1rem;display:flex;align-items:baseline;justify-content:space-between;gap:1rem; }
+.section h2 { font-size:1.25rem;font-weight:700; }
+.section a { color:var(--accent);text-decoration:none;font-size:0.85rem; }
+.grid { margin-top:1rem; }
+.soon { opacity:0.5;cursor:default; }
+.soon:hover { transform:none;border-color:var(--border); }
+</style>
+</head>
+<body>
+<nav class="sitenav" data-area="3d" aria-label="Hauptnavigation">
+  <a class="sitenav-home" href="/"><i></i>eberle.cc</a>
+  <ul class="sitenav-topics">
+    <li><a href="/3d/" class="is-active" aria-current="page">3D-Druck</a></li>
+    <li><a href="/minecraft/">Minecraft</a></li>
+    <li><a href="/projekte/">Projekte</a></li>
+  </ul>
+  <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" aria-label="Hell/Dunkel umschalten">🌙</button>
+</nav>
+
+<div class="hero">
+  <h1>🖨️ 3D-Druck</h1>
+  <p>Werkzeuge für Multicolor-Drucke und parametrische Gehäuse. Alles läuft lokal im Browser, Dateien werden nicht hochgeladen.</p>
+</div>
+
+<div class="section"><h2>Werkzeuge</h2></div>
+<div class="grid">
+  <a class="card" href="/3d/stl-to-3mf.html">
+    <div class="card-icon">📦</div>
+    <h2>STL → Multicolor 3MF</h2>
+    <p>Mehrere STL-Dateien zu einem mehrfarbigen 3MF kombinieren, Filamente zuweisen, in 3D prüfen und sofort herunterladen.</p>
+    <span class="card-tag">Kostenlos · ohne Installation</span>
+  </a>
+  <div class="card soon">
+    <div class="card-icon">🔧</div>
+    <h2>STL Assembler</h2>
+    <p>Mehrere STL-Teile in 3D positionieren und als mehrfarbiges 3MF exportieren.</p>
+    <span class="card-tag">In Arbeit</span>
+  </div>
+</div>
+
+<div class="section"><h2>Gehäuse-Konfiguratoren</h2><a href="/konfiguratoren/">Übersicht und Hinweise</a></div>
+<div class="grid">
+  <a class="card" href="/konfiguratoren/challenger-nbiot/">
+    <div class="card-icon">📡</div>
+    <h2>Challenger+ NB-IoT Mini-Gehäuse</h2>
+    <p>Gehäuse für Challenger+ RP2350 NB-IoT mit 21700-Akku, Antennen und Magnetstecker.</p>
+    <span class="card-tag">3MF · Vorschau live</span>
+  </a>
+  <a class="card" href="/konfiguratoren/t-pcie/">
+    <div class="card-icon">🔋</div>
+    <h2>LilyGO T-PCIE Gehäuse</h2>
+    <p>Gehäuse für LilyGO T-PCIE mit Akkus, GPS und LTE. OpenSCAD rendert direkt im Browser.</p>
+    <span class="card-tag">STL / 3MF · OpenSCAD</span>
+  </a>
+  <a class="card" href="/konfiguratoren/tacho-tracker/">
+    <div class="card-icon">🛵</div>
+    <h2>Tacho-Tracker</h2>
+    <p>Tacho-Einsatz für Mofa-Scheinwerfer mit LilyGO T-PCIE, GNSS-Patch und LTE-Ring.</p>
+    <span class="card-tag">STL / 3MF · OpenSCAD</span>
+  </a>
+</div>
+
+<footer>
+  © Sesemi GmbH · <a href="/impressum.html">Impressum &amp; Datenschutz</a>
+</footer>
+<script>
+function toggleTheme(){const isL=document.documentElement.classList.toggle('light');localStorage.setItem('stl3mf-theme',isL?'light':'dark');document.getElementById('theme-btn').textContent=isL?'☀️':'🌙';}
+const saved=localStorage.getItem('stl3mf-theme');if(saved==='light'||(saved===null&&window.matchMedia('(prefers-color-scheme: light)').matches)){document.documentElement.classList.add('light');document.getElementById('theme-btn').textContent='☀️';}
+</script>
+</body>
+</html>

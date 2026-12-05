@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tools.eberle.cc/sitemap.xml
+Sitemap: https://3d.eberle.cc/sitemap.xml

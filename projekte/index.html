@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projekte – selbst gebaute Maschinen | eberle.cc</title>
+<meta name="description" content="Bastelprojekte mit Software im Browser: EggBot-Plotter mit EggDuino-Firmware, Steuerung und Firmware-Installation über USB.">
+<meta name="robots" content="index, follow">
+<link rel="icon" href="/projekte/eggbot/img/egg.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --paper: #EEF1EC; --panel: #F7F8F5; --shell: #FBF8F1; --ink: #1F2A2E; --ink-2: #55616A;
+  --rule: #D3D9D2; --blue: #2C4BD6; --ochre: #A86F00;
+  --font: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #151A1C; --panel: #1B2124; --shell: #232B2E; --ink: #E6EAE5; --ink-2: #9BA6A3; --rule: #303A3D; --blue: #7D93FF; --ochre: #E2B04A; }
+}
+body { background: var(--paper); color: var(--ink); font: 16px/1.55 var(--font); min-height: 100vh; display: flex; flex-direction: column; }
+main { width: 100%; max-width: 980px; margin: 0 auto; padding: 56px 24px 64px; flex: 1; }
+header.intro { max-width: 40em; margin-bottom: 44px; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 600; letter-spacing: -0.01em; line-height: 1.05; font-stretch: condensed; }
+.intro p { color: var(--ink-2); margin-top: 12px; font-size: 1.05rem; }
+
+.project { display: grid; grid-template-columns: 300px 1fr; gap: 36px; align-items: center; padding: 32px 0; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.figure { aspect-ratio: 3200 / 1400; background: var(--shell); border: 1.5px solid var(--ink); border-radius: 12% / 32%; display: grid; place-items: center; box-shadow: inset 0 -12px 26px -18px rgba(31,42,46,.4); }
+.figure svg { width: 86%; height: auto; }
+.figure .line { fill: none; stroke: var(--blue); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.figure .ruler { stroke: var(--ink-2); stroke-width: 2; }
+.project h2 { font-size: 1.9rem; font-weight: 600; line-height: 1.1; }
+.status { display: inline-block; margin-left: 10px; vertical-align: middle; font-size: 0.8rem; font-weight: 500; color: var(--ochre); border: 1px solid var(--ochre); border-radius: 999px; padding: 1px 10px; }
+.project p { margin-top: 10px; max-width: 38em; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 16px 0 20px; color: var(--ink-2); font-size: 0.95rem; }
+.facts dt { color: var(--ink-2); }
+.facts dd { color: var(--ink); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-block; padding: 8px 16px; border-radius: 4px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); text-decoration: none; }
+.btn:hover { border-color: var(--ink-2); }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .btn.primary { color: #0E1320; } }
+.btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+footer { font-size: 0.82rem; color: var(--ink-2); text-align: center; padding: 28px 16px 36px; }
+footer a { color: inherit; }
+@media (max-width: 760px) {
+  .project { grid-template-columns: 1fr; gap: 22px; }
+  .figure { max-width: 380px; }
+}
+</style>
+</head>
+<body>
+<nav class="sitenav" data-area="projekte" aria-label="Hauptnavigation">
+  <a class="sitenav-home" href="/"><i></i>eberle.cc</a>
+  <ul class="sitenav-topics">
+    <li><a href="/3d/">3D-Druck</a></li>
+    <li><a href="/minecraft/">Minecraft</a></li>
+    <li><a href="/projekte/" class="is-active" aria-current="page">Projekte</a></li>
+  </ul>
+</nav>
+
+<main>
+  <header class="intro">
+    <h1>Projekte</h1>
+    <p>Selbst gebaute Maschinen und die Software dazu. Die Steuerungen laufen im Browser und brauchen auf dem Rechner keine Installation.</p>
+  </header>
+
+  <article class="project" aria-labelledby="eggbot">
+    <a class="figure" href="/projekte/eggbot/" aria-label="EggBot-Steuerung öffnen" tabindex="-1">
+      <svg viewBox="0 0 320 140" aria-hidden="true">
+        <g class="ruler"><path d="M20 18v10M100 18v6M180 18v10M260 18v6M300 18v10"/></g>
+        <path class="line" d="M30 92c26-48 54-48 80 0s54 48 80 0 54-48 80 0"/>
+        <circle cx="290" cy="92" r="7" fill="var(--blue)"/>
+      </svg>
+    </a>
+    <div>
+      <h2 id="eggbot">EggBot<span class="status">läuft im Browser</span></h2>
+      <p>Ein Plotter, der SVG-Zeichnungen auf Eier und andere runde Objekte zeichnet. Die Steuerung verbindet sich per USB mit dem Arduino, installiert beim ersten Start die EggDuino-Firmware und plottet danach direkt aus dem Browser.</p>
+      <dl class="facts">
+        <dt>Hardware</dt><dd>Arduino Uno, CNC Shield v3, 2× TMC2209, Servo</dd>
+        <dt>Browser</dt><dd>Chrome oder Edge am Windows-PC (Web Serial)</dd>
+        <dt>Ohne Plotter</dt><dd>Demo mit simuliertem EggBot, sendet nichts an USB-Geräte</dd>
+      </dl>
+      <div class="actions">
+        <a class="btn primary" href="/projekte/eggbot/">Steuerung öffnen</a>
+        <a class="btn" href="/projekte/eggbot/?demo">Demo ausprobieren</a>
+        <a class="btn" href="https://github.com/mlaustin44/eggduino-modern" rel="noopener">Ursprungsprojekt auf GitHub</a>
+      </div>
+    </div>
+  </article>
+</main>
+
+<footer>
+  © Sesemi GmbH · <a href="/impressum.html">Impressum &amp; Datenschutz</a>
+</footer>
+</body>
+</html>
