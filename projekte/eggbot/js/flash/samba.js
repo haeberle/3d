@@ -4,7 +4,11 @@
 //      öffnen und mit DTR aus schliessen). Der Bootloader meldet sich als neues USB-Gerät.
 //   2. Im Bootloader: Binärmodus (N#), Version (V#) mit Erweiterungen prüfen,
 //      Chip-Kennung (DSU DID) und Flashgrösse (NVMCTRL PARAM) prüfen.
-//   3. Ab 0x2000 löschen (X), in Blöcken über RAM-Puffer schreiben (S + Y), zurücklesen (R) und vergleichen.
+//   3. Ab 0x2000 löschen (X), in Blöcken über RAM-Puffer schreiben (S + Y), mit CRC16 prüfen (Z).
+// Bekannte Fehler der Arduino-SAMD-Bootloader (siehe bossac, Samba.cpp), die hier umgangen werden:
+//   - Lesen (R) von 64 Byte oder mehr am Stück über USB liefert verfälschte Daten → höchstens 63 Byte je R.
+//   - Kommen S-Befehl und Daten im selben USB-Paket an, landen die Daten falsch → kurze Pause dazwischen.
+//   - Im Sicherheitsmodus leitet der Bootloader R-Zugriffe auf den Flash nach 0x20005000 um → Prüfung über Z.
 //   4. Neustart über AIRCR; die neue Firmware meldet sich wieder als normales USB-Gerät.
 
 import { SerialLink } from '../serial/link.js';
@@ -17,7 +21,7 @@ export const SAMD_TARGET = Object.freeze({
   appOffset: 0x2000,          // Arduino-Bootloader belegt die ersten 8 KB
   flashSize: 0x40000,         // 256 KB
   maxAppSize: 0x40000 - 0x2000,
-  ramBuffer: 0x20005000,      // wie bossac: Puffer oberhalb des Bootloader-RAM
+  ramBuffer: 0x20004000,      // wie bossac (ATSAMD21x18: User-RAM ab 0x20004000)
   chunk: 4096,                // Vielfaches der Seitengrösse (64 Byte)
   dsuDid: 0x41002018,
   nvmParam: 0x41004008,
@@ -74,8 +78,31 @@ export class SamBa {
     return (b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)) >>> 0;
   }
   async writeWord(addr, value) { await this._cmd(`W${hex8(addr)},${hex8(value)}#`); }
-  async writeRam(addr, bytes) { await this._cmd(`S${hex8(addr)},${hex8(bytes.length)}#`); await this.link.write(bytes); }
-  async read(addr, size) { await this._cmd(`R${hex8(addr)},${hex8(size)}#`); return this._read(size, 'Flash lesen', 3000); }
+  async writeRam(addr, bytes) {
+    await this._cmd(`S${hex8(addr)},${hex8(bytes.length)}#`);
+    await sleep(20); // Befehl und Daten nicht im selben USB-Paket (Bootloader-Fehler)
+    await this.link.write(bytes);
+  }
+  /** Lesen in Blöcken zu höchstens 63 Byte (Bootloader-Fehler ab 64 Byte über USB). */
+  async read(addr, size) {
+    const out = new Uint8Array(size);
+    for (let off = 0; off < size; off += 63) {
+      const n = Math.min(63, size - off);
+      this.q.clear();
+      await this._cmd(`R${hex8(addr + off)},${hex8(n)}#`);
+      out.set(await this._read(n, 'Flash lesen', 3000), off);
+    }
+    return out;
+  }
+  /** CRC16 (CCITT/XModem), vom Bootloader direkt über den Flash berechnet. */
+  async checksum(addr, size) {
+    this.q.clear();
+    await this._cmd(`Z${hex8(addr)},${hex8(size)}#`);
+    const r = await this._readLine('Prüfsumme', 5000);
+    const m = /^Z([0-9A-Fa-f]{8})#$/.exec(r);
+    if (!m) throw new DeviceError(ErrorCode.FLASH_PROTOCOL, `Unerwartete Antwort auf die Prüfsummenabfrage: ${JSON.stringify(r)}`);
+    return parseInt(m[1], 16) & 0xffff;
+  }
   async eraseFrom(addr) {
     await this._cmd(`X${hex8(addr)}#`);
     const r = await this._readLine('Löschen', 15000);
@@ -89,6 +116,17 @@ export class SamBa {
   }
   async reset() { await this._cmd(`W${hex8(SAMD_TARGET.aircr)},05FA0004#`); }
   dispose() { this.q.dispose(); }
+}
+
+const CRC_TABLE = (() => {
+  const tab = new Uint16Array(256);
+  for (let i = 0; i < 256; i++) { let c = i << 8; for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff; tab[i] = c; }
+  return tab;
+})();
+/** CRC16 wie im Bootloader (serial_add_crc) und in bossac (checksumCalc). */
+export function crc16(bytes, crc = 0) {
+  for (const b of bytes) crc = ((crc << 8) ^ CRC_TABLE[((crc >> 8) ^ b) & 0xff]) & 0xffff;
+  return crc;
 }
 
 /** SAMD21 mit 256 KB Flash? (DSU DID: Prozessor Cortex-M0+, Familie D, Serie 21; NVMCTRL PARAM: Seiten) */
@@ -136,13 +174,22 @@ export async function flashSamd(bootPort, image, { onProgress = () => {}, log = 
       await sb.copyBuffer(T.ramBuffer, T.appOffset + off, part.length);
       onProgress('write', Math.min(100, ((off + part.length) / padded.length) * 100));
     }
+    const hasZ = ext.includes('Z');
     for (let off = 0; off < padded.length; off += T.chunk) {
       const len = Math.min(T.chunk, padded.length - off);
-      const got = await sb.read(T.appOffset + off, len);
-      for (let k = 0; k < len; k++) {
-        if (got[k] !== padded[off + k]) {
-          throw new DeviceError(ErrorCode.FLASH_VERIFY, `Verifikation fehlgeschlagen an Adresse 0x${(T.appOffset + off + k).toString(16)}. Die Firmware ist nicht korrekt installiert – bitte erneut flashen.`);
+      const want = padded.subarray(off, off + len);
+      let bad = false;
+      if (hasZ) bad = (await sb.checksum(T.appOffset + off, len)) !== crc16(want);
+      if (bad || !hasZ) {
+        // Abweichung genau finden (bzw. ohne Z vollständig vergleichen): Lesen in 63-Byte-Blöcken
+        const got = await sb.read(T.appOffset + off, len);
+        for (let k = 0; k < len; k++) {
+          if (got[k] !== want[k]) {
+            throw new DeviceError(ErrorCode.FLASH_VERIFY,
+              `Verifikation fehlgeschlagen an Adresse 0x${(T.appOffset + off + k).toString(16)} (gelesen 0x${got[k].toString(16).padStart(2, '0')}, erwartet 0x${want[k].toString(16).padStart(2, '0')}). Die Firmware ist nicht korrekt installiert – bitte erneut flashen.`);
+          }
         }
+        if (bad) throw new DeviceError(ErrorCode.FLASH_VERIFY, `Prüfsumme des Blocks ab 0x${(T.appOffset + off).toString(16)} stimmt nicht. Bitte erneut flashen.`);
       }
       onProgress('verify', Math.min(100, ((off + len) / padded.length) * 100));
     }

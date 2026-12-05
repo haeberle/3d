@@ -7,7 +7,10 @@
 import { SimulatedEggBot, makeFirmwareImage } from './device.js';
 import { SimulatedSerialPort } from './port.js';
 
+import { crc16 } from '../flash/samba.js';
+
 const enc = new TextEncoder();
+const crc16step = (b, crc) => crc16([b], crc);
 export const SAMD_APP_USB = { usbVendorId: 0x2341, usbProductId: 0x804d };
 export const SAMD_BOOT_USB = { usbVendorId: 0x2341, usbProductId: 0x004d };
 const DID_SAMD21G18A = 0x10010305;
@@ -124,7 +127,7 @@ export class SimulatedSamdBoard extends SimulatedEggBot {
     const reply = (s) => this._send(s);
     switch (op) {
       case 'N': reply('\n\r'); break;
-      case 'V': reply(this.faults.noExtensions ? 'v1.1 Nov  1 2015\n\r' : 'v2.0 [Arduino:XYZ] Mar  5 2016 17:46:52\n\r'); break;
+      case 'V': reply(this.faults.noExtensions ? 'v1.1 Nov  1 2015\n\r' : this.faults.noChecksum ? 'v2.0 [Arduino:XY] Mar  5 2016 17:46:52\n\r' : 'v2.0 [Arduino:XYZP] Mar  5 2016 17:46:52\n\r'); break;
       case 'w': {
         let v = 0;
         if (args[0] === 0x41002018) v = this.faults.did ?? DID_SAMD21G18A;
@@ -140,7 +143,19 @@ export class SimulatedSamdBoard extends SimulatedEggBot {
         }
         break;
       case 'S': this._sb.pending = { addr: args[0], size: args[1], got: 0 }; break;
-      case 'R': { const m = this._mem(args[0]); this._send(m ? m.arr.slice(m.off, m.off + args[1]) : new Uint8Array(args[1])); break; }
+      case 'R': {
+        // Wie der echte Bootloader: im Sicherheitsmodus Flash-Lesezugriffe auf RAM 0x20005000 umleiten;
+        // ab 64 Byte über USB kommen die Daten verfälscht an (Fehler, den bossac mit 63-Byte-Blöcken umgeht).
+        const addr = this.faults.secure && args[0] < 0x20000000 ? 0x20005000 : args[0];
+        const m = this._mem(addr); const data = m ? m.arr.slice(m.off, m.off + args[1]) : new Uint8Array(args[1]);
+        if (args[1] >= 64) { data.copyWithin(1, 0); data[0] = 0x00; }
+        this._send(data); break;
+      }
+      case 'Z': {
+        let crc = 0; const m = this._mem(args[0]);
+        for (let i = 0; i < args[1]; i++) crc = crc16step(m ? m.arr[m.off + i] : 0, crc);
+        reply(`Z${crc.toString(16).toUpperCase().padStart(8, '0')}#\n\r`); break;
+      }
       case 'X': for (let a = Math.max(0x2000, args[0]); a < this.flash.length; a++) this.flash[a] = 0xff; reply('X\n\r'); break;
       case 'Y':
         if (args[1] === 0) { this._sb.ySrc = args[0]; reply('Y\n\r'); break; }
