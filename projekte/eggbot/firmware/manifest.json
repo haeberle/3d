@@ -1,13 +1,13 @@
 {
   "version": "1.7",
-  "build": "g405e6c5d",
-  "versionString": "EBBv13_and_above Protocol emulated by Eggduino-Firmware V1.7 build g405e6c5d",
+  "build": "g35f0357ac",
+  "versionString": "EBBv13_and_above Protocol emulated by Eggduino-Firmware V1.7 build g35f0357ac",
   "board": "Arduino Uno (ATmega328P, Optiboot)",
   "mcu": "atmega328p",
   "bootloader": "Optiboot (STK500v1, 115200 Baud)",
   "file": "eggduino-uno.hex",
-  "sha256": "896eb61cca5375682165eee2c23eb94b3ef069e9f52ef91954389fbaf7568d6b",
-  "size": 15712,
+  "sha256": "8ed8a26b0da47cffe9832c2ef797436d50f833f87d7cc06a13cc792c2c74e844",
+  "size": 15800,
   "targets": [
     {
       "id": "uno",
@@ -16,8 +16,8 @@
       "bootloader": "Optiboot (STK500v1, 115200 Baud)",
       "file": "eggduino-uno.hex",
       "format": "hex",
-      "sha256": "896eb61cca5375682165eee2c23eb94b3ef069e9f52ef91954389fbaf7568d6b",
-      "size": 15712
+      "sha256": "8ed8a26b0da47cffe9832c2ef797436d50f833f87d7cc06a13cc792c2c74e844",
+      "size": 15800
     },
     {
       "id": "devia",
@@ -27,12 +27,12 @@
       "file": "eggduino-devia.bin",
       "format": "bin",
       "offset": 8192,
-      "sha256": "dcee54f1fe7db1d026b4f031fe7888f1e2a1ce241798b55e4235565cd90a0b98",
-      "size": 34932
+      "sha256": "86d8a51e51e675e112d543e930212e18448aa22d4a8b54a14687d119d9ee0331",
+      "size": 34420
     }
   ],
-  "commit": "405e6c5d27a97247cada132df26d8db3217af423",
-  "builtAt": "2026-12-05T16:31:31.504Z",
+  "commit": "35f0357acbd57fd3d8924cd5d7f4d56fa95862b3",
+  "builtAt": "2026-12-05T19:05:14.172Z",
   "source": "https://github.com/mlaustin44/eggduino-modern",
   "license": "Quelltext und Lizenzen: siehe source (src/, lib/, README „Lizenzen“)."
 }
