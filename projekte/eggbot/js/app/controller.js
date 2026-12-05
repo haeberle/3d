@@ -267,8 +267,13 @@ export class AppController extends EventTarget {
   get selected() { return this.state.doc.objects.find((o) => o.id === this.state.selection) || null; }
   select(id) { this.state.selection = id || null; this._changed(); }
   setTool(tool) { this.state.tool = tool === 'draw' ? 'draw' : 'select'; this._changed(); }
-  get activeColor() { return this.selected?.color || this._lastColor || this.state.doc.colors[0]?.id; }
-  setActiveColor(id) { this._lastColor = id; if (this.selected) this.updateObject(this.selected.id, { color: id }); else this._changed(); }
+  /** Farbe für neue Objekte (Muster, Freihand). Die Farbe der Auswahl ändert setSelectedColor(). */
+  get activeColor() {
+    const ids = this.state.doc.colors.map((c) => c.id);
+    return ids.includes(this._lastColor) ? this._lastColor : ids[0];
+  }
+  setActiveColor(id) { this._lastColor = id; this._changed(); }
+  setSelectedColor(id) { const s = this.selected; if (s && s.color !== id) this.updateObject(s.id, { color: id }); }
 
   addPattern(id, at) {
     const obj = this._edit((doc) => { const o = patternObject(id, {}, this.activeColor, at); doc.objects.push(o); return o; });

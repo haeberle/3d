@@ -91,6 +91,7 @@
           <button type="button" class="btn icon" id="btnUndo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
           <button type="button" class="btn icon" id="btnRedo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
         </div>
+        <p class="sublabel">Stiftfarbe für neue Objekte und Freihand</p>
         <div class="colorpick" id="activeColors" role="radiogroup" aria-label="Stiftfarbe für neue Objekte"></div>
         <button type="button" class="btn" id="btnAddSvg">Eigene SVG hinzufügen</button>
       </fieldset>
@@ -98,6 +99,7 @@
       <fieldset class="group sel" id="selPanel" data-needs="edit" hidden>
         <legend>Ausgewählt</legend>
         <label class="field"><span>Name</span><input type="text" id="selName" maxlength="80"></label>
+        <div class="field"><span>Stiftfarbe</span><div class="colorpick" id="selColors" role="radiogroup" aria-label="Stiftfarbe des ausgewählten Objekts"></div></div>
         <div class="row3">
           <label class="field"><span>X</span><input type="number" id="selX" step="10"></label>
           <label class="field"><span>Y</span><input type="number" id="selY" step="10"></label>
@@ -131,7 +133,7 @@
 
       <fieldset class="group" data-needs="edit">
         <legend>Farben (Stifte)</legend>
-        <p class="hint">Geplottet wird von oben nach unten. Vor jeder Farbe hält der Plot an, damit du den Stift wechseln kannst.</p>
+        <p class="hint">Geplottet wird von oben nach unten (↑ früher, ↓ später). Vor jeder Farbe hält der Plot an, damit du den Stift wechseln kannst. Die Farbe eines Objekts wählst du unter „Ausgewählt“.</p>
         <ul class="colors" id="colorList"></ul>
         <button type="button" class="btn" id="btnAddColor">Farbe hinzufügen</button>
       </fieldset>

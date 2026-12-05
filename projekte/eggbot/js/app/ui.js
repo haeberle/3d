@@ -154,14 +154,16 @@ export function bindUi(app) {
     $('#btnUndo').disabled = !s.canUndo; $('#btnRedo').disabled = !s.canRedo;
     setVal('#docName', doc.name || '');
 
-    // aktive Farbe (für neue Objekte bzw. Farbe der Auswahl)
-    const active = app.activeColor;
-    $('#activeColors').replaceChildren(...doc.colors.map((c) => {
-      const b = el('button', { type: 'button', className: 'chip', role: 'radio', title: sel ? `Auswahl in ${c.name}` : `Neue Objekte in ${c.name}` }, el('i', { style: `background:${c.hex}` }), c.name);
-      b.setAttribute('aria-checked', String(c.id === active));
-      b.onclick = () => app.setActiveColor(c.id);
+    // Farb-Chips: oben für neue Objekte, unter „Ausgewählt“ für die Auswahl
+    const chips = (current, title, onPick) => doc.colors.map((c) => {
+      const b = el('button', { type: 'button', className: 'chip', role: 'radio', title: title(c) }, el('i', { style: `background:${c.hex}` }), c.name);
+      b.setAttribute('aria-checked', String(c.id === current));
+      b.dataset.color = c.id;
+      b.onclick = () => onPick(c.id);
       return b;
-    }));
+    });
+    $('#activeColors').replaceChildren(...chips(app.activeColor, (c) => `Neue Objekte in ${c.name}`, (id) => app.setActiveColor(id)));
+    if (sel) $('#selColors').replaceChildren(...chips(sel.color, (c) => `„${sel.name}“ in ${c.name} plotten`, (id) => app.setSelectedColor(id)));
 
     // Auswahl
     $('#selPanel').hidden = !sel;
@@ -196,7 +198,10 @@ export function bindUi(app) {
 
     // Farbenliste
     const counts = new Map(); for (const o of doc.objects) counts.set(o.color, (counts.get(o.color) || 0) + 1);
-    if (!$('#colorList').contains(document.activeElement)) $('#colorList').replaceChildren(...doc.colors.map((c, i) => {
+    const list = $('#colorList'); const ae = document.activeElement;
+    const typing = list.contains(ae) && ae.tagName === 'INPUT';
+    const focusKey = list.contains(ae) ? ae.dataset.key : null;
+    if (!typing) list.replaceChildren(...doc.colors.map((c, i) => {
       const pick = el('input', { type: 'color', value: c.hex, title: 'Farbe wählen' });
       pick.onchange = () => app.updateColor(c.id, { hex: pick.value });
       const name = el('input', { type: 'text', value: c.name, maxLength: 40, ariaLabel: 'Name der Farbe' });
@@ -204,8 +209,10 @@ export function bindUi(app) {
       const up = el('button', { type: 'button', className: 'mini', textContent: '↑', title: 'Früher plotten', disabled: i === 0 }); up.onclick = () => app.moveColor(c.id, -1);
       const dn = el('button', { type: 'button', className: 'mini', textContent: '↓', title: 'Später plotten', disabled: i === doc.colors.length - 1 }); dn.onclick = () => app.moveColor(c.id, 1);
       const rm = el('button', { type: 'button', className: 'mini', textContent: '×', title: 'Farbe entfernen', disabled: doc.colors.length <= 1 }); rm.onclick = () => app.removeColor(c.id);
+      up.dataset.key = c.id + ':up'; dn.dataset.key = c.id + ':down'; rm.dataset.key = c.id + ':rm';
       return el('li', {}, pick, name, el('span', { className: 'count', textContent: counts.get(c.id) ? `${counts.get(c.id)}×` : '–' }), up, dn, rm);
     }));
+    if (!typing && focusKey) { const b = list.querySelector(`[data-key="${focusKey}"]`); if (b && !b.disabled) b.focus(); }
 
     // Objektliste (oben = zuletzt hinzugefügt)
     const colorOf = new Map(doc.colors.map((c) => [c.id, c.hex]));
