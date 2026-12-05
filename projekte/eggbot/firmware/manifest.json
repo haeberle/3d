@@ -9,7 +9,7 @@
   "sha256": "c0df31cd3c02bd8054fd702d6287fa28c2b52f11f82dbc9cddb31bdbb335ec31",
   "size": 15672,
   "commit": "150f24ee523262a365b37110032da3670e8e97ab",
-  "builtAt": "2026-12-05T14:55:23.288Z",
+  "builtAt": "2026-12-05T15:37:12.987Z",
   "source": "https://github.com/mlaustin44/eggduino-modern",
   "license": "Quelltext und Lizenzen: siehe source (src/, lib/, README „Lizenzen“)."
 }

@@ -26,6 +26,7 @@ export class PlotRunner {
     this._abortRequested = false;
     this._resume = null;
     this._penIsUp = true;
+    this.penRequest = null;
   }
 
   _set(state) { this.state = state; this.hooks.onState?.(state, this); }
@@ -75,6 +76,7 @@ export class PlotRunner {
         if (this._abortRequested) break;
         this._checkSession();
         await this._exec(op);
+        if (this._abortRequested) break;
         if (op.unit) {
           this.progress = (op.unit / Math.max(1, totalUnits)) * 100;
           this.hooks.onProgress?.({ progress: this.progress, x: op.x, y: op.y, draw: !!op.draw, op });
@@ -123,6 +125,19 @@ export class PlotRunner {
         break;
       case 'move': await s.moveTo(op.pen, op.rot, op.speed); break;
       case 'home': await s.goHome(); break;
+      case 'penChange': {
+        // Stift ist bereits oben (Planer). Anhalten, bis der Nutzer den Stift gewechselt hat.
+        if (!this._penIsUp) await this._pen(true, st.penUpDelay);
+        this.penRequest = op;
+        this.hooks.log?.('info', `Stiftwechsel ${op.index}/${op.of}: ${op.color?.name || 'nächste Farbe'} einsetzen, dann „Fortsetzen“.`);
+        this._set(PlotState.PAUSED);
+        await new Promise((r) => { this._resume = r; });
+        this.penRequest = null;
+        if (this._abortRequested) return;
+        this._checkSession();
+        this._set(PlotState.RUNNING);
+        break;
+      }
       default: throw new Error(`Unbekannter Plot-Schritt ${op.op}`);
     }
   }

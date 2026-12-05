@@ -168,23 +168,74 @@ export function extractPolylines(doc, { tolerance = 0.5, canvas = CANVAS } = {})
   if (doc.getElementsByTagName('parsererror').length) throw new Error('Die SVG-Datei enthält XML-Fehler und kann nicht gelesen werden.');
   const view = readViewBox(root);
   const base = fitMatrix(view, canvas);
-  const paths = []; const notes = new Set();
+  const paths = []; const colors = []; const layers = []; const notes = new Set();
   const tol = Math.max(0.01, tolerance);
-  const walk = (el, m) => {
+  const walk = (el, m, inh) => {
     const tag = nameOf(el);
     if (SKIP.has(tag) || isHidden(el)) return;
     if (IGNORED_WITH_NOTE[tag]) { notes.add(IGNORED_WITH_NOTE[tag]); return; }
     const mm = el === root ? m : multiply(m, parseTransform(el.getAttribute('transform')));
+    const style = styleOf(el);
+    const cur = {
+      stroke: style.stroke ?? inh.stroke,
+      fill: style.fill ?? inh.fill,
+      layer: (el.getAttribute('inkscape:groupmode') === 'layer' && el.getAttribute('inkscape:label')) || inh.layer,
+    };
     const d = shapeToPath(el, tag);
-    if (d) for (const p of pathToPolylines(d, mm, tol)) paths.push(p);
-    for (const c of childElements(el)) walk(c, mm);
+    if (d) {
+      const color = pickColor(cur);
+      for (const p of pathToPolylines(d, mm, tol)) { paths.push(p); colors.push(color); layers.push(cur.layer || null); }
+    }
+    for (const c of childElements(el)) walk(c, mm, cur);
   };
-  walk(root, base);
+  walk(root, base, { stroke: null, fill: null, layer: null });
   return {
     paths,
+    colors,
+    layers,
     viewBox: view,
     notes: [...notes].map((n) => `${n} wird nicht geplottet (vorher in Pfade umwandeln).`),
   };
+}
+
+// ---------- Farben ----------
+
+const NAMED = { black: '#000000', white: '#ffffff', red: '#ff0000', green: '#008000', lime: '#00ff00', blue: '#0000ff', yellow: '#ffff00', orange: '#ffa500', purple: '#800080', magenta: '#ff00ff', fuchsia: '#ff00ff', cyan: '#00ffff', aqua: '#00ffff', gray: '#808080', grey: '#808080', brown: '#a52a2a', pink: '#ffc0cb', navy: '#000080', maroon: '#800000', olive: '#808000', teal: '#008080', silver: '#c0c0c0', gold: '#ffd700', darkgreen: '#006400', darkblue: '#00008b', darkred: '#8b0000' };
+
+/** Normalisiert eine CSS-Farbe zu #rrggbb; "none" bleibt "none"; Unbekanntes → null. */
+export function normalizeColor(v) {
+  if (v == null) return null;
+  const s = String(v).trim().toLowerCase();
+  if (!s || s === 'inherit' || s === 'currentcolor') return null;
+  if (s === 'none' || s === 'transparent') return 'none';
+  if (s.startsWith('url(')) return '#000000';
+  let m = /^#([0-9a-f]{3})$/.exec(s);
+  if (m) return '#' + m[1].split('').map((c) => c + c).join('');
+  m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/.exec(s);
+  if (m) return '#' + m[1];
+  m = /^rgba?\(\s*([\d.]+%?)\s*[, ]\s*([\d.]+%?)\s*[, ]\s*([\d.]+%?)/.exec(s);
+  if (m) return '#' + m.slice(1, 4).map((c) => { const n = c.endsWith('%') ? (parseFloat(c) * 2.55) : parseFloat(c); return Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0'); }).join('');
+  return NAMED[s] || null;
+}
+
+function styleOf(el) {
+  const out = {};
+  const attr = (k) => { const v = normalizeColor(el.getAttribute(k)); if (v) out[k] = v; };
+  attr('stroke'); attr('fill');
+  const st = el.getAttribute('style') || '';
+  for (const part of st.split(';')) {
+    const [k, ...rest] = part.split(':'); const key = (k || '').trim();
+    if (key === 'stroke' || key === 'fill') { const v = normalizeColor(rest.join(':')); if (v) out[key] = v; }
+  }
+  return out;
+}
+
+/** Plotfarbe eines Elements: Strich, sonst Füllung, sonst Schwarz (SVG-Standard für fill). */
+function pickColor({ stroke, fill }) {
+  if (stroke && stroke !== 'none') return stroke;
+  if (fill && fill !== 'none') return fill;
+  if (fill === 'none' && (!stroke || stroke === 'none')) return '#000000';
+  return '#000000';
 }
 
 /** Bequeme Variante für den Browser. */

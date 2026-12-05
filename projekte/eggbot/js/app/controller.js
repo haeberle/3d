@@ -7,6 +7,10 @@ import { optimizePaths } from '../plot/optimize.js';
 import { planPlot, makeMapper, SETTINGS_DEFAULTS } from '../plot/planner.js';
 import { PlotRunner, PlotState } from '../plot/runner.js';
 import { CANVAS } from '../plot/svg.js';
+import {
+  emptyDoc, compileDoc, patternObject, regeneratePattern, pathsObject, cloneObject, matchColor,
+  serializeProject, parseProject, exportSvg, fileBase, newId,
+} from '../design/document.js';
 import { identifyUsb, TARGET, MANUAL_INSTALL_HINT } from '../flash/boards.js';
 import { flashUno, sha256Hex } from '../flash/flasher.js';
 import { parseIntelHex, toIntelHex } from '../flash/intelhex.js';
@@ -14,6 +18,8 @@ import { SimulatedEggBot, makeFirmwareImage } from '../sim/device.js';
 import { SimulatedSerialPort } from '../sim/port.js';
 
 const SETTINGS_KEY = 'eggduino.settings.v1';
+const DOC_KEY = 'eggduino.entwurf.v1';
+const UNDO_LIMIT = 60;
 const PEN_STEPS_PER_REV = 6400; // Stiftachse: 200 Vollschritte × 32 Mikroschritte (README)
 const FATAL = new Set([ErrorCode.TIMEOUT, ErrorCode.DISCONNECTED, ErrorCode.CLOSED]);
 
@@ -41,13 +47,19 @@ export class AppController extends EventTarget {
       limits: { neg: -400, pos: 200 },
       pos: { rot: 0, pen: 0 },
       settings: { ...SETTINGS_DEFAULTS, ...this._loadSettings() },
-      svg: null,
+      doc: this._loadDoc(),
+      selection: null,
+      tool: 'select',
+      plotData: { groups: [], segments: 0, paths: 0, clipped: false },
+      canUndo: false, canRedo: false,
       plot: { state: PlotState.IDLE, progress: 0, unit: 0, x: null, y: null, message: '' },
       jog: { unit: 'deg', steps: 100, deg: 5, ignoreLimits: false },
       setup: { open: false },
       log: [],
       busy: false,
     };
+    this._undo = []; this._redo = [];
+    this._recompile();
     if (deps.serial?.addEventListener) {
       deps.serial.addEventListener('disconnect', (e) => {
         if (this.session && e.target === this.session.port) this.session.link.markLost('navigator.serial disconnect');
@@ -69,7 +81,8 @@ export class AppController extends EventTarget {
   get connected() { return this.state.conn.status === 'connected' && !!this.session?.alive; }
   get motionReady() { return this.connected && !!this.session.motionAllowed; }
   get plotting() { return [PlotState.RUNNING, PlotState.PAUSING, PlotState.PAUSED, PlotState.ABORTING].includes(this.state.plot.state); }
-  get canPlot() { return this.motionReady && !this.plotting && (this.state.svg?.paths.length || 0) > 0; }
+  get canPlot() { return this.motionReady && !this.plotting && this.state.plotData.segments > 0; }
+  get editable() { return !this.plotting; }
 
   // ---------- Modus ----------
 
@@ -180,52 +193,247 @@ export class AppController extends EventTarget {
     if (!(key in SETTINGS_DEFAULTS)) return;
     this.state.settings[key] = value;
     this._saveSettings();
-    if (key === 'smoothness' && this.state.svg?.text) this._processSvg(this.state.svg.text, this.state.svg.name);
+    if (['reversePen', 'reverseRot', 'rotStepsPerRev'].includes(key)) this._recompile();
     this._changed();
   }
 
   setJog(key, value) { this.state.jog[key] = value; this._changed(); }
 
-  // ---------- SVG ----------
+  // ---------- Entwurf ----------
 
+  _loadDoc() {
+    try {
+      const raw = this.deps.storage?.getItem(DOC_KEY);
+      if (raw) return parseProject(raw);
+    } catch { /* ungültig → neu */ }
+    return emptyDoc();
+  }
+  _saveDoc() {
+    clearTimeout(this._saveTimer);
+    this._saveTimer = setTimeout(() => { try { this.deps.storage?.setItem(DOC_KEY, serializeProject(this.state.doc)); } catch { /* voll/privat */ } }, 300);
+  }
+
+  /** Pfade je Farbe für Vorschau und Plot: beschneiden, verbinden, vereinfachen, Reihenfolge optimieren. */
+  _recompile() {
+    const { groups, clipped } = compileDoc(this.state.doc);
+    let start;
+    try { start = makeMapper({ limits: this.state.limits, settings: this.state.settings }).zeroPoint(); } catch { start = { x: 0, y: CANVAS.height / 2 }; }
+    const out = [];
+    for (const g of groups) {
+      const paths = optimizePaths(g.paths, {}, start);
+      if (!paths.length) continue;
+      out.push({ color: g.color, paths });
+      start = paths[paths.length - 1].at(-1);
+    }
+    this.state.plotData = {
+      groups: out, clipped,
+      paths: out.reduce((s, g) => s + g.paths.length, 0),
+      segments: out.reduce((s, g) => s + g.paths.reduce((a, p) => a + p.length - 1, 0), 0),
+    };
+  }
+
+  /** Vor jeder Änderung aufrufen (legt einen Rückgängig-Schritt an). */
+  beginEdit() {
+    if (!this.editable) return false;
+    this._undo.push(JSON.stringify(this.state.doc));
+    if (this._undo.length > UNDO_LIMIT) this._undo.shift();
+    this._redo = [];
+    return true;
+  }
+  /** Nach einer Änderung: neu berechnen, speichern, Plotstatus zurücksetzen. */
+  endEdit() {
+    this._recompile();
+    this._saveDoc();
+    if (!this.plotting) this.state.plot = { state: PlotState.IDLE, progress: 0, unit: 0, x: null, y: null, message: '' };
+    this.state.canUndo = this._undo.length > 0; this.state.canRedo = this._redo.length > 0;
+    if (this.state.selection && !this.selected) this.state.selection = null;
+    this._changed();
+  }
+  _edit(fn) {
+    if (!this.beginEdit()) { this.log('err', 'Während eines Plots kann der Entwurf nicht geändert werden.'); return null; }
+    let r;
+    try { r = fn(this.state.doc); } finally { this.endEdit(); }
+    return r;
+  }
+  undo() { this._step(this._undo, this._redo); }
+  redo() { this._step(this._redo, this._undo); }
+  _step(from, to) {
+    if (!this.editable || !from.length) return;
+    to.push(JSON.stringify(this.state.doc));
+    this.state.doc = JSON.parse(from.pop());
+    this.endEdit();
+  }
+
+  get selected() { return this.state.doc.objects.find((o) => o.id === this.state.selection) || null; }
+  select(id) { this.state.selection = id || null; this._changed(); }
+  setTool(tool) { this.state.tool = tool === 'draw' ? 'draw' : 'select'; this._changed(); }
+  get activeColor() { return this.selected?.color || this._lastColor || this.state.doc.colors[0]?.id; }
+  setActiveColor(id) { this._lastColor = id; if (this.selected) this.updateObject(this.selected.id, { color: id }); else this._changed(); }
+
+  addPattern(id, at) {
+    const obj = this._edit((doc) => { const o = patternObject(id, {}, this.activeColor, at); doc.objects.push(o); return o; });
+    if (obj) this.select(obj.id);
+    return obj;
+  }
+
+  addDrawing(paths) {
+    if (!paths.length) return null;
+    const obj = this._edit((doc) => { const o = pathsObject(paths, { name: 'Zeichnung', color: this.activeColor, type: 'drawing' }); doc.objects.push(o); return o; });
+    if (obj) this.select(obj.id);
+    return obj;
+  }
+
+  /** Eigenschaften ändern. Mit {live:true} ohne Rückgängig-Schritt (für Ziehen; vorher beginEdit()). */
+  updateObject(id, patch, { live = false } = {}) {
+    const apply = (doc) => {
+      const o = doc.objects.find((x) => x.id === id); if (!o) return;
+      if (patch.t) o.t = { ...o.t, ...patch.t };
+      if (patch.color) o.color = patch.color;
+      if (patch.name !== undefined) o.name = String(patch.name).slice(0, 80);
+      if (patch.hidden !== undefined) o.hidden = !!patch.hidden;
+      if (patch.params && o.type === 'pattern') regeneratePattern(o, patch.params);
+    };
+    if (live) { apply(this.state.doc); this._changed(); return; }
+    this._edit(apply);
+  }
+
+  deleteSelected() {
+    const id = this.state.selection; if (!id) return;
+    this._edit((doc) => { doc.objects = doc.objects.filter((o) => o.id !== id); });
+    this.state.selection = null; this._changed();
+  }
+
+  duplicateSelected() {
+    const s = this.selected; if (!s) return;
+    const o = this._edit((doc) => { const c = cloneObject(s, 40, 40); c.name = `${s.name} (Kopie)`; doc.objects.push(c); return c; });
+    if (o) this.select(o.id);
+  }
+
+  /** Ausgewähltes Objekt gleichmässig rund ums Ei wiederholen (n Exemplare insgesamt). */
+  repeatAround(n) {
+    const s = this.selected; n = Math.round(n);
+    if (!s || n < 2 || n > 64) return;
+    this._edit((doc) => {
+      for (let i = 1; i < n; i++) {
+        const c = cloneObject(s, (i * CANVAS.width) / n, 0);
+        c.t.x = ((c.t.x % CANVAS.width) + CANVAS.width) % CANVAS.width;
+        c.name = `${s.name} ${i + 1}/${n}`;
+        doc.objects.push(c);
+      }
+    });
+  }
+
+  moveObject(id, dir) {
+    this._edit((doc) => {
+      const i = doc.objects.findIndex((o) => o.id === id); const j = i + dir;
+      if (i < 0 || j < 0 || j >= doc.objects.length) return;
+      [doc.objects[i], doc.objects[j]] = [doc.objects[j], doc.objects[i]];
+    });
+  }
+
+  // ---------- Farben (Stifte) ----------
+
+  addColor() {
+    const palette = ['#e65100', '#6a1b9a', '#f2b705', '#00838f', '#ad1457', '#5d4037', '#455a64'];
+    const c = this._edit((doc) => { const c = { id: newId('c'), name: `Farbe ${doc.colors.length + 1}`, hex: palette[doc.colors.length % palette.length] }; doc.colors.push(c); return c; });
+    if (c) { this._lastColor = c.id; this._changed(); } // Auswahl behält ihre Farbe
+  }
+  updateColor(id, patch) {
+    this._edit((doc) => {
+      const c = doc.colors.find((x) => x.id === id); if (!c) return;
+      if (patch.name !== undefined) c.name = String(patch.name).slice(0, 40) || c.name;
+      if (patch.hex && /^#[0-9a-f]{6}$/i.test(patch.hex)) c.hex = patch.hex.toLowerCase();
+    });
+  }
+  removeColor(id) {
+    if (this.state.doc.colors.length <= 1) { this.log('err', 'Mindestens eine Farbe wird gebraucht.'); return; }
+    const used = this.state.doc.objects.filter((o) => o.color === id).length;
+    this._edit((doc) => {
+      const rest = doc.colors.filter((c) => c.id !== id);
+      for (const o of doc.objects) if (o.color === id) o.color = rest[0].id;
+      doc.colors = rest;
+    });
+    if (used) this.log('info', `${used} Objekt(e) auf „${this.state.doc.colors[0].name}“ umgestellt.`);
+  }
+  moveColor(id, dir) {
+    this._edit((doc) => {
+      const i = doc.colors.findIndex((c) => c.id === id); const j = i + dir;
+      if (i < 0 || j < 0 || j >= doc.colors.length) return;
+      [doc.colors[i], doc.colors[j]] = [doc.colors[j], doc.colors[i]];
+    });
+  }
+
+  // ---------- Dateien ----------
+
+  /** Fügt eine SVG-Datei hinzu: ein Objekt je Farbe in der Datei; Farben werden der Palette zugeordnet. */
   loadSvg(text, name) {
     if (this.plotting) { this.log('err', 'Während eines Plots kann keine neue Datei geladen werden.'); return false; }
+    let parsed;
     try {
-      this._processSvg(text, name);
-      this.log('info', `SVG geladen: ${name} – ${this.state.svg.paths.length} Pfade, ${this.state.svg.segments} Segmente.`);
-      for (const n of this.state.svg.notes) this.log('info', n);
-      return true;
+      parsed = this.deps.parseSvg(text, { tolerance: this.state.settings.smoothness, canvas: CANVAS });
     } catch (err) {
-      this.log('err', `SVG konnte nicht gelesen werden: ${err.message}`);
-      return false;
-    } finally { this._changed(); }
+      this.log('err', `SVG konnte nicht gelesen werden: ${err.message}`); this._changed(); return false;
+    }
+    if (!parsed.paths.length) { this.log('err', `„${name}“ enthält keine zeichenbaren Pfade.`); this._changed(); return false; }
+    const byColor = new Map();
+    parsed.paths.forEach((p, i) => {
+      const hex = parsed.colors?.[i] || '#000000'; const layer = parsed.layers?.[i] || null;
+      const key = hex; if (!byColor.has(key)) byColor.set(key, { hex, layer, paths: [] });
+      byColor.get(key).paths.push(p);
+    });
+    let first = null;
+    this._edit((doc) => {
+      for (const g of byColor.values()) {
+        const layerName = g.layer ? g.layer.replace(/^\d+\s*[-–:.]?\s*/, '').trim() || null : null;
+        const colorId = matchColor(doc, g.hex, layerName);
+        const cname = doc.colors.find((c) => c.id === colorId)?.name;
+        const o = pathsObject(g.paths, { name: byColor.size > 1 ? `${name} (${cname})` : name, color: colorId, type: 'svg' });
+        doc.objects.push(o); first = first || o;
+      }
+    });
+    if (first) this.state.selection = byColor.size === 1 ? first.id : null;
+    const segs = parsed.paths.reduce((s, p) => s + p.length - 1, 0);
+    this.log('info', `SVG hinzugefügt: ${name} – ${parsed.paths.length} Pfade, ${segs} Segmente, ${byColor.size} Farbe(n).`);
+    for (const n of parsed.notes) this.log('info', n);
+    this._changed();
+    return true;
   }
 
-  _processSvg(text, name) {
-    const { paths: raw, notes } = this.deps.parseSvg(text, { tolerance: this.state.settings.smoothness, canvas: CANVAS });
-    const start = makeMapper({ limits: this.state.limits, settings: this.state.settings }).zeroPoint();
-    const paths = optimizePaths(raw, {}, start);
-    this.state.svg = {
-      name, text, notes, rawCount: raw.length, paths,
-      segments: paths.reduce((s, p) => s + p.length - 1, 0),
-    };
-    this.state.plot = { state: PlotState.IDLE, progress: 0, unit: 0, x: null, y: null, message: '' };
+  newDoc() {
+    this._edit((doc) => { const e = emptyDoc(); doc.objects = e.objects; doc.colors = e.colors; doc.name = e.name; });
+    this.state.selection = null; this._changed();
   }
 
-  clearSvg() { if (!this.plotting) { this.state.svg = null; this._changed(); } }
+  renameDoc(name) { this._edit((doc) => { doc.name = String(name || 'Ei').slice(0, 80); }); }
+
+  /** @returns {{name: string, text: string, type: string}} */
+  projectFile() { return { name: fileBase(this.state.doc.name) + '.eggbot.json', text: serializeProject(this.state.doc), type: 'application/json' }; }
+  svgFile() { return { name: fileBase(this.state.doc.name) + '.svg', text: exportSvg(this.state.doc), type: 'image/svg+xml' }; }
+
+  loadProject(text, name = 'Projekt') {
+    if (this.plotting) { this.log('err', 'Während eines Plots kann kein Projekt geladen werden.'); return false; }
+    let doc;
+    try { doc = parseProject(text); } catch (err) { this.log('err', `${name}: ${err.message}`); this._changed(); return false; }
+    this._edit((d) => { Object.assign(d, doc); });
+    this.state.selection = null;
+    this.log('info', `Projekt geladen: ${doc.name} – ${doc.objects.length} Objekte, ${doc.colors.length} Farben.`);
+    this._changed();
+    return true;
+  }
 
   // ---------- Plot ----------
 
   async startPlot() {
-    if (!this.canPlot) { this.log('err', this.motionReady ? 'Keine SVG-Datei geladen.' : 'Kein kompatibler Plotter verbunden.'); return; }
+    if (!this.canPlot) { this.log('err', this.motionReady ? 'Der Entwurf ist leer.' : 'Kein kompatibler Plotter verbunden.'); return; }
     const session = this.session;
     // Grenzen frisch lesen und Pfade für diese Grenzen neu ordnen (Startpunkt = Nullpunkt).
     try { this.state.limits = { ...(await session.queryLimits()) }; } catch (err) { this._fail(err); return; }
-    this._processSvg(this.state.svg.text, this.state.svg.name);
-    const plan = planPlot(this.state.svg.paths, { limits: this.state.limits, settings: this.state.settings });
+    this._recompile();
+    const plan = planPlot(this.state.plotData.groups, { limits: this.state.limits, settings: this.state.settings });
+    this.state.selection = null;
     const settings = { ...this.state.settings };
     this.state.plot = { state: PlotState.RUNNING, progress: 0, unit: 0, x: null, y: null, message: '', totalUnits: plan.totalUnits, startedAt: Date.now() };
-    this.log('info', `Plot startet: ${plan.stats.paths} Pfade, ${plan.stats.drawSegments} Liniensegmente.`);
+    this.log('info', `Plot startet: ${plan.stats.paths} Pfade, ${plan.stats.drawSegments} Liniensegmente, ${plan.stats.colors} Farbe(n).`);
     const runner = new PlotRunner(session, plan, {
       settings,
       log: (t, x) => this.log(t, x),
@@ -235,7 +443,7 @@ export class AppController extends EventTarget {
         this.state.pos = { ...session.pos };
         this._changed();
       },
-      onState: (st) => { this.state.plot.state = st; this._changed(); },
+      onState: (st, r) => { this.state.plot.state = st; this.state.plot.penRequest = r.penRequest; this._changed(); },
     });
     this.runner = runner;
     this._changed();

@@ -39,10 +39,12 @@ export function makeMapper({ limits, settings, canvas = CANVAS }) {
 }
 
 /**
- * @param {{x:number,y:number}[][]} paths bereits optimiert
+ * @param {{x:number,y:number}[][] | {color: {name:string,hex:string}, paths: {x:number,y:number}[][]}[]} input
+ *   bereits optimierte Pfade, oder Gruppen je Farbe in Plotreihenfolge
  * @returns {{ops: object[], totalUnits: number, stats: object}}
  */
-export function planPlot(paths, { limits, settings, canvas = CANVAS }) {
+export function planPlot(input, { limits, settings, canvas = CANVAS }) {
+  const groups = input.length && input[0] && !Array.isArray(input[0]) && input[0].paths ? input : [{ color: null, paths: input }];
   const s = { ...SETTINGS_DEFAULTS, ...settings };
   const map = makeMapper({ limits, settings: s, canvas });
   const ops = [];
@@ -53,29 +55,38 @@ export function planPlot(paths, { limits, settings, canvas = CANVAS }) {
   ops.push({ op: 'pen', up: true, delay: s.penUpDelay, force: true });
   let penUp = true;
   let cur = map.zeroPoint();
-  let drawSegs = 0; let lifts = 0;
-  for (const path of paths) {
-    if (path.length < 2) continue;
-    const start = path[0];
-    const travel = Math.hypot(start.x - cur.x, start.y - cur.y);
-    if (travel > MIN_LIFT_DISTANCE) {
-      if (!penUp) { ops.push({ op: 'pen', up: true, delay: s.penUpDelay }); penUp = true; lifts++; }
-      ops.push({ op: 'move', ...map.toSteps(start.x, start.y), speed: s.travelSpeed, x: start.x, y: start.y, unit: ++units });
-    } else if (travel > SKIP_DISTANCE) {
-      ops.push({ op: 'move', ...map.toSteps(start.x, start.y), speed: s.drawSpeed, x: start.x, y: start.y, unit: ++units });
-    } else {
-      ++units; // Fortschritt zählt die Anfahrt mit, auch wenn sie entfällt
+  let drawSegs = 0; let lifts = 0; let pathCount = 0;
+  const used = groups.filter((g) => g.paths.some((p) => p.length > 1));
+  used.forEach((g, gi) => {
+    // Bei mehreren Farben vor jeder Farbe anhalten: Stift hoch, Nutzer setzt den Stift ein, dann weiter.
+    if (used.length > 1) {
+      if (!penUp) { ops.push({ op: 'pen', up: true, delay: s.penUpDelay }); penUp = true; }
+      ops.push({ op: 'penChange', color: g.color, index: gi + 1, of: used.length });
     }
-    if (penUp) { ops.push({ op: 'pen', up: false, delay: s.penDownDelay }); penUp = false; }
-    for (let i = 1; i < path.length; i++) {
-      const p = path[i];
-      ops.push({ op: 'move', ...map.toSteps(p.x, p.y), speed: s.drawSpeed, x: p.x, y: p.y, draw: true, unit: ++units });
-      drawSegs++;
+    for (const path of g.paths) {
+      if (path.length < 2) continue;
+      pathCount++;
+      const start = path[0];
+      const travel = Math.hypot(start.x - cur.x, start.y - cur.y);
+      if (travel > MIN_LIFT_DISTANCE) {
+        if (!penUp) { ops.push({ op: 'pen', up: true, delay: s.penUpDelay }); penUp = true; lifts++; }
+        ops.push({ op: 'move', ...map.toSteps(start.x, start.y), speed: s.travelSpeed, x: start.x, y: start.y, unit: ++units });
+      } else if (travel > SKIP_DISTANCE) {
+        ops.push({ op: 'move', ...map.toSteps(start.x, start.y), speed: s.drawSpeed, x: start.x, y: start.y, unit: ++units });
+      } else {
+        ++units; // Fortschritt zählt die Anfahrt mit, auch wenn sie entfällt
+      }
+      if (penUp) { ops.push({ op: 'pen', up: false, delay: s.penDownDelay }); penUp = false; }
+      for (let i = 1; i < path.length; i++) {
+        const p = path[i];
+        ops.push({ op: 'move', ...map.toSteps(p.x, p.y), speed: s.drawSpeed, x: p.x, y: p.y, draw: true, unit: ++units });
+        drawSegs++;
+      }
+      cur = path[path.length - 1];
     }
-    cur = path[path.length - 1];
-  }
+  });
   ops.push({ op: 'pen', up: true, delay: s.penUpDelay });
   ops.push({ op: 'home', unit: ++units });
   ops.push({ op: 'motors', on: false });
-  return { ops, totalUnits: units, stats: { paths: paths.length, drawSegments: drawSegs, lifts } };
+  return { ops, totalUnits: units, stats: { paths: pathCount, drawSegments: drawSegs, lifts, colors: used.length } };
 }

@@ -73,25 +73,26 @@ button, input, select { font: inherit; color: inherit; }
 .link { border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; text-decoration: underline; }
 
 /* Arbeitsbereich */
-.work { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; overflow: hidden; }
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: 0; overflow: hidden; }
 .stage { padding: 28px 28px 16px; display: flex; flex-direction: column; justify-content: center; min-width: 0; overflow: auto; }
 
 /* Das eine prägende Element: die abgerollte Eierschale */
 .shell { position: relative; aspect-ratio: 3200 / 960; width: 100%; max-width: 1200px; margin: 0 auto;
-  background: var(--shell); border-radius: 12% / 40%; border: 1.5px solid var(--ink);
+  background: #FBF8F1; border-radius: 12% / 40%; border: 1.5px solid var(--ink); /* Eierschale bleibt hell, damit Stiftfarben echt wirken */
   box-shadow: inset 0 -14px 30px -18px rgba(31, 42, 46, .35); overflow: hidden; }
 .shell canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .shell canvas:active { cursor: grabbing; }
 .drop { position: absolute; inset: 14% 12%; border: 1.5px dashed var(--ink-2); border-radius: 10% / 40%;
   background: transparent; display: grid; place-content: center; text-align: center; gap: 6px; cursor: pointer; color: var(--ink-2); padding: 12px; }
-.drop strong { color: var(--ink); font-size: 20px; font-weight: 600; }
+.drop strong { color: #1F2A2E; font-size: 20px; font-weight: 600; }
+.drop { color: #55616A; }
 .shell.dragover .drop, .drop:hover { border-color: var(--blue); color: var(--blue); }
 .stage-meta { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; max-width: 1200px; width: 100%; margin: 12px auto 0; color: var(--ink-2); }
 
 /* Seitenleiste */
 .panel { border-left: 1px solid var(--rule); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
 .tabs { display: flex; border-bottom: 1px solid var(--rule); }
-.tabs button { flex: 1; border: 0; background: none; padding: 11px 6px; cursor: pointer; color: var(--ink-2); border-bottom: 2px solid transparent; }
+.tabs button { flex: 1; border: 0; background: none; padding: 11px 4px; font-size: 14px; cursor: pointer; color: var(--ink-2); border-bottom: 2px solid transparent; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 .tab { padding: 6px 18px 18px; overflow-y: auto; flex: 1; }
 .group { border: 0; border-bottom: 1px solid var(--rule); margin: 0; padding: 14px 0; display: grid; gap: 10px; }
@@ -173,3 +174,42 @@ input[type=range] { width: 100%; accent-color: var(--blue); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Editor ---------- */
+.shell canvas.tool-draw { cursor: crosshair; }
+.toolrow { display: flex; gap: 6px; align-items: center; }
+.toolrow .seg { margin-right: auto; }
+.btn.icon { min-width: 36px; padding: 4px 8px; font-size: 17px; line-height: 1; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: end; }
+.row3 .check { padding-bottom: 8px; }
+.field input[type=text] { width: 100%; padding: 6px 8px; border: 1px solid var(--rule); border-radius: var(--r-s); background: var(--paper); }
+.sublabel { margin: 4px 0 0; color: var(--ink-2); font-size: 13.5px; }
+.pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pbtn { display: grid; gap: 3px; justify-items: center; padding: 6px 4px 5px; border: 1px solid var(--rule); border-radius: var(--r-s); background: #FBF8F1; color: #1F2A2E; cursor: pointer; font-size: 12.5px; line-height: 1.2; }
+.pbtn:hover { border-color: var(--blue); }
+.pbtn canvas { width: 88px; height: 42px; display: block; }
+.colorpick { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); cursor: pointer; font-size: 13px; }
+.chip i, .pen-swatch, .dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); flex: none; display: inline-block; }
+.chip[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
+.colors, .objects { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.colors li { display: grid; grid-template-columns: 34px 1fr auto auto auto auto; gap: 4px; align-items: center; }
+.colors input[type=color] { width: 34px; height: 30px; padding: 0; border: 1px solid var(--rule); border-radius: var(--r-s); background: none; cursor: pointer; }
+.colors input[type=text] { min-width: 0; padding: 5px 7px; border: 1px solid var(--rule); border-radius: var(--r-s); background: var(--paper); }
+.colors .count { color: var(--ink-2); font-size: 12.5px; min-width: 2.5em; text-align: right; }
+.mini { border: 1px solid var(--rule); background: var(--paper); border-radius: var(--r-s); width: 26px; height: 28px; cursor: pointer; padding: 0; color: var(--ink-2); }
+.mini:hover:not(:disabled) { color: var(--ink); border-color: var(--ink-2); }
+.mini:disabled { opacity: .35; cursor: default; }
+.objects li { display: flex; align-items: center; gap: 6px; }
+.objects button.obj { flex: 1; display: flex; align-items: center; gap: 8px; text-align: left; border: 1px solid transparent; background: none; padding: 4px 6px; border-radius: var(--r-s); cursor: pointer; min-width: 0; }
+.objects button.obj span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.objects button.obj[aria-current="true"] { border-color: var(--blue); background: var(--paper); font-weight: 600; }
+.objects .hidden-obj span { color: var(--ink-2); text-decoration: line-through; }
+.objects .empty { color: var(--ink-2); font-size: 13.5px; }
+.sel { background: var(--paper); margin: 8px -10px 0; padding: 12px 10px; border-radius: var(--r-s); border: 1px solid var(--rule); }
+.params { display: grid; gap: 8px; }
+.repeat { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.notice.pen { display: flex; align-items: center; gap: 12px; background: #FFF4D6; color: #1F2A2E; font-weight: 600; }
+.notice.pen .btn { margin-left: auto; }
+.pen-swatch { width: 22px; height: 22px; }
+.stage-meta .warn { color: var(--amber); }

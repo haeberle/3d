@@ -2,7 +2,7 @@ EggBot-Steuerung (EggDuino im Browser)
 ======================================
 
 Dieser Ordner ist die gebaute Web-App aus dem Projekt eggduino-modern
-(Branch web-serial-pages, Commit 150f24ee), ergänzt um die gemeinsame
+(Branch web-serial-pages, Commit fd3504ee (Firmware-Build g150f24ee)), ergänzt um die gemeinsame
 Navigation von eberle.cc (index.html: <nav class="sitenav"> und /assets/site.css).
 
 Firmware: firmware/eggduino-uno.hex, Build g150f24ee, für Arduino Uno (ATmega328P, Optiboot).
