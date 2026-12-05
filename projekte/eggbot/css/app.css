@@ -254,3 +254,6 @@ input[type=range] { width: 100%; accent-color: var(--blue); }
 .cal-pens { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cal-pen { background: #FBF8F1; border: 1px solid var(--rule); border-radius: var(--r-s); padding: 4px; }
 .cal-steps li[data-state="done"]::after { content: " ✓"; }
+.cal-help { border: 1px solid var(--rule); border-radius: var(--r-s); padding: 6px 10px; }
+.cal-help summary { cursor: pointer; font-weight: 600; }
+.cal-help ul { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 4px; }
