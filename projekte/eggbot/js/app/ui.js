@@ -4,6 +4,7 @@ import { Preview, drawThumb } from './preview.js';
 import { PlotState } from '../plot/runner.js';
 import { makeMapper } from '../plot/planner.js';
 import { PATTERNS, generatePattern } from '../design/patterns.js';
+import { manifestTargets } from '../flash/boards.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -135,12 +136,15 @@ export function bindUi(app) {
 
   // ---- Einrichtungsdialog ----
   const dlg = $('#setup');
-  dlg.addEventListener('cancel', (e) => { if (['flashing', 'verifying'].includes(st().setup.step)) e.preventDefault(); else app.closeSetup(); });
+  dlg.addEventListener('cancel', (e) => { if (['flashing', 'verifying', 'bootport', 'appport'].includes(st().setup.step)) e.preventDefault(); else app.closeSetup(); });
   dlg.addEventListener('close', () => app.closeSetup());
   $('#setupPort').onclick = () => app.setupChoosePort();
   $('#setupGo').onclick = () => app.setupFlash();
   $('#setupManual').onclick = () => app.setupFlash({ manualReset: true });
   $('#setupDone').onclick = () => dlg.close();
+  $('#setupBootPort').onclick = () => app.setupChooseBootPort();
+  $('#setupAppPort').onclick = () => app.setupChooseAppPort();
+  $$('#setupTargets [data-target]').forEach((b) => { b.onclick = () => app.setSetupTarget(b.dataset.target); });
 
   // ---------- Darstellung ----------
 
@@ -320,13 +324,16 @@ export function bindUi(app) {
 
   const renderSetup = (su) => {
     if (!su.open) return;
-    const idx = STEP_ORDER.indexOf(su.step === 'done' ? 'verifying' : su.step === 'error' ? (su.prevStep || 'intro') : su.step);
+    const stepKey = { done: 'verifying', error: su.prevStep || 'intro', bootport: 'flashing', appport: 'verifying' }[su.step] || su.step;
+    const idx = STEP_ORDER.indexOf(stepKey);
+    const busySteps = ['flashing', 'verifying', 'bootport', 'appport'];
+    $$('#setupTargets [data-target]').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.target === su.target)); b.disabled = busySteps.includes(su.step) || !(manifestTargets(su.manifest).some((x) => x.id === b.dataset.target)); });
     $$('.steps li').forEach((li, i) => { li.dataset.state = su.step === 'done' || i < idx ? 'done' : i === idx ? 'now' : ''; });
-    const m = su.manifest; const facts = [];
-    if (m) {
-      facts.push(['Zielplatine', m.board], ['Firmware', `EggDuino V${m.version}, Build ${m.build}${m.demo ? ' (Demo)' : ''}`]);
-      if (m.size) facts.push(['Grösse', `${m.size} Byte von 32 256 Byte`]);
-      facts.push(['SHA-256', m.sha256]);
+    const m = su.manifest; const facts = []; const tg = app.setupTarget;
+    if (m && tg) {
+      facts.push(['Zielplatine', tg.board || m.board], ['Firmware', `EggDuino V${m.version}, Build ${m.build}${m.demo ? ' (Demo)' : ''}`]);
+      if (tg.size) facts.push(['Grösse', tg.id === 'devia' ? `${tg.size} Byte, ab Adresse 0x2000` : `${tg.size} Byte von 32 256 Byte`]);
+      facts.push(['SHA-256', tg.sha256]);
     }
     if (su.usb) facts.push(['Gewählter Port', `${su.usb.board}, ${su.usb.chip}, USB ${su.usb.ids}`]);
     $('#setupFacts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
@@ -335,16 +342,18 @@ export function bindUi(app) {
     msg.textContent = su.message || (su.step === 'intro' ? 'Arduino per USB anschliessen und den Port wählen. Eine laufende Steuerverbindung wird vorher geschlossen.'
       : su.step === 'confirm' ? (su.usb?.status === 'unknown' ? 'Unbekannter USB-Wandler: Ob es ein Uno ist, prüft die Installation vor dem Schreiben anhand der Chip-Signatur.' : 'Bereit. Die bisherige Firmware auf dem Arduino wird überschrieben.') : '');
     const busy = ['flashing', 'verifying'].includes(su.step);
+    $('#setupBootPort').hidden = su.step !== 'bootport';
+    $('#setupAppPort').hidden = su.step !== 'appport';
     $('#setupProgress').hidden = !busy && su.step !== 'done';
     $('#setupProgress i').style.width = `${Math.round(su.progress || 0)}%`;
     $('#setupHint').hidden = !su.hint; $('#setupHint').textContent = su.hint || '';
-    $('#setupPort').hidden = busy || su.step === 'done';
+    $('#setupPort').hidden = busySteps.includes(su.step) || su.step === 'done';
     $('#setupPort').textContent = su.usb ? 'Anderen Port wählen' : 'USB-Port wählen';
     $('#setupPort').disabled = !m;
     $('#setupGo').hidden = su.step !== 'confirm';
     $('#setupManual').hidden = !(su.step === 'error' && su.canRetryManual);
     $('#setupDone').hidden = su.step !== 'done';
-    $('#setupClose').disabled = busy;
+    $('#setupClose').disabled = busySteps.includes(su.step);
   };
 
   app.addEventListener('change', render);

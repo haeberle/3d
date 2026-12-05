@@ -2,11 +2,13 @@ EggBot-Steuerung (EggDuino im Browser)
 ======================================
 
 Dieser Ordner ist die gebaute Web-App aus dem Projekt eggduino-modern
-(Branch web-serial-pages, Commit fd3504ee (Firmware-Build g150f24ee)), ergänzt um die gemeinsame
+(Branch web-serial-pages, Commit 405e6c5d), ergänzt um die gemeinsame
 Navigation von eberle.cc (index.html: <nav class="sitenav"> und /assets/site.css).
 
-Firmware: firmware/eggduino-uno.hex, Build g150f24ee, für Arduino Uno (ATmega328P, Optiboot).
-Angaben und SHA-256: firmware/manifest.json.
+Firmware (Build g405e6c5d), Angaben und SHA-256 in firmware/manifest.json:
+  firmware/eggduino-uno.hex    Arduino Uno + CNC Shield v3 (ATmega328P, Optiboot)
+  firmware/eggduino-devia.bin  JJRobots DEVIA (ATSAMD21G18, SAM-BA, ab 0x2000)
+Beide lokal kompiliert (avr-gcc / arm-none-eabi-gcc), nicht mit PlatformIO.
 Quelltext und Lizenzen der Firmware: https://github.com/mlaustin44/eggduino-modern (src/, lib/)
 
 Aktualisieren: im eggduino-Repository "npm run build" (bzw. den GitHub-Workflow) ausführen

@@ -11,6 +11,7 @@ export function parseFirmwareVersion(line) {
   const ebb = /EBBv(\d+)/i.exec(raw);
   const egg = /Eggduino-Firmware\s+V(\d+)\.(\d+)([a-z]?)/i.exec(raw);
   const build = /\bbuild\s+([A-Za-z0-9._-]+)/.exec(raw);
+  const board = /\bboard\s+([a-z0-9_-]+)/i.exec(raw);
   return {
     raw,
     ebbProtocol: ebb ? Number(ebb[1]) : null,
@@ -19,6 +20,7 @@ export function parseFirmwareVersion(line) {
     minor: egg ? Number(egg[2]) : null,
     version: egg ? `${egg[1]}.${egg[2]}${egg[3] || ''}` : null,
     build: build ? build[1] : null,
+    board: board ? board[1].toLowerCase() : (egg ? 'uno' : null),
   };
 }
 

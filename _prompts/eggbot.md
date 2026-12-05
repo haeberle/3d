@@ -50,6 +50,10 @@ Erweitere die EggBot-App um einen einfachen SVG-Editor:
 - Suche im Web nach Standardmustern für EggBots und Ostereier, aus denen der Nutzer auswählen kann. Er soll auch eigene SVG-Dateien hochladen können.
 - Export als SVG. Wo SVG nicht reicht, zusätzlich eine Projektdatei, die sich wieder hochladen und weiterbearbeiten lässt.
 
+## 4. Zweite Zielplatine: JJRobots DEVIA
+
+Mache die Firmware und die Installation im Browser zusätzlich für das JJRobots DEVIA Robotics Control Board v1.0 (ATSAMD21G18, wie Arduino Zero) verfügbar. Suche den Schaltplan bzw. die Pinbelegung und erstelle den Code.
+
 ---
 
 ## Getroffene Entscheidungen (Stand Dezember 2026)
@@ -61,3 +65,4 @@ Erweitere die EggBot-App um einen einfachen SVG-Editor:
 - **Muster:** Fremde EggBot-Sammlungen gehören einzelnen Autoren und dürfen nicht mitgeliefert werden. Deshalb sind alle Muster selbst erzeugt und an sorbische Ostereier-Motive angelehnt (Wolfszähne, Bienenwaben, Rosetten, Sterne, aufgehende Sonne, Ranken, Lebensbaum). Die Bänder laufen nahtlos rund ums Ei.
 - **Formate:** Die Zeichenfläche hat 3200 × 800 (EggBot-Standard). Der SVG-Export hat eine nummerierte Inkscape-Ebene je Farbe. Projektdateien heissen `.eggbot.json`.
 - **Website:** Gemeinsame Navigation über `assets/site.css`. Bereiche: `/3d/`, `/minecraft/` und `/projekte/`. Die App liegt unter `/projekte/eggbot/`, die Demo ist über `?demo` erreichbar.
+- **DEVIA:** Einen veröffentlichten Schaltplan gibt es nicht. Die Pinbelegung stammt aus dem JJRobots-Code (Kameraschlitten, Board-Test): MOTOR1 = Ei (STEP D5, DIR D6), MOTOR2 = Stift (STEP D7, DIR D8), ENABLE D11 (LOW = an), SERVO1 D3, Mikroschritt A4 = HIGH (1/16). Die Firmware nutzt eine Board-Schicht (`include/board.h`), SerialUSB und FlashStorage statt EEPROM. Der Versionsstring endet auf „board devia“. Installiert wird über den Arduino-SAM-BA-Bootloader: 1200-Baud-Reset, neuer Bootloader-Port, Chip-Prüfung (SAMD21, 256 KB), Löschen und Schreiben ab 0x2000, Rücklesen, Neustart.

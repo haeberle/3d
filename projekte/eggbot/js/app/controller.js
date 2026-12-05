@@ -11,7 +11,10 @@ import {
   emptyDoc, compileDoc, patternObject, regeneratePattern, pathsObject, cloneObject, matchColor,
   serializeProject, parseProject, exportSvg, fileBase, newId,
 } from '../design/document.js';
-import { identifyUsb, TARGET, MANUAL_INSTALL_HINT } from '../flash/boards.js';
+import { identifyUsb, TARGET, TARGETS, manifestTargets, MANUAL_INSTALL_HINT, MANUAL_INSTALL_HINT_SAMD } from '../flash/boards.js';
+import { flashSamd, touch1200, SAMD_TARGET } from '../flash/samba.js';
+import { SimulatedSamdBoard, SimulatedSerialApi } from '../sim/samd.js';
+import { sleep } from '../serial/errors.js';
 import { flashUno, sha256Hex } from '../flash/flasher.js';
 import { parseIntelHex, toIntelHex } from '../flash/intelhex.js';
 import { SimulatedEggBot, makeFirmwareImage } from '../sim/device.js';
@@ -89,17 +92,34 @@ export class AppController extends EventTarget {
   setMode(mode) {
     if (this.session || this.plotting) { this.log('err', 'Bitte zuerst die Verbindung trennen, dann den Modus wechseln.'); return; }
     this.state.mode = mode === 'demo' ? 'demo' : 'real';
-    if (this.state.mode === 'demo' && !this.demoDevice) {
-      this.demoDevice = new SimulatedEggBot({ timeScale: 0.05, bootWindowMs: 300, ...(this.deps.demo || {}) });
-    }
+    if (this.state.mode === 'demo') this._ensureDemo(this.state.demoBoard || 'uno');
     this.log('info', this.state.mode === 'demo' ? 'Demo-Modus: Es wird ein simulierter EggBot verwendet, keine Daten gehen an USB-Geräte.' : 'Hardware-Modus: Verbindung über Web Serial.');
   }
 
+  /** Simulierter Plotter für die Demo: Uno (Optiboot) oder DEVIA (SAMD21, SAM-BA). */
+  _ensureDemo(board) {
+    this.state.demoBoard = board;
+    const opts = { timeScale: 0.05, bootWindowMs: 300, ...(this.deps.demo || {}) };
+    if (board === 'devia') {
+      if (!this.demoSamd) { this.demoSerial = new SimulatedSerialApi(); this.demoSamd = new SimulatedSamdBoard({ ...opts, serialApi: this.demoSerial }); }
+    } else if (!this.demoDevice) {
+      this.demoDevice = new SimulatedEggBot(opts);
+    }
+  }
+
+  /** Web-Serial-Schnittstelle: echt, oder in der Demo eine Attrappe ohne Zugriff auf USB-Geräte. */
+  _serialApi() {
+    if (this.state.mode !== 'demo') return this.deps.serial || null;
+    if (this.state.demoBoard === 'devia') return this.demoSerial;
+    const dev = this.demoDevice;
+    return { requestPort: async () => new SimulatedSerialPort(dev), getPorts: async () => [] };
+  }
+
   async _choosePort() {
-    if (this.state.mode === 'demo') return new SimulatedSerialPort(this.demoDevice);
-    if (!this.deps.serial) throw new DeviceError(ErrorCode.CLOSED, 'Dieser Browser unterstützt Web Serial nicht. Bitte Chrome oder Edge am Windows-PC verwenden.');
+    const api = this._serialApi();
+    if (!api) throw new DeviceError(ErrorCode.CLOSED, 'Dieser Browser unterstützt Web Serial nicht. Bitte Chrome oder Edge am Windows-PC verwenden.');
     try {
-      return await this.deps.serial.requestPort();
+      return await api.requestPort();
     } catch (err) {
       if (err?.name === 'NotFoundError') throw new DeviceError(ErrorCode.ABORTED, 'Kein USB-Port ausgewählt.');
       if (err?.name === 'SecurityError') throw new DeviceError(ErrorCode.ABORTED, 'Der Zugriff auf serielle Ports ist auf dieser Seite gesperrt (HTTPS und Browser-Berechtigung prüfen).');
@@ -516,7 +536,7 @@ export class AppController extends EventTarget {
   async _loadManifest() {
     try {
       const m = JSON.parse(await this.deps.fetchText('firmware/manifest.json'));
-      if (!m.file || !m.sha256 || !m.build) throw new Error('unvollständig');
+      if (!m.build || !manifestTargets(m).every((x) => x.file && x.sha256)) throw new Error('unvollständig');
       return m;
     } catch (err) {
       if (this.state.mode === 'demo') return this._demoManifest();
@@ -525,17 +545,34 @@ export class AppController extends EventTarget {
   }
 
   async _demoManifest() {
-    const version = 'EBBv13_and_above Protocol emulated by Eggduino-Firmware V1.7 build demo';
-    const hex = toIntelHex(makeFirmwareImage(version, 15000));
-    this._demoHex = hex;
-    return { board: TARGET.name, mcu: TARGET.mcu, version: '1.7', build: 'demo', file: 'demo.hex', sha256: await sha256Hex(new TextEncoder().encode(hex)), size: 15000, demo: true };
+    const v = 'EBBv13_and_above Protocol emulated by Eggduino-Firmware V1.7 build demo';
+    const hex = toIntelHex(makeFirmwareImage(v, 15000));
+    const bin = makeFirmwareImage(v + ' board devia', 30000);
+    this._demoFiles = { 'demo.hex': hex, 'demo-devia.bin': bin };
+    const sum = (x) => sha256Hex(typeof x === 'string' ? new TextEncoder().encode(x) : x);
+    return {
+      version: '1.7', build: 'demo', demo: true,
+      board: TARGET.name, file: 'demo.hex', sha256: await sum(hex), size: 15000,
+      targets: [
+        { id: 'uno', board: TARGET.name, file: 'demo.hex', format: 'hex', sha256: await sum(hex), size: 15000 },
+        { id: 'devia', board: SAMD_TARGET.name, file: 'demo-devia.bin', format: 'bin', offset: SAMD_TARGET.appOffset, sha256: await sum(bin), size: bin.length },
+      ],
+    };
+  }
+
+  /** Das gewählte Ziel aus dem Manifest. */
+  get setupTarget() {
+    const su = this.state.setup;
+    return manifestTargets(su.manifest).find((x) => x.id === su.target) || null;
   }
 
   async openSetup() {
-    this.state.setup = { open: true, step: 'intro', manifest: null, message: 'Firmware-Angaben werden geladen …', progress: 0 };
+    const target = this.state.setup.target || this.state.conn.firmware?.board || 'uno';
+    this.state.setup = { open: true, step: 'intro', manifest: null, target, message: 'Firmware-Angaben werden geladen …', progress: 0 };
     this._changed();
     try {
       this.state.setup.manifest = await this._loadManifest();
+      if (!this.setupTarget) this.state.setup.target = manifestTargets(this.state.setup.manifest)[0]?.id || 'uno';
       this.state.setup.message = '';
     } catch (err) {
       Object.assign(this.state.setup, { step: 'error', message: err.message, hint: MANUAL_INSTALL_HINT });
@@ -543,12 +580,23 @@ export class AppController extends EventTarget {
     this._changed();
   }
 
-  closeSetup() {
-    if (['flashing', 'verifying'].includes(this.state.setup.step)) return;
+  setSetupTarget(id) {
+    const su = this.state.setup;
+    if (!TARGETS[id] || ['flashing', 'verifying', 'bootport', 'appport'].includes(su.step)) return;
+    Object.assign(su, { target: id, step: 'intro', usb: null, message: '', hint: null, error: null });
     this._setupPort = null;
-    this.state.setup = { open: false, manifest: this.state.setup.manifest };
+    if (this.state.mode === 'demo' && !this.session) this._ensureDemo(id);
     this._changed();
   }
+
+  closeSetup() {
+    if (['flashing', 'verifying', 'bootport', 'appport'].includes(this.state.setup.step)) return;
+    this._setupPort = null;
+    this.state.setup = { open: false, manifest: this.state.setup.manifest, target: this.state.setup.target };
+    this._changed();
+  }
+
+  _hint() { return this.state.setup.target === 'devia' ? MANUAL_INSTALL_HINT_SAMD : MANUAL_INSTALL_HINT; }
 
   async setupChoosePort() {
     const su = this.state.setup;
@@ -558,12 +606,17 @@ export class AppController extends EventTarget {
         su.message = 'Steuerverbindung wird geschlossen …'; this._changed();
         await this.disconnect();
       }
+      if (this.state.mode === 'demo') this._ensureDemo(su.target);
       const port = await this._choosePort();
       const usb = identifyUsb(port.getInfo?.() || {});
+      const T = TARGETS[su.target];
       this._setupPort = port;
-      Object.assign(su, { usb, message: '' });
+      Object.assign(su, { usb, message: '', hint: null });
       if (usb.status === 'unsupported') {
-        Object.assign(su, { step: 'error', message: `${usb.board} (${usb.chip}) wird nicht unterstützt. Die Firmware ist nur für den Arduino Uno mit ATmega328P gebaut.`, hint: MANUAL_INSTALL_HINT });
+        Object.assign(su, { step: 'error', message: `${usb.board} (${usb.chip}) wird nicht unterstützt.`, hint: this._hint() });
+      } else if (T.usbWrong.includes(usb.status)) {
+        const other = su.target === 'uno' ? TARGETS.devia.label : TARGETS.uno.label;
+        Object.assign(su, { step: 'error', message: `Am gewählten Port hängt ${usb.board}. Für dieses Board bitte oben „${other}“ wählen.` });
       } else {
         su.step = 'confirm';
       }
@@ -573,42 +626,139 @@ export class AppController extends EventTarget {
     this._changed();
   }
 
+  async _loadFirmwareFile(t) {
+    const m = this.state.setup.manifest;
+    const raw = m.demo ? this._demoFiles[t.file] : t.format === 'bin'
+      ? await (this.deps.fetchBytes ? this.deps.fetchBytes('firmware/' + t.file) : this.deps.fetchText('firmware/' + t.file))
+      : await this.deps.fetchText('firmware/' + t.file);
+    const bytes = typeof raw === 'string' ? new TextEncoder().encode(raw) : raw;
+    const sum = await sha256Hex(bytes);
+    if (sum !== t.sha256) throw new DeviceError(ErrorCode.FLASH_CHECKSUM, `Prüfsumme der Firmware-Datei stimmt nicht (${sum.slice(0, 12)}… statt ${t.sha256.slice(0, 12)}…). Bitte Seite neu laden.`);
+    if (t.format === 'bin') return bytes;
+    return parseIntelHex(typeof raw === 'string' ? raw : new TextDecoder().decode(raw), TARGET.flashSize).data;
+  }
+
+  _progress(manualReset) {
+    const su = this.state.setup;
+    return (phase, pct) => {
+      su.phase = phase;
+      su.progress = phase === 'write' ? pct * 0.5 : phase === 'verify' ? 50 + pct * 0.45 : su.progress;
+      su.message = phase === 'sync' ? (manualReset ? 'Jetzt Reset-Taste drücken …' : 'Verbinde mit dem Bootloader …') : phase === 'write' ? 'Schreibe Firmware …' : 'Lese zurück und vergleiche …';
+      this._changed();
+    };
+  }
+
   async setupFlash({ manualReset = false } = {}) {
-    const su = this.state.setup; const port = this._setupPort; const m = su.manifest;
-    if (!port || !m || !['confirm', 'error'].includes(su.step)) return;
+    const su = this.state.setup; const port = this._setupPort; const t = this.setupTarget;
+    if (!port || !t || !['confirm', 'error'].includes(su.step)) return;
     Object.assign(su, { step: 'flashing', phase: 'download', progress: 0, message: 'Firmware wird geladen und geprüft …', error: null, hint: null });
     this._changed();
     try {
-      const hexText = m.demo ? this._demoHex : await this.deps.fetchText('firmware/' + m.file);
-      const sum = await sha256Hex(new TextEncoder().encode(hexText));
-      if (sum !== m.sha256) throw new DeviceError(ErrorCode.FLASH_CHECKSUM, `Prüfsumme der HEX-Datei stimmt nicht (${sum.slice(0, 12)}… statt ${m.sha256.slice(0, 12)}…). Bitte Seite neu laden.`);
-      const { data } = parseIntelHex(hexText, TARGET.flashSize);
-      await flashUno(port, data, {
-        manualReset,
-        log: (t, x) => this.log(t, x),
-        onProgress: (phase, pct) => {
-          su.phase = phase;
-          su.progress = phase === 'write' ? pct * 0.5 : phase === 'verify' ? 50 + pct * 0.45 : su.progress;
-          su.message = phase === 'sync' ? (manualReset ? 'Jetzt Reset-Taste drücken …' : 'Verbinde mit dem Bootloader …') : phase === 'write' ? 'Schreibe Firmware …' : 'Lese zurück und vergleiche …';
-          this._changed();
-        },
-      });
-      Object.assign(su, { step: 'verifying', progress: 96, message: 'Prüfe Firmware-Version über die Steuerverbindung …' });
-      this._changed();
-      const session = await this._openSession(port);
-      if (session.firmware.build !== m.build || !session.compat.ok) {
-        throw new DeviceError(ErrorCode.FLASH_VERSION, `Nach dem Flashen meldet das Gerät „${session.firmware.raw}“, erwartet war Build ${m.build}.`);
+      const image = await this._loadFirmwareFile(t);
+      if (t.id === 'devia') {
+        this._samdImage = image;
+        await this._samdToBootloader(port);
+        return; // weiter in _samdFlash (direkt oder nach Portwahl)
       }
-      Object.assign(su, { step: 'done', progress: 100, message: `Firmware ${m.version} (Build ${m.build}) installiert, zurückgelesen und über die Steuerverbindung bestätigt.` });
-      this.log('info', su.message);
+      await flashUno(port, image, { manualReset, log: (a, b) => this.log(a, b), onProgress: this._progress(manualReset) });
+      await this._setupVerify(port);
+    } catch (err) { this._setupFailed(err); }
+    this._changed();
+  }
+
+  /** DEVIA: Firmware per 1200-Baud-Reset in den Bootloader schicken und den Bootloader-Port finden. */
+  async _samdToBootloader(port) {
+    const su = this.state.setup; const api = this._serialApi();
+    this._samdAppInfo = port.getInfo?.() || {};
+    if (identifyUsb(this._samdAppInfo).status !== 'samd-boot') {
+      su.message = 'Starte den Bootloader (1200-Baud-Reset) …'; this._changed();
+      this.log('info', 'DEVIA: 1200-Baud-Reset, das Board meldet sich danach als Bootloader neu.');
+      await touch1200(port);
+      await sleep(this.deps.timing?.samdReenumMs ?? 1500);
+      const ports = api?.getPorts ? await api.getPorts() : [];
+      const boot = ports.find((p) => p !== port && identifyUsb(p.getInfo?.() || {}).status === 'samd-boot');
+      if (!boot) {
+        Object.assign(su, { step: 'bootport', message: 'Der Bootloader ist gestartet und hat sich als neues USB-Gerät gemeldet. Bitte jetzt diesen neuen Port wählen (z. B. „Arduino Zero bootloader“). Erscheint keiner: Reset-Taste am Board zweimal schnell drücken.' });
+        this._changed();
+        return;
+      }
+      await this._samdFlash(boot);
+      return;
+    }
+    await this._samdFlash(port);
+  }
+
+  /** Vom Nutzer ausgelöst (Klick): Bootloader-Port wählen und weiterflashen. */
+  async setupChooseBootPort() {
+    const su = this.state.setup;
+    if (su.step !== 'bootport') return;
+    try {
+      const p = await this._choosePort();
+      su.step = 'flashing'; this._changed();
+      await this._samdFlash(p);
     } catch (err) {
-      Object.assign(su, {
-        step: 'error', prevStep: su.step === 'verifying' ? 'verifying' : 'flashing', message: err.message, error: err.code || 'unknown',
-        canRetryManual: err.code === ErrorCode.FLASH_NO_SYNC,
-        hint: [ErrorCode.FLASH_NO_SYNC, ErrorCode.FLASH_SIGNATURE, ErrorCode.FLASH_VERIFY, ErrorCode.FLASH_VERSION].includes(err.code) ? MANUAL_INSTALL_HINT : null,
-      });
-      this.log('err', `Einrichtung: ${err.message}`);
+      if (err.code === ErrorCode.ABORTED) { su.message = 'Kein Port gewählt. Bitte den Bootloader-Port wählen.'; this._changed(); return; }
+      this._setupFailed(err); this._changed();
+    }
+  }
+
+  async _samdFlash(bootPort) {
+    const su = this.state.setup; const api = this._serialApi();
+    try {
+      su.step = 'flashing';
+      await flashSamd(bootPort, this._samdImage, { log: (a, b) => this.log(a, b), onProgress: this._progress(false) });
+      Object.assign(su, { step: 'verifying', progress: 96, message: 'Warte auf den Neustart der Firmware …' }); this._changed();
+      // Nach dem Neustart meldet sich die Firmware wieder als normales USB-Gerät; Chrome kennt die Freigabe schon.
+      const info = this._samdAppInfo || {};
+      let app = null;
+      const deadline = Date.now() + (this.deps.timing?.samdAppWaitMs ?? 10000);
+      while (!app && Date.now() < deadline) {
+        const ports = api?.getPorts ? await api.getPorts() : [];
+        app = ports.find((p) => { const i = p.getInfo?.() || {}; return p !== bootPort && identifyUsb(i).status !== 'samd-boot' && (!info.usbVendorId || (i.usbVendorId === info.usbVendorId && i.usbProductId === info.usbProductId)); });
+        if (!app) await sleep(250);
+      }
+      if (!app) {
+        Object.assign(su, { step: 'appport', message: 'Die Firmware ist geschrieben und geprüft. Bitte jetzt den Port des Boards wählen, damit die Version bestätigt werden kann.' });
+        this._changed(); return;
+      }
+      await this._setupVerify(app);
+    } catch (err) { this._setupFailed(err); }
+    this._changed();
+  }
+
+  async setupChooseAppPort() {
+    const su = this.state.setup;
+    if (su.step !== 'appport') return;
+    try {
+      const p = await this._choosePort();
+      su.step = 'verifying'; this._changed();
+      await this._setupVerify(p);
+    } catch (err) {
+      if (err.code === ErrorCode.ABORTED) { su.message = 'Kein Port gewählt.'; this._changed(); return; }
+      this._setupFailed(err);
     }
     this._changed();
+  }
+
+  async _setupVerify(port) {
+    const su = this.state.setup; const m = su.manifest; const t = this.setupTarget;
+    Object.assign(su, { step: 'verifying', progress: 97, message: 'Prüfe Firmware-Version über die Steuerverbindung …' });
+    this._changed();
+    const session = await this._openSession(port);
+    if (session.firmware.build !== m.build || session.firmware.board !== t.id || !session.compat.ok) {
+      throw new DeviceError(ErrorCode.FLASH_VERSION, `Nach dem Flashen meldet das Gerät „${session.firmware.raw}“, erwartet war Build ${m.build} für ${TARGETS[t.id].label}.`);
+    }
+    Object.assign(su, { step: 'done', progress: 100, message: `Firmware ${m.version} (Build ${m.build}) für ${TARGETS[t.id].label} installiert, zurückgelesen und über die Steuerverbindung bestätigt.` });
+    this.log('info', su.message);
+  }
+
+  _setupFailed(err) {
+    const su = this.state.setup;
+    Object.assign(su, {
+      step: 'error', prevStep: su.step === 'verifying' ? 'verifying' : 'flashing', message: err.message, error: err.code || 'unknown',
+      canRetryManual: err.code === ErrorCode.FLASH_NO_SYNC && su.target !== 'devia',
+      hint: [ErrorCode.FLASH_NO_SYNC, ErrorCode.FLASH_SIGNATURE, ErrorCode.FLASH_VERIFY, ErrorCode.FLASH_VERSION, ErrorCode.FLASH_PROTOCOL].includes(err.code) ? this._hint() : null,
+    });
+    this.log('err', `Einrichtung: ${err.message}`);
   }
 }

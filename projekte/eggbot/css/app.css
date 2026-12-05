@@ -213,3 +213,10 @@ input[type=range] { width: 100%; accent-color: var(--blue); }
 .notice.pen .btn { margin-left: auto; }
 .pen-swatch { width: 22px; height: 22px; }
 .stage-meta .warn { color: var(--amber); }
+
+.targets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.targets button { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--r-s); background: var(--paper); cursor: pointer; }
+.targets button span { color: var(--ink-2); font-size: 13px; }
+.targets button[aria-checked="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+.targets button:disabled { cursor: not-allowed; opacity: .55; }
+.boards p + p { margin-top: 6px; }

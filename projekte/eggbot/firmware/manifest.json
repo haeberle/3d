@@ -1,15 +1,38 @@
 {
+  "version": "1.7",
+  "build": "g405e6c5d",
+  "versionString": "EBBv13_and_above Protocol emulated by Eggduino-Firmware V1.7 build g405e6c5d",
   "board": "Arduino Uno (ATmega328P, Optiboot)",
   "mcu": "atmega328p",
   "bootloader": "Optiboot (STK500v1, 115200 Baud)",
-  "version": "1.7",
-  "build": "g150f24ee",
-  "versionString": "EBBv13_and_above Protocol emulated by Eggduino-Firmware V1.7 build g150f24ee",
   "file": "eggduino-uno.hex",
-  "sha256": "c0df31cd3c02bd8054fd702d6287fa28c2b52f11f82dbc9cddb31bdbb335ec31",
-  "size": 15672,
-  "commit": "150f24ee523262a365b37110032da3670e8e97ab",
-  "builtAt": "2026-12-05T15:37:12.987Z",
+  "sha256": "896eb61cca5375682165eee2c23eb94b3ef069e9f52ef91954389fbaf7568d6b",
+  "size": 15712,
+  "targets": [
+    {
+      "id": "uno",
+      "board": "Arduino Uno (ATmega328P, Optiboot)",
+      "mcu": "atmega328p",
+      "bootloader": "Optiboot (STK500v1, 115200 Baud)",
+      "file": "eggduino-uno.hex",
+      "format": "hex",
+      "sha256": "896eb61cca5375682165eee2c23eb94b3ef069e9f52ef91954389fbaf7568d6b",
+      "size": 15712
+    },
+    {
+      "id": "devia",
+      "board": "JJRobots DEVIA (ATSAMD21G18, SAM-BA)",
+      "mcu": "atsamd21g18",
+      "bootloader": "Arduino SAM-BA (natives USB, 1200-Baud-Reset)",
+      "file": "eggduino-devia.bin",
+      "format": "bin",
+      "offset": 8192,
+      "sha256": "dcee54f1fe7db1d026b4f031fe7888f1e2a1ce241798b55e4235565cd90a0b98",
+      "size": 34932
+    }
+  ],
+  "commit": "405e6c5d27a97247cada132df26d8db3217af423",
+  "builtAt": "2026-12-05T16:31:31.504Z",
   "source": "https://github.com/mlaustin44/eggduino-modern",
   "license": "Quelltext und Lizenzen: siehe source (src/, lib/, README „Lizenzen“)."
 }

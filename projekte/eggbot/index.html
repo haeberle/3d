@@ -268,17 +268,25 @@
       <li data-step="flashing">Installieren</li>
       <li data-step="verifying">Prüfen</li>
     </ol>
+    <div class="targets" role="radiogroup" aria-label="Zielplatine" id="setupTargets">
+      <button type="button" role="radio" data-target="uno" aria-checked="true"><b>Arduino Uno</b><span>mit CNC Shield v3</span></button>
+      <button type="button" role="radio" data-target="devia" aria-checked="false"><b>JJRobots DEVIA</b><span>SAMD21, wie Arduino Zero</span></button>
+    </div>
     <dl class="facts" id="setupFacts"></dl>
     <p class="setup-msg" id="setupMsg" aria-live="polite"></p>
     <div class="progress big" id="setupProgress" hidden><i></i></div>
     <p class="setup-hint" id="setupHint" hidden></p>
     <details class="boards">
       <summary>Unterstützte Platinen</summary>
-      <p>Arduino Uno R3 (auch SMD) und Uno R1/R2 mit ATmega328P und Optiboot-Bootloader. Uno-kompatible Nachbauten mit CH340-, FTDI- oder CP210x-Wandler, sofern Optiboot mit 115200 Baud installiert ist. Nicht unterstützt: Uno R4 Minima und WiFi, Uno WiFi Rev2, Nachbauten mit altem 57600-Baud-Bootloader. Der Mikrocontroller wird vor dem Schreiben über seine Signatur geprüft.</p>
+      <p><b>Arduino Uno:</b> Uno R3 (auch SMD) und Uno R1/R2 mit ATmega328P und Optiboot-Bootloader. Uno-kompatible Nachbauten mit CH340-, FTDI- oder CP210x-Wandler, sofern Optiboot mit 115200 Baud installiert ist. Nicht unterstützt: Uno R4 Minima und WiFi, Uno WiFi Rev2, Nachbauten mit altem 57600-Baud-Bootloader.</p>
+      <p><b>JJRobots DEVIA Robotics Control Board v1.0:</b> ATSAMD21G18 mit Arduino-SAM-BA-Bootloader am nativen USB-Port. Belegung: Ei-Motor an MOTOR1, Stift-Motor an MOTOR2, Servo an SERVO1, Mikroschritt 1/16. Gespeicherte Servo-Werte und Stiftgrenzen werden beim Firmware-Update zurückgesetzt.</p>
+      <p>Vor dem Schreiben prüft die Einrichtung den Mikrocontroller anhand seiner Kennung.</p>
     </details>
     <footer class="setup-actions">
       <button type="button" class="btn" id="setupPort">USB-Port wählen</button>
       <button type="button" class="btn primary" id="setupGo" hidden>Firmware jetzt installieren</button>
+      <button type="button" class="btn primary" id="setupBootPort" hidden>Bootloader-Port wählen</button>
+      <button type="button" class="btn primary" id="setupAppPort" hidden>Port des Boards wählen</button>
       <button type="button" class="btn" id="setupManual" hidden>Mit Reset-Taste erneut versuchen</button>
       <button type="button" class="btn primary" id="setupDone" hidden>Fertig</button>
     </footer>
