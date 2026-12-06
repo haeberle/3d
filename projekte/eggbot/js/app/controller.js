@@ -4,13 +4,16 @@
 import { EbbSession } from '../ebb/session.js';
 import { DeviceError, ErrorCode } from '../serial/errors.js';
 import { optimizePaths } from '../plot/optimize.js';
-import { planPlot, makeMapper, SETTINGS_DEFAULTS } from '../plot/planner.js';
+import { planPlot, makeMapper, SETTINGS_DEFAULTS, estimatePlot, planFrame, bandPaths } from '../plot/planner.js';
 import { PlotRunner, PlotState } from '../plot/runner.js';
 import { CANVAS } from '../plot/svg.js';
 import {
   emptyDoc, compileDoc, patternObject, regeneratePattern, pathsObject, cloneObject, matchColor,
-  serializeProject, parseProject, exportSvg, fileBase, newId,
+  serializeProject, parseProject, exportSvg, fileBase, newId, textObject, regenerateText, worldPaths, bbox, centerPaths,
 } from '../design/document.js';
+import { EGG_PRESETS, EGG_DEFAULT, normalizeEgg, mmPerUnit, densify, girthAt } from '../design/egg.js';
+import { PROFILE_FORMAT, makeProfile, parseProfile } from './profiles.js';
+import { shapePaths } from './shapes.js';
 import { identifyUsb, TARGET, TARGETS, manifestTargets, MANUAL_INSTALL_HINT, MANUAL_INSTALL_HINT_SAMD } from '../flash/boards.js';
 import { flashSamd, touch1200, SAMD_TARGET } from '../flash/samba.js';
 import { SimulatedSamdBoard, SimulatedSerialApi } from '../sim/samd.js';
@@ -21,6 +24,8 @@ import { SimulatedEggBot, makeFirmwareImage } from '../sim/device.js';
 import { SimulatedSerialPort } from '../sim/port.js';
 
 const SETTINGS_KEY = 'eggduino.settings.v1';
+const PROFILES_KEY = 'eggduino.profile.v1';
+const MARK = { x: 30, y: 30, r: 20 }; // Ausrichtmarke oben links
 const DOC_KEY = 'eggduino.entwurf.v1';
 const UNDO_LIMIT = 60;
 const PEN_STEPS_PER_REV = 6400; // Stiftachse: 200 Vollschritte × 32 Mikroschritte (README)
@@ -53,6 +58,12 @@ export class AppController extends EventTarget {
       doc: this._loadDoc(),
       selection: null,
       tool: 'select',
+      toolOpts: { eraser: 30, brush: 3 }, // Radierer-Radius (Einheiten), Pinselbreite (mm)
+      names: { list: '', index: 0 },
+      plotOpts: { marks: false, startAt: 0 }, // Ausrichtmarken je Stift; Weiterzeichnen ab Prozent
+      sim: { active: false },
+      series: { active: false },
+      profiles: [],
       plotData: { groups: [], segments: 0, paths: 0, clipped: false },
       canUndo: false, canRedo: false,
       plot: { state: PlotState.IDLE, progress: 0, unit: 0, x: null, y: null, message: '' },
@@ -63,6 +74,7 @@ export class AppController extends EventTarget {
       busy: false,
     };
     this._undo = []; this._redo = [];
+    this.state.profiles = this._loadProfiles();
     this._recompile();
     if (deps.serial?.addEventListener) {
       deps.serial.addEventListener('disconnect', (e) => {
@@ -214,7 +226,7 @@ export class AppController extends EventTarget {
     if (!(key in SETTINGS_DEFAULTS)) return;
     this.state.settings[key] = value;
     this._saveSettings();
-    if (['reversePen', 'reverseRot', 'rotStepsPerRev'].includes(key)) this._recompile();
+    this._recompile();
     this._changed();
   }
 
@@ -236,7 +248,8 @@ export class AppController extends EventTarget {
 
   /** Pfade je Farbe für Vorschau und Plot: beschneiden, verbinden, vereinfachen, Reihenfolge optimieren. */
   _recompile() {
-    const { groups, clipped } = compileDoc(this.state.doc);
+    const { groups: all, clipped } = compileDoc(this.state.doc, { vars: this.vars });
+    const groups = all.filter((g) => !g.color.off); // ausgeschaltete Stifte werden nicht geplottet
     let start;
     try { start = makeMapper({ limits: this.state.limits, settings: this.state.settings }).zeroPoint(); } catch { start = { x: 0, y: CANVAS.height / 2 }; }
     const out = [];
@@ -246,8 +259,15 @@ export class AppController extends EventTarget {
       out.push({ color: g.color, paths });
       start = paths[paths.length - 1].at(-1);
     }
+    if (this.state.plotOpts?.marks) {
+      // gleiche Marke mit jedem Stift: liegen die Kreuze übereinander, passen die Farben zueinander
+      const m = MARK;
+      for (const g of out) g.paths.unshift([{ x: m.x - m.r, y: m.y }, { x: m.x + m.r, y: m.y }], [{ x: m.x, y: m.y - m.r }, { x: m.x, y: m.y + m.r }]);
+    }
+    let estimate = 0;
+    try { estimate = out.length ? estimatePlot(planPlot(out, { limits: this.state.limits, settings: this.state.settings }), this.state.settings).total : 0; } catch { /* ungültige Grenzen */ }
     this.state.plotData = {
-      groups: out, clipped,
+      groups: out, clipped, estimate,
       paths: out.reduce((s, g) => s + g.paths.length, 0),
       segments: out.reduce((s, g) => s + g.paths.reduce((a, p) => a + p.length - 1, 0), 0),
     };
@@ -266,6 +286,7 @@ export class AppController extends EventTarget {
     this._recompile();
     this._saveDoc();
     if (!this.plotting) this.state.plot = { state: PlotState.IDLE, progress: 0, unit: 0, x: null, y: null, message: '' };
+    this.stopSimulation(true);
     this.state.canUndo = this._undo.length > 0; this.state.canRedo = this._redo.length > 0;
     if (this.state.selection && !this.selected) this.state.selection = null;
     this._changed();
@@ -287,7 +308,12 @@ export class AppController extends EventTarget {
 
   get selected() { return this.state.doc.objects.find((o) => o.id === this.state.selection) || null; }
   select(id) { this.state.selection = id || null; this._changed(); }
-  setTool(tool) { this.state.tool = tool === 'draw' ? 'draw' : 'select'; this._changed(); }
+  setTool(tool) {
+    this.state.tool = ['draw', 'brush', 'line', 'rect', 'ellipse', 'text', 'erase'].includes(tool) ? tool : 'select';
+    if (this.state.tool !== 'select') this.state.selection = null;
+    this._changed();
+  }
+  setToolOpt(key, value) { if (key in this.state.toolOpts) { this.state.toolOpts[key] = Number(value); this._changed(); } }
   /** Farbe für neue Objekte (Muster, Freihand). Die Farbe der Auswahl ändert setSelectedColor(). */
   get activeColor() {
     const ids = this.state.doc.colors.map((c) => c.id);
@@ -309,6 +335,125 @@ export class AppController extends EventTarget {
     return obj;
   }
 
+  /** Linie, Rechteck oder Ellipse aus zwei Punkten (Werkzeuge der Zeichenfläche). */
+  addShape(kind, a, b, shift = false) {
+    const names = { line: 'Linie', rect: shift ? 'Quadrat' : 'Rechteck', ellipse: shift ? 'Kreis' : 'Ellipse' };
+    const paths = shapePaths(kind, a, b, shift);
+    const obj = this._edit((doc) => { const o = pathsObject(paths, { name: names[kind] || 'Form', color: this.activeColor, type: 'drawing' }); doc.objects.push(o); return o; });
+    return obj;
+  }
+
+  /** Pinselbreite in Zeichenflächen-Einheiten (aus mm und Eigrösse). */
+  brushUnits() { return this.state.toolOpts.brush / mmPerUnit(this.state.doc.egg || EGG_DEFAULT); }
+  penUnits() { return normalizeEgg(this.state.doc.egg).penWidth / mmPerUnit(this.state.doc.egg || EGG_DEFAULT); }
+
+  /** Pinselstrich: so viele parallele Linien nebeneinander, dass die Pinselbreite gefüllt ist. */
+  addBrushStroke(pts) {
+    const width = this.brushUnits(); const pen = Math.max(1, this.penUnits());
+    const n = Math.max(1, Math.round(width / pen));
+    const src = densify(pts, 6);
+    const normals = src.map((q, i) => {
+      const a = src[Math.max(0, i - 1)]; const b = src[Math.min(src.length - 1, i + 1)];
+      const dx = b.x - a.x; const dy = b.y - a.y; const l = Math.hypot(dx, dy) || 1;
+      return { x: -dy / l, y: dx / l };
+    });
+    const paths = [];
+    for (let k = 0; k < n; k++) {
+      const off = (k - (n - 1) / 2) * (n > 1 ? width / (n - 1) : 0);
+      const line = src.map((q, i) => ({ x: q.x + normals[i].x * off, y: q.y + normals[i].y * off }));
+      paths.push(k % 2 ? line.reverse() : line);
+    }
+    const obj = this._edit((doc) => { const o = pathsObject(paths, { name: 'Pinselstrich', color: this.activeColor, type: 'drawing' }); doc.objects.push(o); return o; });
+    return obj;
+  }
+
+  /** Werte für Platzhalter in Texten: {name} = aktueller Eintrag der Namensliste. */
+  get vars() {
+    const names = this.nameList;
+    return names.length ? { name: names[Math.min(this.state.names.index, names.length - 1)] } : {};
+  }
+  get nameList() { return this.state.names.list.split(/\r?\n/).map((s) => s.trim()).filter(Boolean); }
+
+  addText(at) {
+    const hasName = this.nameList.length > 0;
+    const obj = this._edit((doc) => { const o = textObject({ text: hasName ? '{name}' : 'Frohe Ostern' }, this.activeColor, at, this.vars); doc.objects.push(o); return o; });
+    if (obj) { this.state.tool = 'select'; this.select(obj.id); this.state.focusText = obj.id; }
+    return obj;
+  }
+
+  setNames(list) {
+    this.state.names.list = String(list || '').slice(0, 20000);
+    this.state.names.index = 0;
+    this._refreshTexts();
+  }
+  _refreshTexts() {
+    for (const o of this.state.doc.objects) if (o.type === 'text' && /\{\w+\}/.test(o.params.text)) regenerateText(o, {}, this.vars);
+    this._recompile(); this._changed();
+  }
+
+  /**
+   * Radierer: Linienstücke im Umkreis der Spur entfernen. Getroffene Objekte werden dabei zu
+   * Zeichnungen (Muster und Texte verlieren ihre Einstellungen); leere Objekte verschwinden.
+   */
+  erase(trail, radius) {
+    if (!trail?.length) return 0;
+    const W = CANVAS.width;
+    const marks = densify(trail.length > 1 ? trail : [trail[0], trail[0]], Math.max(2, radius / 2));
+    const all = [...marks, ...marks.map((q) => ({ x: q.x + W, y: q.y })), ...marks.map((q) => ({ x: q.x - W, y: q.y }))];
+    const r2 = radius * radius;
+    const hit = (q) => all.some((m) => (m.x - q.x) ** 2 + (m.y - q.y) ** 2 <= r2);
+    const eb = bbox([all]);
+    let changed = 0;
+    const doc = this.state.doc;
+    const plan = [];
+    for (const o of doc.objects) {
+      if (o.hidden) continue;
+      const world = worldPaths(o);
+      const b = bbox(world);
+      if (b.x > eb.x + eb.w + radius || b.x + b.w < eb.x - radius || b.y > eb.y + eb.h + radius || b.y + b.h < eb.y - radius) continue;
+      const runs = []; let touched = false;
+      for (const p of world) {
+        const pts = densify(p, Math.max(1.5, radius / 4));
+        const closed = Math.hypot(p[0].x - p.at(-1).x, p[0].y - p.at(-1).y) < 0.01;
+        const own = []; let cur = []; let firstStartsAt0 = null;
+        pts.forEach((q, k) => {
+          if (hit(q)) { touched = true; if (cur.length > 1) own.push(cur); cur = []; } else { if (!cur.length && firstStartsAt0 === null) firstStartsAt0 = k === 0; cur.push(q); }
+        });
+        const lastReachesEnd = cur.length > 0;
+        if (cur.length > 1) own.push(cur);
+        // geschlossener Umriss: Stück am Ende und Stück am Anfang hängen zusammen
+        if (closed && own.length > 1 && firstStartsAt0 && lastReachesEnd) own[0] = [...own.pop(), ...own[0].slice(1)];
+        runs.push(...own);
+      }
+      if (touched) plan.push({ id: o.id, runs });
+    }
+    if (!plan.length) return 0;
+    this._edit((d) => {
+      for (const { id, runs } of plan) {
+        const i = d.objects.findIndex((x) => x.id === id); if (i < 0) continue;
+        const o = d.objects[i];
+        if (!runs.length) { d.objects.splice(i, 1); changed++; continue; }
+        const c = centerPaths(runs);
+        d.objects[i] = { id: o.id, type: 'drawing', name: o.type === 'drawing' ? o.name : `${o.name} (radiert)`, color: o.color, hidden: false, paths: c.paths, t: { x: c.cx, y: c.cy, s: 1, r: 0, fx: false } };
+        changed++;
+      }
+    });
+    return changed;
+  }
+
+  // ---------- Ei-Form ----------
+
+  setEgg(patch) {
+    this._edit((doc) => {
+      const cur = normalizeEgg(doc.egg);
+      if (patch.preset && EGG_PRESETS[patch.preset]) Object.assign(cur, EGG_PRESETS[patch.preset], { preset: patch.preset });
+      const { preset, ...rest } = patch;
+      if (Object.keys(rest).length) { Object.assign(cur, rest); if (['length', 'width', 'point'].some((k) => k in rest)) cur.preset = 'eigen'; }
+      doc.egg = normalizeEgg({ ...cur, preset: cur.preset });
+      if (cur.preset === 'eigen') doc.egg.preset = 'eigen';
+    });
+  }
+
   /** Eigenschaften ändern. Mit {live:true} ohne Rückgängig-Schritt (für Ziehen; vorher beginEdit()). */
   updateObject(id, patch, { live = false } = {}) {
     const apply = (doc) => {
@@ -318,6 +463,7 @@ export class AppController extends EventTarget {
       if (patch.name !== undefined) o.name = String(patch.name).slice(0, 80);
       if (patch.hidden !== undefined) o.hidden = !!patch.hidden;
       if (patch.params && o.type === 'pattern') regeneratePattern(o, patch.params);
+      if (patch.params && o.type === 'text') { regenerateText(o, patch.params, this.vars); if (patch.params.text !== undefined) o.name = o.params.text.split('\n')[0].slice(0, 40) || 'Text'; }
     };
     if (live) { apply(this.state.doc); this._changed(); return; }
     this._edit(apply);
@@ -369,6 +515,7 @@ export class AppController extends EventTarget {
       const c = doc.colors.find((x) => x.id === id); if (!c) return;
       if (patch.name !== undefined) c.name = String(patch.name).slice(0, 40) || c.name;
       if (patch.hex && /^#[0-9a-f]{6}$/i.test(patch.hex)) c.hex = patch.hex.toLowerCase();
+      if (patch.off !== undefined) { if (patch.off) c.off = true; else delete c.off; }
     });
   }
   removeColor(id) {
@@ -425,6 +572,31 @@ export class AppController extends EventTarget {
     return true;
   }
 
+  /**
+   * Umgewandeltes Bild einfügen: ein Objekt je erkannter Farbe, mittig auf dem Ei.
+   * @param {{groups:{hex:string,paths:object[]}[], width:number, height:number}} result
+   * @param {number} heightFrac Anteil der Bildhöhe (0…1) am Zeichenbereich
+   */
+  addTraced(result, heightFrac = 0.6, name = 'Bild') {
+    if (!result?.groups?.length) return [];
+    const sc = (Math.max(0.05, Math.min(1, heightFrac)) * CANVAS.height) / result.height;
+    const map = (q) => ({ x: CANVAS.width / 2 + (q.x - result.width / 2) * sc, y: CANVAS.height / 2 + (q.y - result.height / 2) * sc });
+    const made = [];
+    this._edit((doc) => {
+      for (const g of result.groups) {
+        const color = result.groups.length > 1 ? matchColor(doc, g.hex) : this.activeColor;
+        const cname = doc.colors.find((c) => c.id === color)?.name;
+        const o = pathsObject(g.paths.map((p) => p.map(map)), { name: result.groups.length > 1 ? `${name} (${cname})` : name, color, type: 'drawing' });
+        doc.objects.push(o); made.push(o);
+      }
+    });
+    this.state.selection = made.length === 1 ? made[0].id : null;
+    const segs = made.reduce((s, o) => s + o.paths.reduce((a, p) => a + p.length - 1, 0), 0);
+    this.log('info', `Bild umgewandelt: ${name} – ${made.length} Farbe(n), ${segs} Segmente.`);
+    this._changed();
+    return made;
+  }
+
   newDoc() {
     this._edit((doc) => { const e = emptyDoc(); doc.objects = e.objects; doc.colors = e.colors; doc.name = e.name; });
     this.state.selection = null; this._changed();
@@ -449,17 +621,83 @@ export class AppController extends EventTarget {
 
   // ---------- Plot ----------
 
+  setPlotOpt(key, value) {
+    if (!(key in this.state.plotOpts)) return;
+    this.state.plotOpts[key] = key === 'marks' ? !!value : Math.max(0, Math.min(99.9, Number(value) || 0));
+    if (key === 'marks') this._recompile();
+    this._changed();
+  }
+
+  /** Nach einem Abbruch: dort weitermachen, wo der Stift zuletzt war. */
+  resumeFromLast() {
+    const p = this.state.plot;
+    if (!p.totalUnits || !p.unit) return;
+    this.setPlotOpt('startAt', Math.floor((Math.max(0, p.unit - 1) / p.totalUnits) * 1000) / 10);
+  }
+
+  _plan() {
+    const opts = { limits: this.state.limits, settings: this.state.settings };
+    const full = planPlot(this.state.plotData.groups, opts);
+    const startUnit = this.state.plotOpts.startAt > 0 ? Math.floor((full.totalUnits * this.state.plotOpts.startAt) / 100) : 0;
+    return startUnit ? planPlot(this.state.plotData.groups, { ...opts, startUnit }) : full;
+  }
+
   async startPlot() {
     if (!this.canPlot) { this.log('err', this.motionReady ? 'Der Entwurf ist leer.' : 'Kein kompatibler Plotter verbunden.'); return; }
-    const session = this.session;
     // Grenzen frisch lesen und Pfade für diese Grenzen neu ordnen (Startpunkt = Nullpunkt).
-    try { this.state.limits = { ...(await session.queryLimits()) }; } catch (err) { this._fail(err); return; }
+    try { this.state.limits = { ...(await this.session.queryLimits()) }; } catch (err) { this._fail(err); return; }
     this._recompile();
-    const plan = planPlot(this.state.plotData.groups, { limits: this.state.limits, settings: this.state.settings });
+    const plan = this._plan();
+    const startAt = this.state.plotOpts.startAt;
+    const msg = `Plot startet${startAt ? ` ab ${startAt} %` : ''}: ${plan.stats.paths} Pfade, ${plan.stats.drawSegments} Liniensegmente, ${plan.stats.colors} Farbe(n).`;
+    const st = await this._runPlan(plan, { kind: 'plot', message: msg });
+    if (st === PlotState.DONE && startAt) this.setPlotOpt('startAt', 0);
+    return st;
+  }
+
+  /** Testlauf: Rahmen um alles, was geplottet wird, mit angehobenem Stift abfahren. */
+  async testFrame() {
+    if (!this.motionReady || this.plotting) { this.log('err', 'Für den Testlauf bitte einen kompatiblen Plotter verbinden.'); return; }
+    try { this.state.limits = { ...(await this.session.queryLimits()) }; } catch (err) { this._fail(err); return; }
+    const all = this.state.plotData.groups.flatMap((g) => g.paths);
+    let box = all.length ? bbox(all) : { x: 0, y: 0, w: CANVAS.width, h: CANVAS.height };
+    box = { x: Math.max(-CANVAS.width, box.x), y: Math.max(0, box.y), w: Math.min(CANVAS.width * 2, box.w), h: Math.min(CANVAS.height, box.h) };
+    const plan = planFrame(box, { limits: this.state.limits, settings: this.state.settings });
+    return this._runPlan(plan, { kind: 'frame', message: 'Testlauf: Der Stift bleibt oben und fährt den Rahmen der Zeichnung ab.', view: [{ color: { hex: '#2C4BD6' }, paths: [[{ x: box.x, y: box.y }, { x: box.x + box.w, y: box.y }, { x: box.x + box.w, y: box.y + box.h }, { x: box.x, y: box.y + box.h }, { x: box.x, y: box.y }]] }] });
+  }
+
+  /** Kalibrier-Testband einmal rund ums Ei zeichnen. */
+  async plotBand() {
+    if (!this.motionReady || this.plotting) { this.log('err', 'Für das Testband bitte einen kompatiblen Plotter verbinden.'); return; }
+    try { this.state.limits = { ...(await this.session.queryLimits()) }; } catch (err) { this._fail(err); return; }
+    const groups = [{ color: { id: 'band', name: 'Testband', hex: '#2C4BD6' }, paths: bandPaths() }];
+    const plan = planPlot(groups, { limits: this.state.limits, settings: this.state.settings });
+    return this._runPlan(plan, { kind: 'band', message: 'Testband: eine Umdrehung mit Anfangs- und Endstrich.', view: groups });
+  }
+
+  /**
+   * Ergebnis des Testbands übernehmen: mm > 0 = Lücke zwischen den Strichen (Band zu kurz),
+   * mm < 0 = Überlappung (Band zu lang). Passt die Schritte je Umdrehung an.
+   */
+  applyBandCorrection(mm) {
+    mm = Number(mm);
+    if (!Number.isFinite(mm) || mm === 0) return null;
+    const C = girthAt(this.state.doc.egg || EGG_DEFAULT, CANVAS.height / 2);
+    if (Math.abs(mm) > C / 4) { this.log('err', `${mm} mm ist mehr als ein Viertel des Umfangs (${C.toFixed(0)} mm). Bitte nachmessen.`); this._changed(); return null; }
+    const old = this.state.settings.rotStepsPerRev;
+    const next = Math.round((old * C) / (C - mm));
+    this.setSetting('rotStepsPerRev', next);
+    this.log('info', `Testband: ${mm > 0 ? `Lücke ${mm} mm` : `Überlappung ${-mm} mm`} bei ${C.toFixed(0)} mm Umfang → Schritte je Umdrehung ${old} → ${next}.`);
+    return next;
+  }
+
+  async _runPlan(plan, { kind, message, view = null }) {
+    const session = this.session;
+    this.stopSimulation(true);
     this.state.selection = null;
     const settings = { ...this.state.settings };
-    this.state.plot = { state: PlotState.RUNNING, progress: 0, unit: 0, x: null, y: null, message: '', totalUnits: plan.totalUnits, startedAt: Date.now() };
-    this.log('info', `Plot startet: ${plan.stats.paths} Pfade, ${plan.stats.drawSegments} Liniensegmente, ${plan.stats.colors} Farbe(n).`);
+    this.state.plot = { state: PlotState.RUNNING, progress: 0, unit: 0, x: null, y: null, message: '', totalUnits: plan.totalUnits, startedAt: Date.now(), kind, view };
+    this.log('info', message);
     const runner = new PlotRunner(session, plan, {
       settings,
       log: (t, x) => this.log(t, x),
@@ -475,10 +713,11 @@ export class AppController extends EventTarget {
     this._changed();
     this._plotDone = runner.run().then((st) => {
       const p = this.state.plot;
-      if (st === PlotState.DONE) p.message = 'Plot abgeschlossen.';
-      else if (st === PlotState.ABORTED) p.message = 'Plot abgebrochen. Stift angehoben, Nullpunkt angefahren, Motoren aus.';
+      const what = kind === 'frame' ? 'Testlauf' : kind === 'band' ? 'Testband' : 'Plot';
+      if (st === PlotState.DONE) p.message = `${what} abgeschlossen.`;
+      else if (st === PlotState.ABORTED) p.message = `${what} abgebrochen. Stift angehoben, Nullpunkt angefahren, Motoren aus.`;
       else if (st === PlotState.FAILED) {
-        p.message = `Plot fehlgeschlagen: ${runner.error?.message || 'unbekannter Fehler'}`;
+        p.message = `${what} fehlgeschlagen: ${runner.error?.message || 'unbekannter Fehler'}`;
         this._fail(runner.error || new Error(p.message));
       }
       this.log(st === PlotState.FAILED ? 'err' : 'info', p.message);
@@ -488,6 +727,139 @@ export class AppController extends EventTarget {
       return st;
     });
     return this._plotDone;
+  }
+
+  // ---------- Simulation (ohne Plotter) ----------
+
+  /** Spielt den Plot in der Vorschau ab, `speed`-fach beschleunigt. */
+  simulate(speed = 20) {
+    if (this.plotting || !this.state.plotData.segments) return;
+    this.stopSimulation(true);
+    const plan = this._plan();
+    const est = estimatePlot(plan, this.state.settings);
+    const sim = { active: true, running: true, t: 0, total: est.total, speed, unit: 0, x: null, y: null, pen: null, i: 0 };
+    this.state.sim = sim;
+    const tick = 50;
+    const step = () => {
+      if (this.state.sim !== sim || !sim.running) return;
+      sim.t = Math.min(sim.total, sim.t + (tick / 1000) * sim.speed);
+      while (sim.i < plan.ops.length && est.times[sim.i] <= sim.t) {
+        const op = plan.ops[sim.i++];
+        if (op.unit) sim.unit = op.unit;
+        if (op.op === 'move') { sim.x = op.x; sim.y = op.y; }
+        if (op.op === 'penChange') sim.pen = op.color;
+      }
+      if (sim.t >= sim.total) { sim.running = false; sim.unit = Infinity; sim.x = null; }
+      this._changed();
+      if (sim.running) this._simTimer = setTimeout(step, tick);
+    };
+    this._changed();
+    this._simTimer = setTimeout(step, tick);
+  }
+
+  setSimSpeed(speed) { if (this.state.sim.active) { this.state.sim.speed = Math.max(1, Math.min(500, Number(speed) || 20)); this._changed(); } }
+
+  stopSimulation(silent = false) {
+    clearTimeout(this._simTimer);
+    if (!this.state.sim?.active) return;
+    this.state.sim = { active: false };
+    if (!silent) this._changed();
+  }
+
+  // ---------- Namensliste: ein Ei je Name ----------
+
+  async plotSeries() {
+    const names = this.nameList;
+    if (!names.length) { this.log('err', 'Die Namensliste ist leer.'); this._changed(); return; }
+    if (!this.state.doc.objects.some((o) => o.type === 'text' && /\{name\}/.test(o.params.text))) {
+      this.log('err', 'Kein Text mit {name} im Entwurf. Füge mit dem Text-Werkzeug einen Text „{name}“ hinzu.'); this._changed(); return;
+    }
+    const series = { active: true, index: 0, of: names.length, waiting: null, cancel: false };
+    this.state.series = series;
+    for (let i = 0; i < names.length; i++) {
+      series.index = i; this.state.names.index = i; this._refreshTexts();
+      if (i > 0) {
+        series.waiting = names[i]; this._changed();
+        await new Promise((r) => { this._seriesNext = r; });
+        series.waiting = null;
+        if (series.cancel) break;
+      }
+      this.log('info', `Namensliste ${i + 1}/${names.length}: ${names[i]}`);
+      const st = await this.startPlot();
+      if (st !== PlotState.DONE) break;
+    }
+    this.state.series = { active: false };
+    this.state.names.index = 0; this._refreshTexts();
+  }
+  seriesNext() { const r = this._seriesNext; this._seriesNext = null; r?.(); }
+  seriesCancel() { this.state.series.cancel = true; this.seriesNext(); this._changed(); }
+
+  // ---------- Profile ----------
+
+  _loadProfiles() {
+    try { const a = JSON.parse(this.deps.storage?.getItem(PROFILES_KEY) || '[]'); return Array.isArray(a) ? a.map((p) => parseProfile(p)).filter(Boolean) : []; } catch { return []; }
+  }
+  _saveProfiles() { try { this.deps.storage?.setItem(PROFILES_KEY, JSON.stringify(this.state.profiles)); } catch { /* privat */ } }
+
+  /** Aktuelle Maschinen-, Ei- und Stifteinstellungen unter einem Namen speichern (überschreibt gleichnamige). */
+  saveProfile(name) {
+    name = String(name || '').trim().slice(0, 60);
+    if (!name) { this.log('err', 'Bitte einen Namen für das Profil eingeben.'); this._changed(); return null; }
+    const p = makeProfile(this.state, name);
+    this.state.profiles = [...this.state.profiles.filter((x) => x.name !== name), p].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    this._saveProfiles();
+    this.log('info', `Profil „${name}“ gespeichert.`);
+    this._changed();
+    return p;
+  }
+
+  deleteProfile(name) {
+    this.state.profiles = this.state.profiles.filter((x) => x.name !== name);
+    this._saveProfiles(); this._changed();
+  }
+
+  async loadProfile(name) {
+    const p = this.state.profiles.find((x) => x.name === name);
+    if (!p) return;
+    await this._applyProfile(p);
+  }
+
+  /** @returns {{name:string, text:string, type:string}} */
+  profileFile(name) {
+    const p = this.state.profiles.find((x) => x.name === name) || makeProfile(this.state, name || 'Profil');
+    return { name: `${fileBase(p.name)}.eggbot-profil.json`, text: JSON.stringify(p, null, 1), type: 'application/json' };
+  }
+
+  async importProfile(text, fileName = 'Profil') {
+    let raw; try { raw = JSON.parse(text); } catch { this.log('err', `${fileName}: kein gültiges JSON.`); this._changed(); return null; }
+    const p = parseProfile(raw);
+    if (!p) { this.log('err', `${fileName}: Das ist keine EggBot-Profildatei.`); this._changed(); return null; }
+    this.state.profiles = [...this.state.profiles.filter((x) => x.name !== p.name), p].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    this._saveProfiles();
+    await this._applyProfile(p);
+    return p;
+  }
+
+  async _applyProfile(p) {
+    if (this.plotting) { this.log('err', 'Während eines Plots kann kein Profil geladen werden.'); return; }
+    for (const [k, v] of Object.entries(p.settings)) if (k in SETTINGS_DEFAULTS) this.state.settings[k] = v;
+    this._saveSettings();
+    Object.assign(this.state.plotOpts, { marks: !!p.plotOpts?.marks });
+    if (p.toolOpts) Object.assign(this.state.toolOpts, p.toolOpts);
+    this._edit((doc) => {
+      if (p.egg) doc.egg = normalizeEgg(p.egg);
+      if (p.pens?.length) {
+        const old = doc.colors;
+        doc.colors = p.pens.map((pen, i) => ({ id: old[i]?.id || newId('c'), name: pen.name, hex: pen.hex, ...(pen.off ? { off: true } : {}) }));
+        const ids = new Set(doc.colors.map((c) => c.id));
+        for (const o of doc.objects) if (!ids.has(o.color)) o.color = doc.colors[0].id;
+      }
+    });
+    if (p.limits && this.motionReady) {
+      await this._manual(async (s) => { await s.configureServo(this.state.settings.penUpDeg, this.state.settings.penDownDeg); await s.setPenLimits(p.limits.neg, p.limits.pos); });
+    }
+    this.log('info', `Profil „${p.name}“ geladen${p.limits && !this.motionReady ? ' (Stiftgrenzen werden beim nächsten Laden mit verbundenem Plotter übertragen)' : ''}.`);
+    this._changed();
   }
 
   pausePlot() { this.runner?.pause(); }

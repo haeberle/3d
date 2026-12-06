@@ -46,7 +46,7 @@ export function makeMapper({ limits, settings, canvas = CANVAS }) {
  *   bereits optimierte Pfade, oder Gruppen je Farbe in Plotreihenfolge
  * @returns {{ops: object[], totalUnits: number, stats: object}}
  */
-export function planPlot(input, { limits, settings, canvas = CANVAS }) {
+export function planPlot(input, { limits, settings, canvas = CANVAS, startUnit = 0 }) {
   const groups = input.length && input[0] && !Array.isArray(input[0]) && input[0].paths ? input : [{ color: null, paths: input }];
   const s = { ...SETTINGS_DEFAULTS, ...settings };
   const map = makeMapper({ limits, settings: s, canvas });
@@ -62,7 +62,8 @@ export function planPlot(input, { limits, settings, canvas = CANVAS }) {
   const used = groups.filter((g) => g.paths.some((p) => p.length > 1));
   used.forEach((g, gi) => {
     // Bei mehreren Farben vor jeder Farbe anhalten: Stift hoch, Nutzer setzt den Stift ein, dann weiter.
-    if (used.length > 1) {
+    const groupUnits = g.paths.reduce((n, p) => n + (p.length > 1 ? p.length : 0), 0);
+    if (used.length > 1 && units + groupUnits > startUnit) {
       if (!penUp) { ops.push({ op: 'pen', up: true, delay: s.penUpDelay }); penUp = true; }
       ops.push({ op: 'penChange', color: g.color, index: gi + 1, of: used.length });
     }
@@ -70,17 +71,22 @@ export function planPlot(input, { limits, settings, canvas = CANVAS }) {
       if (path.length < 2) continue;
       pathCount++;
       const start = path[0];
-      const travel = Math.hypot(start.x - cur.x, start.y - cur.y);
-      if (travel > MIN_LIFT_DISTANCE) {
+      const travelUnit = ++units;
+      // Weiterzeichnen: alles bis einschliesslich startUnit wurde schon geplottet und entfällt
+      let i0 = 1;
+      while (i0 < path.length && units + (i0 - 1) + 1 <= startUnit) i0++;
+      if (travelUnit <= startUnit && i0 >= path.length) { units += path.length - 1; cur = path[path.length - 1]; continue; }
+      const from = travelUnit <= startUnit ? path[i0 - 1] : start;
+      const travel = Math.hypot(from.x - cur.x, from.y - cur.y);
+      if (travel > MIN_LIFT_DISTANCE || (travelUnit <= startUnit && travel > SKIP_DISTANCE)) {
         if (!penUp) { ops.push({ op: 'pen', up: true, delay: s.penUpDelay }); penUp = true; lifts++; }
-        ops.push({ op: 'move', ...map.toSteps(start.x, start.y), speed: s.travelSpeed, x: start.x, y: start.y, unit: ++units });
+        ops.push({ op: 'move', ...map.toSteps(from.x, from.y), speed: s.travelSpeed, x: from.x, y: from.y, unit: travelUnit });
       } else if (travel > SKIP_DISTANCE) {
-        ops.push({ op: 'move', ...map.toSteps(start.x, start.y), speed: s.drawSpeed, x: start.x, y: start.y, unit: ++units });
-      } else {
-        ++units; // Fortschritt zählt die Anfahrt mit, auch wenn sie entfällt
+        ops.push({ op: 'move', ...map.toSteps(from.x, from.y), speed: s.drawSpeed, x: from.x, y: from.y, unit: travelUnit });
       }
+      units += i0 - 1; // übersprungene Segmente zählen mit
       if (penUp) { ops.push({ op: 'pen', up: false, delay: s.penDownDelay }); penUp = false; }
-      for (let i = 1; i < path.length; i++) {
+      for (let i = i0; i < path.length; i++) {
         const p = path[i];
         ops.push({ op: 'move', ...map.toSteps(p.x, p.y), speed: s.drawSpeed, x: p.x, y: p.y, draw: true, unit: ++units });
         drawSegs++;
@@ -92,4 +98,50 @@ export function planPlot(input, { limits, settings, canvas = CANVAS }) {
   ops.push({ op: 'home', unit: ++units });
   ops.push({ op: 'motors', on: false });
   return { ops, totalUnits: units, stats: { paths: pathCount, drawSegments: drawSegs, lifts, colors: used.length } };
+}
+
+/**
+ * Dauer eines Plans in Sekunden (ohne Wartezeit beim Stiftwechsel) und Zeitpunkt jedes Schritts.
+ * @returns {{total:number, times:number[]}} times[i] = Ende von ops[i] in s
+ */
+export function estimatePlot(plan, settings) {
+  const s = { ...SETTINGS_DEFAULTS, ...settings };
+  let pos = { pen: 0, rot: 0 }; let t = 0; const times = [];
+  for (const op of plan.ops) {
+    if (op.op === 'move') {
+      const d = Math.max(Math.abs(op.pen - pos.pen), Math.abs(op.rot - pos.rot));
+      t += d / Math.max(1, op.speed || s.drawSpeed); pos = { pen: op.pen, rot: op.rot };
+    } else if (op.op === 'pen') t += (op.delay ?? (op.up ? s.penUpDelay : s.penDownDelay)) / 1000;
+    else if (op.op === 'home') { t += Math.max(Math.abs(pos.pen), Math.abs(pos.rot)) / Math.max(1, s.travelSpeed); pos = { pen: 0, rot: 0 }; }
+    else t += 0.05; // Konfigurationsbefehle
+    times.push(t);
+  }
+  return { total: t, times };
+}
+
+/** Testlauf: Stift bleibt oben, der Plotter fährt die Ecken des Zeichenbereichs ab. */
+export function planFrame(box, { limits, settings, canvas = CANVAS }) {
+  const s = { ...SETTINGS_DEFAULTS, ...settings };
+  const map = makeMapper({ limits, settings: s, canvas });
+  const pts = [[box.x, box.y], [box.x + box.w, box.y], [box.x + box.w, box.y + box.h], [box.x, box.y + box.h], [box.x, box.y]];
+  const ops = [
+    { op: 'limits', on: true }, { op: 'servo', up: s.penUpDeg, down: s.penDownDeg }, { op: 'motors', on: true },
+    { op: 'pen', up: true, delay: s.penUpDelay, force: true },
+  ];
+  let unit = 0;
+  for (const [x, y] of pts) ops.push({ op: 'move', ...map.toSteps(x, y), speed: s.travelSpeed, x, y, unit: ++unit });
+  ops.push({ op: 'home', unit: ++unit }, { op: 'motors', on: false });
+  return { ops, totalUnits: unit, stats: { paths: 0, drawSegments: 0, lifts: 0, colors: 0 } };
+}
+
+/**
+ * Kalibrier-Testband: Strich am Anfang, eine volle Umdrehung als Linie, Strich am Ende.
+ * Schliesst sich das Band genau, liegen Anfangs- und Endstrich übereinander.
+ */
+export function bandPaths(y = CANVAS.height / 2, canvas = CANVAS) {
+  return [
+    [{ x: 0, y: y - 50 }, { x: 0, y: y + 50 }],
+    [{ x: 0, y }, { x: canvas.width, y }],
+    [{ x: canvas.width, y: y - 25 }, { x: canvas.width, y: y + 25 }],
+  ];
 }

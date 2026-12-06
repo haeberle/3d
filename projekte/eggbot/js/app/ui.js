@@ -1,6 +1,9 @@
 // Verbindet die HTML-Oberfläche mit dem AppController.
 
-import { Preview, drawThumb } from './preview.js';
+import { Preview, drawThumb, drawEgg3D } from './preview.js';
+import { FONT_LIST } from '../design/text.js';
+import { EGG_PRESETS, normalizeEgg } from '../design/egg.js';
+import { traceImage, TRACE_DEFAULTS } from '../design/trace.js';
 import { PlotState } from '../plot/runner.js';
 import { makeMapper } from '../plot/planner.js';
 import { PATTERNS, generatePattern } from '../design/patterns.js';
@@ -106,6 +109,142 @@ export function bindUi(app) {
   selField('#selR', (o, t) => app.updateObject(o.id, { t: { r: Number(t.value) } }));
   selField('#selFx', (o, t) => app.updateObject(o.id, { t: { fx: t.checked } }));
 
+  // Werkzeug-Optionen
+  $('#brushWidth').oninput = (e) => app.setToolOpt('brush', e.target.value);
+  $('#eraserSize').oninput = (e) => app.setToolOpt('eraser', e.target.value);
+
+  // Text des ausgewählten Objekts
+  $('#txtFont').replaceChildren(...FONT_LIST.map((f) => el('option', { value: f.id, textContent: f.name })));
+  const txtParam = (sel, key, num, live) => {
+    const i = $(sel);
+    let editing = false;
+    const set = (isLive) => { const o = app.selected; if (!o || o.type !== 'text') return; const v = num ? Number(i.value) : i.value; app.updateObject(o.id, { params: { [key]: v } }, { live: isLive }); };
+    if (live) {
+      i.oninput = () => { if (!editing) editing = app.beginEdit(); set(true); };
+      i.onchange = () => { if (editing) { editing = false; app.endEdit(); } };
+    } else i.onchange = () => set(false);
+  };
+  txtParam('#txtText', 'text', false, true);
+  txtParam('#txtFont', 'font', false, false);
+  txtParam('#txtAlign', 'align', false, false);
+  txtParam('#txtSize', 'size', true, true);
+  txtParam('#txtSpacing', 'spacing', true, true);
+  txtParam('#txtArc', 'arc', true, true);
+
+  // Ei-Form
+  $('#eggPreset').replaceChildren(...Object.entries(EGG_PRESETS).map(([id, e]) => el('option', { value: id, textContent: `${e.name} (${e.length} × ${e.width} mm)` })), el('option', { value: 'eigen', textContent: 'Eigene Form' }));
+  $('#eggPreset').onchange = (e) => { if (e.target.value !== 'eigen') app.setEgg({ preset: e.target.value }); };
+  const eggNum = (sel, key) => { $(sel).onchange = (e) => app.setEgg({ [key]: Number(e.target.value) }); };
+  eggNum('#eggLength', 'length'); eggNum('#eggWidth', 'width'); eggNum('#eggPoint', 'point'); eggNum('#eggCoverage', 'coverage'); eggNum('#eggPen', 'penWidth');
+  $('#eggPoint').oninput = (e) => { $('#outEggPoint').textContent = Math.round(Number(e.target.value) * 100) + ' %'; };
+  $('#eggCoverage').oninput = (e) => { $('#outEggCoverage').textContent = Math.round(Number(e.target.value) * 100) + ' %'; };
+  $('#eggPointTop').onchange = (e) => app.setEgg({ pointTop: e.target.checked });
+  $('#eggCompensate').onchange = (e) => app.setEgg({ compensate: e.target.checked });
+
+  // 3D-Ansicht
+  let show3d = false; let turn3d = 180; // 180° vorne = Mitte der Zeichenfläche
+  $('#btn3d').onclick = () => { show3d = !show3d; $('#btn3d').setAttribute('aria-pressed', String(show3d)); render(); };
+  $('#egg3dTurn').oninput = (e) => { turn3d = Number(e.target.value); draw3d(); };
+  const c3 = $('#egg3d'); let drag3 = null;
+  c3.addEventListener('pointerdown', (e) => { drag3 = { x: e.clientX, t: turn3d }; c3.setPointerCapture(e.pointerId); });
+  c3.addEventListener('pointermove', (e) => { if (!drag3) return; turn3d = ((drag3.t - (e.clientX - drag3.x) * 0.8 + 540) % 360) - 180; $('#egg3dTurn').value = turn3d; draw3d(); });
+  c3.addEventListener('pointerup', () => { drag3 = null; });
+  const draw3d = () => {
+    if (!show3d) return;
+    const s = st(); const gs = s.plotData.groups;
+    drawEgg3D(c3, s.doc.egg, gs.map((g) => g.paths), gs.map((g) => g.color.hex), turn3d);
+  };
+
+  // ---- Plotten ----
+  $('#btnSim').onclick = () => (st().sim.active && st().sim.running ? app.stopSimulation() : app.simulate(Number($('#simSpeed').value)));
+  $('#simSpeed').onchange = (e) => app.setSimSpeed(Number(e.target.value));
+  $('#btnFrame').onclick = () => app.testFrame();
+  $('#optMarks').onchange = (e) => app.setPlotOpt('marks', e.target.checked);
+  $('#optStartAt').oninput = (e) => app.setPlotOpt('startAt', Number(e.target.value));
+  $('#btnResumeLast').onclick = () => app.resumeFromLast();
+  $('#btnStartZero').onclick = () => app.setPlotOpt('startAt', 0);
+  $('#nameList').oninput = (e) => app.setNames(e.target.value);
+  $('#btnAddNameText').onclick = () => { if (!app.nameList.length) app.setNames('Name'); app.addText({ x: 1600, y: 400 }); };
+  $('#btnSeries').onclick = () => app.plotSeries();
+  $('#btnSeriesNext').onclick = () => app.seriesNext();
+  $('#btnSeriesStop').onclick = () => app.seriesCancel();
+  $('#btnBand').onclick = () => app.plotBand();
+  $('#btnBandApply').onclick = () => { const v = Number(String($('#bandMm').value).replace(',', '.')); if (app.applyBandCorrection(v)) $('#bandMm').value = ''; };
+
+  // ---- Profile ----
+  $('#btnProfileSave').onclick = () => { const n = $('#profileName').value || $('#profileSel').value; if (app.saveProfile(n)) { $('#profileName').value = ''; } };
+  $('#btnProfileLoad').onclick = () => { const n = $('#profileSel').value; if (n) app.loadProfile(n); };
+  $('#btnProfileDel').onclick = () => { const n = $('#profileSel').value; if (n && window.confirm(`Profil „${n}“ löschen?`)) app.deleteProfile(n); };
+  $('#btnProfileExport').onclick = () => download(app.profileFile($('#profileSel').value || $('#profileName').value || 'Profil'));
+  $('#btnProfileImport').onclick = () => $('#profileInput').click();
+  $('#profileInput').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) app.importProfile(await f.text(), f.name); };
+
+  // ---- Bild umwandeln ----
+  const imgDlg = $('#imgDlg'); const imgIn = $('#imageInput');
+  const io = { ...TRACE_DEFAULTS, detail: 220, height: 0.6 };
+  let srcBitmap = null; let srcName = 'Bild'; let traced = null; let work = null; let timer = 0;
+  const MODE_HINT = {
+    logo: 'Für Logos, Scherenschnitte und Silhouetten: zeichnet die Umrisse dunkler Flächen, auf Wunsch mit Schraffur gefüllt.',
+    linien: 'Für Strichzeichnungen und Ausmalbilder: folgt der Mitte jeder Linie, damit sie nur einmal gezeichnet wird.',
+    foto: 'Für Fotos: Schraffur, die in dunklen Bereichen dichter wird. Gut für kontrastreiche Bilder.',
+  };
+  $('#btnImage').onclick = () => { imgDlg.showModal(); if (!srcBitmap) imgIn.click(); renderImg(); };
+  $('#imgPick').onclick = () => imgIn.click();
+  $('#imgClose').onclick = () => imgDlg.close();
+  imgIn.onchange = async () => {
+    const f = imgIn.files[0]; imgIn.value = ''; if (!f) return;
+    try { srcBitmap = await createImageBitmap(f); srcName = f.name.replace(/\.[^.]+$/, '') || 'Bild'; $('#imgMsg').textContent = ''; }
+    catch { srcBitmap = null; $('#imgMsg').textContent = `„${f.name}“ konnte nicht gelesen werden.`; }
+    prepare(); schedule();
+  };
+  const prepare = () => {
+    if (!srcBitmap) { work = null; return; }
+    const k = Math.min(1, io.detail / Math.max(srcBitmap.width, srcBitmap.height));
+    const w = Math.max(8, Math.round(srcBitmap.width * k)); const h = Math.max(8, Math.round(srcBitmap.height * k));
+    const c = new OffscreenCanvas(w, h); const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(srcBitmap, 0, 0, w, h);
+    work = g.getImageData(0, 0, w, h);
+  };
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(runTrace, 120); renderImg(); };
+  const runTrace = () => {
+    if (!work) { traced = null; renderImg(); return; }
+    const t0 = performance.now();
+    traced = traceImage(work, io);
+    const segs = traced.groups.reduce((s, g) => s + g.paths.reduce((a, p) => a + p.length - 1, 0), 0);
+    $('#imgInfo').textContent = `${work.width} × ${work.height} Pixel · ${traced.groups.length} Farbe(n) · ${segs} Segmente · ${Math.round(performance.now() - t0)} ms`;
+    $('#imgMsg').textContent = segs > 40000 ? 'Sehr viele Linien – das dauert lange. Weniger Details oder grösseren Schraffur-Abstand wählen.' : (segs ? '' : 'Keine Linien gefunden. Empfindlichkeit oder Helligkeit ändern.');
+    renderImg();
+  };
+  const renderImg = () => {
+    $$('[data-imgmode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.imgmode === io.mode)));
+    $$('#imgDlg [data-for]').forEach((l) => { l.hidden = !l.dataset.for.split(' ').includes(io.mode); });
+    $('#imgModeHint').textContent = MODE_HINT[io.mode];
+    $('#imgApply').disabled = !traced?.groups.length;
+    const outs = { Thr: Math.round(io.threshold * 100) + ' %', Bright: (io.brightness > 0 ? '+' : '') + Math.round(io.brightness * 100) + ' %', Tones: io.tones, Hatch: io.hatch + ' px', Detail: io.detail + ' px', Speck: io.despeckle + ' px', Smooth: io.smooth, Height: Math.round(io.height * 100) + ' %' };
+    for (const [k, v] of Object.entries(outs)) $('#outImg' + k).textContent = v;
+    const c = $('#imgCanvas'); const dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth || 360; const h = c.clientHeight || 300;
+    c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    if (!work) return;
+    const s = Math.min(w / work.width, h / work.height); const ox = (w - work.width * s) / 2; const oy = (h - work.height * s) / 2;
+    if (srcBitmap) { g.globalAlpha = 0.18; g.drawImage(srcBitmap, ox, oy, work.width * s, work.height * s); g.globalAlpha = 1; }
+    if (!traced) return;
+    g.lineWidth = 1; g.lineJoin = 'round'; g.lineCap = 'round';
+    for (const grp of traced.groups) {
+      g.strokeStyle = grp.hex; g.beginPath();
+      for (const p of grp.paths) { g.moveTo(ox + p[0].x * s, oy + p[0].y * s); for (let i = 1; i < p.length; i++) g.lineTo(ox + p[i].x * s, oy + p[i].y * s); }
+      g.stroke();
+    }
+  };
+  $$('[data-imgmode]').forEach((b) => { b.onclick = () => { io.mode = b.dataset.imgmode; schedule(); }; });
+  const imgOpt = (sel, key, conv = Number, reprep = false) => { $(sel).oninput = (e) => { io[key] = e.target.type === 'checkbox' ? e.target.checked : conv(e.target.value); if (reprep) prepare(); schedule(); }; $(sel).onchange = $(sel).oninput; };
+  imgOpt('#imgFill', 'fill', String); imgOpt('#imgThr', 'threshold'); imgOpt('#imgBright', 'brightness'); imgOpt('#imgTones', 'tones');
+  imgOpt('#imgHatch', 'hatch'); imgOpt('#imgDetail', 'detail', Number, true); imgOpt('#imgSpeck', 'despeckle'); imgOpt('#imgSmooth', 'smooth');
+  imgOpt('#imgColors', 'colors'); imgOpt('#imgInvert', 'invert');
+  $('#imgHeight').oninput = (e) => { io.height = Number(e.target.value); renderImg(); };
+  $('#imgApply').onclick = () => { if (traced) { app.addTraced(traced, io.height, srcName); imgDlg.close(); } };
+
   // Musterauswahl mit Vorschaubildern
   const groups = { band: $('#pgBand'), motiv: $('#pgMotiv'), form: $('#pgForm') };
   for (const [id, def] of Object.entries(PATTERNS)) {
@@ -128,6 +267,8 @@ export function bindUi(app) {
     if (ctrl && e.key.toLowerCase() === 'y') { e.preventDefault(); app.redo(); return; }
     if (ctrl && e.key.toLowerCase() === 'd') { e.preventDefault(); app.duplicateSelected(); return; }
     if (e.key === 'Escape') { app.select(null); app.setTool('select'); return; }
+    const toolKey = { v: 'select', p: 'draw', b: 'brush', l: 'line', r: 'rect', c: 'ellipse', t: 'text', e: 'erase' }[e.key.toLowerCase()];
+    if (toolKey && !ctrl && !e.altKey) { app.setTool(toolKey); return; }
     if (!o) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); app.deleteSelected(); return; }
     const step = e.shiftKey ? 50 : 10;
@@ -235,7 +376,16 @@ export function bindUi(app) {
     const s = st(); const doc = s.doc; const sel = app.selected; const editable = app.editable;
     $$('fieldset[data-needs="edit"]').forEach((f) => { f.disabled = !editable; });
     $$('[data-tool]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.tool === s.tool)));
-    $('#preview').classList.toggle('tool-draw', s.tool === 'draw' && editable);
+    $('#preview').dataset.tool = editable ? s.tool : 'none';
+    $('#optBrush').hidden = s.tool !== 'brush'; $('#optEraser').hidden = s.tool !== 'erase';
+    setVal('#brushWidth', s.toolOpts.brush); $('#outBrush').textContent = `${s.toolOpts.brush} mm`;
+    setVal('#eraserSize', s.toolOpts.eraser); $('#outEraser').textContent = `${s.toolOpts.eraser}`;
+    // Ei
+    const egg = normalizeEgg(doc.egg);
+    setVal('#eggPreset', egg.preset); setVal('#eggLength', egg.length); setVal('#eggWidth', egg.width);
+    setVal('#eggPoint', egg.point); $('#outEggPoint').textContent = Math.round(egg.point * 100) + ' %';
+    setVal('#eggPointTop', egg.pointTop); setVal('#eggCoverage', egg.coverage); $('#outEggCoverage').textContent = Math.round(egg.coverage * 100) + ' %';
+    setVal('#eggPen', egg.penWidth); setVal('#eggCompensate', egg.compensate);
     $('#btnUndo').disabled = !s.canUndo; $('#btnRedo').disabled = !s.canRedo;
     setVal('#docName', doc.name || '');
 
@@ -255,6 +405,15 @@ export function bindUi(app) {
     if (sel) {
       setVal('#selName', sel.name); setVal('#selX', Math.round(sel.t.x)); setVal('#selY', Math.round(sel.t.y));
       setVal('#selS', Math.round(sel.t.s * 100)); setVal('#selR', Math.round(sel.t.r)); setVal('#selFx', sel.t.fx);
+      $('#selText').hidden = sel.type !== 'text';
+      if (sel.type === 'text') {
+        const p = sel.params;
+        setVal('#txtText', p.text); setVal('#txtFont', p.font); setVal('#txtAlign', p.align);
+        setVal('#txtSize', p.size); $('#outTxtSize').textContent = p.size;
+        setVal('#txtSpacing', p.spacing); $('#outTxtSpacing').textContent = p.spacing;
+        setVal('#txtArc', p.arc); $('#outTxtArc').textContent = `${p.arc}°`;
+        if (s.focusText === sel.id) { s.focusText = null; requestAnimationFrame(() => { const ta = $('#txtText'); ta.focus(); ta.select(); }); }
+      }
       const box = $('#selParams');
       const key = sel.id + ':' + (sel.pattern || '');
       if (box.dataset.key !== key) {
@@ -287,6 +446,8 @@ export function bindUi(app) {
     const typing = list.contains(ae) && ae.tagName === 'INPUT';
     const focusKey = list.contains(ae) ? ae.dataset.key : null;
     if (!typing) list.replaceChildren(...doc.colors.map((c, i) => {
+      const on = el('input', { type: 'checkbox', checked: !c.off, title: c.off ? 'Stift ist aus: wird nicht geplottet' : 'Stift wird geplottet' });
+      on.onchange = () => app.updateColor(c.id, { off: !on.checked });
       const pick = el('input', { type: 'color', value: c.hex, title: 'Farbe wählen' });
       pick.onchange = () => app.updateColor(c.id, { hex: pick.value });
       const name = el('input', { type: 'text', value: c.name, maxLength: 40, ariaLabel: 'Name der Farbe' });
@@ -295,7 +456,7 @@ export function bindUi(app) {
       const dn = el('button', { type: 'button', className: 'mini', textContent: '↓', title: 'Später plotten', disabled: i === doc.colors.length - 1 }); dn.onclick = () => app.moveColor(c.id, 1);
       const rm = el('button', { type: 'button', className: 'mini', textContent: '×', title: 'Farbe entfernen', disabled: doc.colors.length <= 1 }); rm.onclick = () => app.removeColor(c.id);
       up.dataset.key = c.id + ':up'; dn.dataset.key = c.id + ':down'; rm.dataset.key = c.id + ':rm';
-      return el('li', {}, pick, name, el('span', { className: 'count', textContent: counts.get(c.id) ? `${counts.get(c.id)}×` : '–' }), up, dn, rm);
+      return el('li', { className: c.off ? 'off' : '' }, on, pick, name, el('span', { className: 'count', textContent: counts.get(c.id) ? `${counts.get(c.id)}×` : '–' }), up, dn, rm);
     }));
     if (!typing && focusKey) { const b = list.querySelector(`[data-key="${focusKey}"]`); if (b && !b.disabled) b.focus(); }
 
@@ -360,7 +521,7 @@ export function bindUi(app) {
 
     // Zeichenfläche
     const pd = s.plotData; const doc = s.doc;
-    $('#drop').hidden = doc.objects.length > 0;
+    $('#drop').hidden = doc.objects.length > 0 || s.tool !== 'select';
     const info = $('#fileInfo');
     info.textContent = doc.objects.length
       ? `${doc.name}: ${doc.objects.length} Objekte, ${pd.groups.length} Farbe(n), ${pd.segments} Segmente${pd.clipped ? '. Teile ausserhalb des Stiftbereichs werden abgeschnitten' : ''}`
@@ -371,9 +532,41 @@ export function bindUi(app) {
     try { start = makeMapper({ limits: s.limits, settings: s.settings }).zeroPoint(); } catch { /* ungültige Grenzen */ }
     const ps = s.plot.state;
     const plotView = plotting || ps === PlotState.DONE || ps === PlotState.ABORTED || ps === PlotState.FAILED;
-    preview.set(plotView
-      ? { mode: 'plot', groups: pd.groups, doneUnit: ps === PlotState.DONE ? Infinity : s.plot.unit, dot: plotting && s.plot.x != null ? { x: s.plot.x, y: s.plot.y } : null, start }
-      : { mode: 'edit', doc, tool: s.tool });
+    const sim = s.sim;
+    const view = s.plot.view; const ownUnits = !view || s.plot.kind === 'band';
+    preview.set(sim.active
+      ? { mode: 'plot', groups: pd.groups, doneUnit: sim.unit, dot: sim.x != null ? { x: sim.x, y: sim.y } : null, start }
+      : plotView
+        ? { mode: 'plot', groups: view || pd.groups, doneUnit: ps === PlotState.DONE ? Infinity : ownUnits ? s.plot.unit : 0, dot: plotting && s.plot.x != null ? { x: s.plot.x, y: s.plot.y } : null, start }
+        : { mode: 'edit', doc, tool: s.tool });
+    $('#egg3dBox').hidden = !show3d;
+    if (show3d) requestAnimationFrame(draw3d);
+
+    // Reiter „Plotten“
+    const fmtDur = (sec) => (sec >= 3600 ? `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min` : sec >= 60 ? `${Math.round(sec / 60)} min` : `${Math.max(1, Math.round(sec))} s`);
+    $('#plotEstimate').textContent = pd.segments ? `Geschätzte Dauer: ${fmtDur(pd.estimate)} plus Stiftwechsel · ${pd.groups.length} Stift(e) · ${pd.segments} Segmente` : 'Noch nichts zu plotten.';
+    $('#btnSim').textContent = sim.active && sim.running ? 'Simulation stoppen' : 'Simulation starten';
+    $('#btnSim').disabled = plotting || !pd.segments;
+    setVal('#optMarks', s.plotOpts.marks);
+    setVal('#optStartAt', s.plotOpts.startAt); $('#outStartAt').textContent = s.plotOpts.startAt ? `${s.plotOpts.startAt} %` : 'Anfang';
+    $('#btnResumeLast').disabled = !(s.plot.totalUnits && s.plot.unit && (ps === PlotState.ABORTED || ps === PlotState.FAILED));
+    const names = app.nameList;
+    if (document.activeElement !== $('#nameList')) $('#nameList').value = s.names.list;
+    const hasNameText = doc.objects.some((o) => o.type === 'text' && /\{name\}/.test(o.params.text));
+    $('#nameInfo').textContent = !names.length ? '' : hasNameText ? `${names.length} Namen · Vorschau zeigt „${app.vars.name}“` : `${names.length} Namen – es fehlt noch ein Text mit {name}.`;
+    $('#btnSeries').disabled = !names.length || !hasNameText || !app.canPlot || s.series.active;
+    const se = s.series;
+    $('#noticeSeries').hidden = !(se.active && se.waiting);
+    if (se.active && se.waiting) $('#seriesText').textContent = `Ei ${se.index} von ${se.of} ist fertig. Nächstes Ei einsetzen: ${se.waiting}.`;
+    // Profile
+    const ps2 = $('#profileSel'); const keep = ps2.value;
+    const names2 = s.profiles.map((p) => p.name);
+    if (ps2.dataset.list !== names2.join('\n')) {
+      ps2.dataset.list = names2.join('\n');
+      ps2.replaceChildren(...(names2.length ? names2.map((n) => el('option', { value: n, textContent: n })) : [el('option', { value: '', textContent: '– noch keine –' })]));
+      if (names2.includes(keep)) ps2.value = keep;
+    }
+    $('#btnProfileLoad').disabled = !names2.length; $('#btnProfileDel').disabled = !names2.length;
 
     // Aktionsleiste
     $('#btnPlot').hidden = plotting; $('#btnPlot').disabled = !app.canPlot;
@@ -384,7 +577,7 @@ export function bindUi(app) {
     $('#btnLoad').disabled = plotting;
     const pct = Math.round(s.plot.progress || 0);
     $('#progress i').style.width = `${pct}%`; $('#progress').setAttribute('aria-valuenow', String(pct));
-    $('#plotStatus').textContent = (pr ? `Stiftwechsel bei ${pct} %` : null) || {
+    $('#plotStatus').textContent = (sim.active ? (sim.running ? `Simulation: ${fmtDur(sim.t)} von ${fmtDur(sim.total)}${sim.pen ? ` · Stift ${sim.pen.name}` : ''}` : `Simulation fertig: ${fmtDur(sim.total)}`) : null) || (pr ? `Stiftwechsel bei ${pct} %` : null) || {
       running: `${pct} %`, pausing: 'Pausiert nach dem aktuellen Befehl …', paused: `Pausiert bei ${pct} %`, aborting: 'Breche ab …',
     }[ps] || s.plot.message || (doc.objects.length && !app.motionReady ? 'Zum Plotten verbinden' : '');
 

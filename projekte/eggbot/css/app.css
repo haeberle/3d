@@ -176,7 +176,9 @@ input[type=range] { width: 100%; accent-color: var(--blue); }
 }
 
 /* ---------- Editor ---------- */
-.shell canvas.tool-draw { cursor: crosshair; }
+.shell canvas[data-tool="draw"], .shell canvas[data-tool="brush"], .shell canvas[data-tool="line"], .shell canvas[data-tool="rect"], .shell canvas[data-tool="ellipse"] { cursor: crosshair; }
+.shell canvas[data-tool="text"] { cursor: text; }
+.shell canvas[data-tool="erase"] { cursor: none; }
 .toolrow { display: flex; gap: 6px; align-items: center; }
 .toolrow .seg { margin-right: auto; }
 .btn.icon { min-width: 36px; padding: 4px 8px; font-size: 17px; line-height: 1; }
@@ -193,7 +195,7 @@ input[type=range] { width: 100%; accent-color: var(--blue); }
 .chip i, .pen-swatch, .dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); flex: none; display: inline-block; }
 .chip[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
 .colors, .objects { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.colors li { display: grid; grid-template-columns: 34px 1fr auto auto auto auto; gap: 4px; align-items: center; }
+.colors li { display: grid; grid-template-columns: 18px 34px 1fr auto auto auto auto; gap: 4px; align-items: center; }
 .colors input[type=color] { width: 34px; height: 30px; padding: 0; border: 1px solid var(--rule); border-radius: var(--r-s); background: none; cursor: pointer; }
 .colors input[type=text] { min-width: 0; padding: 5px 7px; border: 1px solid var(--rule); border-radius: var(--r-s); background: var(--paper); }
 .colors .count { color: var(--ink-2); font-size: 12.5px; min-width: 2.5em; text-align: right; }
@@ -269,3 +271,33 @@ input[type=range] { width: 100%; accent-color: var(--blue); }
 .group > legend .fold:focus-visible { outline: 2px solid var(--accent, #2C4BD6); outline-offset: 3px; border-radius: 3px; }
 .group.folded > :not(legend) { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .group > legend .fold::before { transition: none; } }
+
+/* ---------- Werkzeuge ---------- */
+.tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tools button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; border: 1px solid var(--rule); border-radius: var(--r-s); background: var(--paper); color: var(--ink); cursor: pointer; font-size: 12px; line-height: 1.1; }
+.tools button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tools button[data-tool="select"] svg path { fill: currentColor; stroke: none; }
+.tools button[aria-checked="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tools button:hover:not([aria-checked="true"]) { border-color: var(--ink-2); }
+.field textarea, #nameList { width: 100%; padding: 6px 8px; border: 1px solid var(--rule); border-radius: var(--r-s); background: var(--paper); color: var(--ink); font: inherit; resize: vertical; }
+.field small { color: var(--ink-2); font-size: 12px; }
+.field.inline { grid-template-columns: auto 1fr; align-items: center; }
+.colors li.off input[type=text], .colors li.off input[type=color] { opacity: .45; }
+.colors li > input[type=checkbox] { accent-color: var(--blue); width: 16px; height: 16px; margin: 0; }
+
+/* ---------- 3D-Ansicht ---------- */
+.shell { position: relative; }
+.egg3d { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 12px; padding: 10px; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-s); max-width: 560px; }
+.egg3d[hidden] { display: none; }
+.egg3d canvas { width: 200px; height: 250px; cursor: ew-resize; touch-action: none; }
+.egg3d-side { display: grid; gap: 8px; }
+.link[aria-pressed="true"] { font-weight: 600; }
+
+/* ---------- Bild umwandeln ---------- */
+.imgdlg { width: min(900px, 96vw); }
+.img-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr); gap: 16px; }
+.img-preview { display: grid; gap: 8px; align-content: start; }
+.img-preview canvas { width: 100%; aspect-ratio: 4 / 3; background: #FBF8F1; border: 1px solid var(--rule); border-radius: var(--r-s); }
+.img-opts { display: grid; gap: 10px; align-content: start; max-height: 62vh; overflow-y: auto; padding-right: 4px; }
+.img-opts [hidden] { display: none; }
+@media (max-width: 720px) { .img-layout { grid-template-columns: 1fr; } }

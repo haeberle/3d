@@ -13,3 +13,6 @@ Quelltext und Lizenzen der Firmware: https://github.com/mlaustin44/eggduino-mode
 
 Aktualisieren: im eggduino-Repository "npm run build" (bzw. den GitHub-Workflow) ausführen
 und den Inhalt von dist/ hierher kopieren. Danach die sitenav-Zeilen in index.html wieder einfügen.
+
+Schriften des Text-Werkzeugs (js/design/fonts.js): EMS Readability, EMS Allure und EMS Osmotron
+von Evil Mad Scientist Laboratories, SIL Open Font License 1.1 (https://scripts.sil.org/OFL).

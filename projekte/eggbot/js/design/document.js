@@ -4,6 +4,9 @@
 
 import { generatePattern, PATTERNS } from './patterns.js';
 import { CANVAS } from '../plot/svg.js';
+import { textPaths, fillVars, TEXT_DEFAULTS } from './text.js';
+import { FONTS } from './fonts.js';
+import { EGG_DEFAULT, normalizeEgg, compensatePaths } from './egg.js';
 
 export const PROJECT_FORMAT = 'eggduino-projekt';
 export const PROJECT_VERSION = 1;
@@ -20,7 +23,7 @@ let idCounter = 0;
 export const newId = (prefix = 'o') => `${prefix}${Date.now().toString(36)}${(idCounter++).toString(36)}`;
 
 export function emptyDoc(name = 'Neues Ei') {
-  return { format: PROJECT_FORMAT, version: PROJECT_VERSION, name, canvas: { ...CANVAS }, colors: DEFAULT_COLORS.map((c) => ({ ...c })), objects: [] };
+  return { format: PROJECT_FORMAT, version: PROJECT_VERSION, name, canvas: { ...CANVAS }, colors: DEFAULT_COLORS.map((c) => ({ ...c })), objects: [], egg: { ...EGG_DEFAULT } };
 }
 
 // ---------- Geometrie ----------
@@ -76,12 +79,21 @@ export function clipY(path, H) {
   return out.filter((q) => q.length > 1);
 }
 
+/** Bänder laufen einmal ganz ums Ei; sie werden beim Verzerrungsausgleich nicht gestreckt. */
+export function isBand(obj) {
+  return obj.type === 'pattern' && (PATTERNS[obj.pattern]?.kind === 'band' || obj.pattern === 'ring');
+}
+
 /**
  * Für den Plot: Pfade je Farbe in Palettenreihenfolge, auf den Stiftbereich beschnitten.
+ * Mit eingeschaltetem Verzerrungsausgleich werden Motive zu den Spitzen hin breiter gefahren,
+ * damit sie auf dem Ei so aussehen wie entworfen.
+ * @param {object} [opts] {vars} Platzhalter für Texte (Namensliste)
  * @returns {{groups: {color: object, paths: {x:number,y:number}[][]}[], clipped: boolean}}
  */
-export function compileDoc(doc) {
+export function compileDoc(doc, opts = {}) {
   const H = doc.canvas?.height || CANVAS.height;
+  const egg = doc.egg ? normalizeEgg(doc.egg) : null;
   let clipped = false;
   const groups = doc.colors.map((color) => ({ color, paths: [] }));
   const byId = new Map(groups.map((g) => [g.color.id, g]));
@@ -89,7 +101,10 @@ export function compileDoc(doc) {
     if (obj.hidden) continue;
     const g = byId.get(obj.color) || groups[0];
     if (!g) continue;
-    for (const p of worldPaths(obj)) {
+    const src = opts.vars && obj.type === 'text' ? { ...obj, paths: textPaths({ ...obj.params, text: fillVars(obj.params.text, opts.vars) }) } : obj;
+    let world = worldPaths(src);
+    if (egg?.compensate && !isBand(obj)) world = compensatePaths(world, egg, obj.t.x, H);
+    for (const p of world) {
       const parts = clipY(p, H);
       if (parts.length !== 1 || parts[0].length !== p.length) clipped = true;
       g.paths.push(...parts);
@@ -113,6 +128,34 @@ export function patternObject(id, params, color, at = {}) {
 export function regeneratePattern(obj, params) {
   const { params: p, paths } = generatePattern(obj.pattern, { ...obj.params, ...params });
   obj.params = p; obj.paths = paths;
+  return obj;
+}
+
+export function normalizeTextParams(p = {}) {
+  const n = (v, d, lo, hi) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
+  return {
+    text: String(p.text ?? TEXT_DEFAULTS.text).slice(0, 400),
+    font: FONTS[p.font] ? p.font : TEXT_DEFAULTS.font,
+    size: n(p.size, TEXT_DEFAULTS.size, 10, 800),
+    spacing: n(p.spacing, TEXT_DEFAULTS.spacing, -20, 100),
+    line: n(p.line, TEXT_DEFAULTS.line, 0.6, 3),
+    align: ['links', 'mitte', 'rechts'].includes(p.align) ? p.align : TEXT_DEFAULTS.align,
+    arc: n(p.arc, TEXT_DEFAULTS.arc, -300, 300),
+  };
+}
+
+/** Textobjekt; Platzhalter wie {name} werden für die Anzeige mit `vars` gefüllt. */
+export function textObject(params, color, at = {}, vars = {}) {
+  const p = normalizeTextParams(params);
+  return {
+    id: newId(), type: 'text', name: p.text.split('\n')[0].slice(0, 40) || 'Text', params: p, color,
+    paths: textPaths({ ...p, text: fillVars(p.text, vars) }), t: { x: at.x ?? CANVAS.width / 2, y: at.y ?? CANVAS.height / 2, s: 1, r: 0, fx: false },
+  };
+}
+
+export function regenerateText(obj, params, vars = {}) {
+  obj.params = normalizeTextParams({ ...obj.params, ...params });
+  obj.paths = textPaths({ ...obj.params, text: fillVars(obj.params.text, vars) });
   return obj;
 }
 
@@ -150,11 +193,11 @@ export function serializeProject(doc) {
   const round = (v) => Math.round(v * 100) / 100;
   const clean = {
     format: PROJECT_FORMAT, version: PROJECT_VERSION, name: doc.name || 'Ei', canvas: doc.canvas,
-    colors: doc.colors,
+    colors: doc.colors, egg: doc.egg ? normalizeEgg(doc.egg) : undefined,
     objects: doc.objects.map((o) => ({
       ...o,
-      // Muster werden aus den Parametern neu erzeugt; nur die übrigen Objekte brauchen Pfade
-      paths: o.type === 'pattern' ? undefined : o.paths.map((p) => p.map((q) => [round(q.x), round(q.y)])),
+      // Muster und Texte werden aus den Parametern neu erzeugt; nur die übrigen Objekte brauchen Pfade
+      paths: o.type === 'pattern' || o.type === 'text' ? undefined : o.paths.map((p) => p.map((q) => [round(q.x), round(q.y)])),
     })),
     savedAt: new Date().toISOString(),
   };
@@ -166,7 +209,7 @@ export function parseProject(text) {
   try { raw = JSON.parse(text); } catch { throw new Error('Die Projektdatei ist kein gültiges JSON.'); }
   if (raw?.format !== PROJECT_FORMAT) throw new Error('Das ist keine EggBot-Projektdatei (Format fehlt).');
   if (raw.version > PROJECT_VERSION) throw new Error(`Die Projektdatei hat Version ${raw.version}; diese Seite kennt nur Version ${PROJECT_VERSION}. Bitte Seite neu laden.`);
-  const colors = Array.isArray(raw.colors) && raw.colors.length ? raw.colors.filter((c) => c && c.id && /^#[0-9a-f]{6}$/i.test(c.hex)).map((c) => ({ id: String(c.id), name: String(c.name || 'Farbe').slice(0, 40), hex: c.hex.toLowerCase() })) : DEFAULT_COLORS.map((c) => ({ ...c }));
+  const colors = Array.isArray(raw.colors) && raw.colors.length ? raw.colors.filter((c) => c && c.id && /^#[0-9a-f]{6}$/i.test(c.hex)).map((c) => ({ id: String(c.id), name: String(c.name || 'Farbe').slice(0, 40), hex: c.hex.toLowerCase(), ...(c.off ? { off: true } : {}) })) : DEFAULT_COLORS.map((c) => ({ ...c }));
   const ids = new Set(colors.map((c) => c.id));
   const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
   const objects = [];
@@ -177,12 +220,15 @@ export function parseProject(text) {
       if (!PATTERNS[o.pattern]) continue;
       const { params, paths } = generatePattern(o.pattern, o.params || {});
       objects.push({ ...base, type: 'pattern', pattern: o.pattern, params, paths });
+    } else if (o.type === 'text') {
+      const params = normalizeTextParams(o.params);
+      objects.push({ ...base, type: 'text', params, paths: textPaths(params) });
     } else if (Array.isArray(o.paths)) {
       const paths = o.paths.map((p) => (Array.isArray(p) ? p : []).map((q) => (Array.isArray(q) ? { x: num(q[0], 0), y: num(q[1], 0) } : { x: num(q?.x, 0), y: num(q?.y, 0) }))).filter((p) => p.length > 1);
       if (paths.length) objects.push({ ...base, type: o.type === 'svg' ? 'svg' : 'drawing', paths });
     }
   }
-  return { format: PROJECT_FORMAT, version: PROJECT_VERSION, name: String(raw.name || 'Ei').slice(0, 80), canvas: { ...CANVAS }, colors, objects };
+  return { format: PROJECT_FORMAT, version: PROJECT_VERSION, name: String(raw.name || 'Ei').slice(0, 80), canvas: { ...CANVAS }, colors, objects, egg: normalizeEgg(raw.egg || EGG_DEFAULT) };
 }
 
 // ---------- SVG-Export ----------

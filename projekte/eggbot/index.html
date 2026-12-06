@@ -48,6 +48,11 @@
   Demo: Ein simulierter EggBot antwortet. Es werden keine Daten an USB-Geräte gesendet.
 </div>
 <div class="notice warn" id="noticeCompat" hidden></div>
+<div class="notice pen" id="noticeSeries" role="alert" hidden>
+  <span id="seriesText"></span>
+  <button type="button" class="btn" id="btnSeriesStop">Serie beenden</button>
+  <button type="button" class="btn primary" id="btnSeriesNext">Ei ist eingesetzt, weiter</button>
+</div>
 <div class="notice pen" id="noticePen" role="alert" hidden>
   <span class="pen-swatch" id="penSwatch"></span>
   <span id="penText"></span>
@@ -67,14 +72,26 @@
       <span id="fileInfo">Keine Datei geladen</span>
       <span id="posInfo"></span>
       <button type="button" class="link" id="btnZoomReset" hidden>Ansicht zurücksetzen</button>
+      <button type="button" class="link" id="btn3d" aria-pressed="false">3D-Ansicht</button>
+    </div>
+    <div class="egg3d" id="egg3dBox" hidden>
+      <canvas id="egg3d" aria-label="3D-Ansicht des bemalten Eis, zum Drehen ziehen"></canvas>
+      <div class="egg3d-side">
+        <b>So sieht es auf dem Ei aus</b>
+        <p class="hint">Ziehen oder Regler: Ei drehen. Gezeigt wird, was geplottet wird – mit Ei-Form, Bildhöhe und Verzerrungsausgleich aus „Motiv → Ei“.</p>
+        <input type="range" id="egg3dTurn" min="-180" max="180" value="180" aria-label="Ei drehen">
+      </div>
     </div>
     <input type="file" id="fileInput" accept=".svg,image/svg+xml" multiple hidden>
     <input type="file" id="projectInput" accept=".json,.eggbot.json,application/json" hidden>
+    <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+    <input type="file" id="profileInput" accept=".json,application/json" hidden>
   </section>
 
   <aside class="panel">
     <nav class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-tab="design">Motiv</button>
+      <button role="tab" aria-selected="false" data-tab="plot">Plotten</button>
       <button role="tab" aria-selected="false" data-tab="manual">Steuerung</button>
       <button role="tab" aria-selected="false" data-tab="settings">Einstellungen</button>
       <button role="tab" aria-selected="false" data-tab="log">Protokoll</button>
@@ -84,16 +101,27 @@
       <fieldset class="group" data-needs="edit">
         <legend>Werkzeug</legend>
         <div class="toolrow">
-          <div class="seg" role="radiogroup" aria-label="Werkzeug">
-            <button type="button" role="radio" data-tool="select" aria-checked="true">Auswählen</button>
-            <button type="button" role="radio" data-tool="draw" aria-checked="false">Freihand</button>
-          </div>
           <button type="button" class="btn icon" id="btnUndo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
           <button type="button" class="btn icon" id="btnRedo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
         </div>
+        <div class="tools" role="radiogroup" aria-label="Werkzeug">
+          <button type="button" role="radio" data-tool="select" aria-checked="true" title="Auswählen und verschieben (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg><span>Auswahl</span></button>
+          <button type="button" role="radio" data-tool="draw" aria-checked="false" title="Freihand: eine Linie (P)"><svg viewBox="0 0 24 24"><path d="M3 17c3-6 5 2 8-3s4-8 10-6"/></svg><span>Freihand</span></button>
+          <button type="button" role="radio" data-tool="brush" aria-checked="false" title="Pinsel: breiter Strich aus mehreren Linien (B)"><svg viewBox="0 0 24 24"><path d="M3 18c3-6 5 2 8-3s4-8 10-6" stroke-width="5" opacity=".45"/><path d="M3 18c3-6 5 2 8-3s4-8 10-6"/></svg><span>Pinsel</span></button>
+          <button type="button" role="radio" data-tool="line" aria-checked="false" title="Linie (L), Umschalt: 15°-Schritte"><svg viewBox="0 0 24 24"><path d="M4 20L20 4"/></svg><span>Linie</span></button>
+          <button type="button" role="radio" data-tool="rect" aria-checked="false" title="Rechteck (R), Umschalt: Quadrat"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg><span>Rechteck</span></button>
+          <button type="button" role="radio" data-tool="ellipse" aria-checked="false" title="Kreis/Ellipse (C), Umschalt: Kreis"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6.5"/></svg><span>Kreis</span></button>
+          <button type="button" role="radio" data-tool="text" aria-checked="false" title="Text (T): klicken, wo der Text hin soll"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span>Text</span></button>
+          <button type="button" role="radio" data-tool="erase" aria-checked="false" title="Radierer (E): über Linien wischen"><svg viewBox="0 0 24 24"><path d="M9 19l-5-5 9-9 7 7-7 7zM9 19h11"/></svg><span>Radierer</span></button>
+        </div>
+        <label class="field" id="optBrush" hidden><span>Pinselbreite <output id="outBrush"></output></span><input type="range" id="brushWidth" min="1" max="12" step="0.5"></label>
+        <label class="field" id="optEraser" hidden><span>Radierer-Grösse <output id="outEraser"></output></span><input type="range" id="eraserSize" min="6" max="120" step="2"></label>
         <p class="sublabel">Stiftfarbe für neue Objekte und Freihand</p>
         <div class="colorpick" id="activeColors" role="radiogroup" aria-label="Stiftfarbe für neue Objekte"></div>
-        <button type="button" class="btn" id="btnAddSvg">Eigene SVG hinzufügen</button>
+        <div class="row2">
+          <button type="button" class="btn" id="btnAddSvg">SVG laden</button>
+          <button type="button" class="btn" id="btnImage">Bild umwandeln</button>
+        </div>
       </fieldset>
 
       <fieldset class="group sel" id="selPanel" data-needs="edit" hidden>
@@ -108,6 +136,16 @@
         <div class="row3">
           <label class="field"><span>Drehung °</span><input type="number" id="selR" step="15"></label>
           <label class="check"><input type="checkbox" id="selFx"> Spiegeln</label>
+        </div>
+        <div id="selText" class="params" hidden>
+          <label class="field"><span>Text <small>({name} = Eintrag aus der Namensliste)</small></span><textarea id="txtText" rows="2" maxlength="400"></textarea></label>
+          <div class="row2">
+            <label class="field"><span>Schrift</span><select id="txtFont"></select></label>
+            <label class="field"><span>Ausrichtung</span><select id="txtAlign"><option value="links">links</option><option value="mitte">Mitte</option><option value="rechts">rechts</option></select></label>
+          </div>
+          <label class="field"><span>Schriftgrösse <output id="outTxtSize"></output></span><input type="range" id="txtSize" min="20" max="500" step="5"></label>
+          <label class="field"><span>Zeichenabstand <output id="outTxtSpacing"></output></span><input type="range" id="txtSpacing" min="-10" max="60" step="1"></label>
+          <label class="field"><span>Bogen <output id="outTxtArc"></output></span><input type="range" id="txtArc" min="-180" max="180" step="5"></label>
         </div>
         <div id="selParams" class="params"></div>
         <div class="row2">
@@ -132,8 +170,23 @@
       </fieldset>
 
       <fieldset class="group" data-needs="edit">
+        <legend>Ei</legend>
+        <label class="field"><span>Objekt</span><select id="eggPreset"></select></label>
+        <div class="row2">
+          <label class="field"><span>Länge (mm)</span><input type="number" id="eggLength" min="10" max="200" step="1"></label>
+          <label class="field"><span>Breite (mm)</span><input type="number" id="eggWidth" min="10" max="200" step="1"></label>
+        </div>
+        <label class="field"><span>Spitze Form <output id="outEggPoint"></output></span><input type="range" id="eggPoint" min="0" max="0.4" step="0.01"></label>
+        <label class="check"><input type="checkbox" id="eggPointTop"> Spitze Seite oben im Bild</label>
+        <label class="field"><span>Bildhöhe auf dem Ei <output id="outEggCoverage"></output></span><input type="range" id="eggCoverage" min="0.3" max="0.95" step="0.01"></label>
+        <label class="field"><span>Stiftbreite (mm)</span><input type="number" id="eggPen" min="0.1" max="3" step="0.1"></label>
+        <label class="check"><input type="checkbox" id="eggCompensate"> Verzerrung ausgleichen</label>
+        <p class="hint">Zu den Spitzen hin ist das Ei schmaler; dort würde ein Motiv gestaucht. Mit Ausgleich fährt der Plotter es dort breiter, damit es auf dem Ei aussieht wie entworfen. Bänder rund ums Ei bleiben, wie sie sind. Die 3D-Ansicht zeigt das Ergebnis.</p>
+      </fieldset>
+
+      <fieldset class="group" data-needs="edit">
         <legend>Farben (Stifte)</legend>
-        <p class="hint">Geplottet wird von oben nach unten (↑ früher, ↓ später). Vor jeder Farbe hält der Plot an, damit du den Stift wechseln kannst. Die Farbe eines Objekts wählst du unter „Ausgewählt“.</p>
+        <p class="hint">Geplottet wird von oben nach unten (↑ früher, ↓ später). Vor jeder Farbe hält der Plot an, damit du den Stift wechseln kannst. Das Häkchen schaltet einen Stift für den Plot aus. Die Farbe eines Objekts wählst du unter „Ausgewählt“.</p>
         <ul class="colors" id="colorList"></ul>
         <button type="button" class="btn" id="btnAddColor">Farbe hinzufügen</button>
       </fieldset>
@@ -155,6 +208,43 @@
           <button type="button" class="btn" id="btnNew">Neuer Entwurf</button>
         </div>
         <p class="hint">Die Projektdatei (.eggbot.json) behält Objekte, Mustereinstellungen und Farben zum Weiterbearbeiten. Die SVG-Datei hat eine Ebene je Farbe und passt zum EggBot-Format 3200 × 800.</p>
+      </fieldset>
+    </div>
+
+    <div class="tab" data-pane="plot" role="tabpanel" hidden>
+      <fieldset class="group">
+        <legend>Vorschau</legend>
+        <p class="readout" id="plotEstimate"></p>
+        <div class="row2">
+          <button type="button" class="btn" id="btnSim">Simulation starten</button>
+          <label class="field inline"><span>Tempo</span><select id="simSpeed"><option value="5">5×</option><option value="20" selected>20×</option><option value="60">60×</option><option value="200">200×</option></select></label>
+        </div>
+        <p class="hint">Die Simulation zeigt in der Vorschau, in welcher Reihenfolge der Plotter zeichnet – ohne Gerät.</p>
+      </fieldset>
+      <fieldset class="group" data-needs="motion">
+        <legend>Testlauf</legend>
+        <button type="button" class="btn" id="btnFrame">Rahmen abfahren (Stift oben)</button>
+        <p class="hint">Der Plotter fährt mit angehobenem Stift einmal um die Zeichnung. So siehst du, ob sie richtig auf dem Ei sitzt.</p>
+      </fieldset>
+      <fieldset class="group" data-needs="edit">
+        <legend>Optionen</legend>
+        <label class="check"><input type="checkbox" id="optMarks"> Ausrichtmarke mit jedem Stift (Kreuz oben links)</label>
+        <label class="field"><span>Weiterzeichnen ab <output id="outStartAt"></output></span><input type="range" id="optStartAt" min="0" max="99" step="0.5"></label>
+        <div class="row2">
+          <button type="button" class="btn" id="btnResumeLast">Ab letztem Abbruch</button>
+          <button type="button" class="btn" id="btnStartZero">Von vorn</button>
+        </div>
+        <p class="hint">Für ein schon teilweise bemaltes Ei: Ei wie beim ersten Mal einsetzen (Ausrichtmarke hilft), dann ab der Stelle weiterplotten, an der abgebrochen wurde.</p>
+      </fieldset>
+      <fieldset class="group" data-needs="edit">
+        <legend>Namensliste</legend>
+        <label class="field"><span>Ein Name pro Zeile</span><textarea id="nameList" rows="5" placeholder="Anna&#10;Ben&#10;Clara"></textarea></label>
+        <p class="hint">Ein Text mit <b>{name}</b> wird für jedes Ei durch den nächsten Namen ersetzt. Nach jedem Ei hält der Plotter an, bis das nächste eingesetzt ist.</p>
+        <div class="row2">
+          <button type="button" class="btn" id="btnAddNameText">Text {name} einfügen</button>
+          <button type="button" class="btn primary" id="btnSeries">Alle Namen plotten</button>
+        </div>
+        <p class="readout" id="nameInfo"></p>
       </fieldset>
     </div>
 
@@ -201,6 +291,17 @@
       </fieldset>
 
       <fieldset class="group" data-needs="motion">
+        <legend>Testband</legend>
+        <p class="hint">Zeichnet einen Strich, eine Linie einmal rund ums Ei und einen kürzeren Endstrich. Liegen beide Striche genau aufeinander, stimmt die Umdrehung.</p>
+        <button type="button" class="btn" id="btnBand">Testband zeichnen</button>
+        <div class="row2">
+          <label class="field"><span>Abstand der Striche (mm)</span><input type="number" id="bandMm" step="0.5" placeholder="z. B. 1,5"></label>
+          <button type="button" class="btn" id="btnBandApply">Ausgleichen</button>
+        </div>
+        <p class="hint">Plus = Lücke (Endstrich vor dem Anfangsstrich), Minus = Überlappung. Danach Testband erneut zeichnen.</p>
+      </fieldset>
+
+      <fieldset class="group" data-needs="motion">
         <legend>Kalibrierung</legend>
         <p class="hint">Für Fortgeschrittene. Einfacher geht es mit „Stift ausrichten …“ oben.</p>
         <div class="row2">
@@ -221,6 +322,23 @@
 
     <div class="tab" data-pane="settings" role="tabpanel" hidden>
       <fieldset class="group">
+        <legend>Profile</legend>
+        <p class="hint">Ein Profil merkt sich Servo, Geschwindigkeit, Stiftgrenzen, Ei-Form und Stifte – z. B. eins für Hühnereier und eins für Styroporeier.</p>
+        <label class="field"><span>Gespeicherte Profile</span><select id="profileSel"></select></label>
+        <div class="row2">
+          <button type="button" class="btn" id="btnProfileLoad">Laden</button>
+          <button type="button" class="btn danger" id="btnProfileDel">Löschen</button>
+        </div>
+        <div class="row2">
+          <label class="field"><span>Name</span><input type="text" id="profileName" maxlength="60" placeholder="z. B. Hühnerei"></label>
+          <button type="button" class="btn" id="btnProfileSave">Speichern</button>
+        </div>
+        <div class="row2">
+          <button type="button" class="btn" id="btnProfileExport">Als Datei exportieren</button>
+          <button type="button" class="btn" id="btnProfileImport">Datei importieren</button>
+        </div>
+      </fieldset>
+      <fieldset class="group">
         <legend>Stift-Servo</legend>
         <label class="field"><span>Oben <output data-out="penUpDeg"></output></span><input type="range" min="0" max="180" data-set="penUpDeg"></label>
         <label class="field"><span>Unten <output data-out="penDownDeg"></output></span><input type="range" min="0" max="180" data-set="penDownDeg"></label>
@@ -239,7 +357,9 @@
         <label class="field"><span>Kurvengenauigkeit <output data-out="smoothness"></output></span><input type="range" min="0.1" max="5" step="0.1" data-set="smoothness"></label>
         <p class="hint">Kleiner = glattere Kurven, mehr Segmente. Gilt für neu hinzugefügte SVG-Dateien.</p>
         <label class="field"><span>Schritte für eine Eiumdrehung</span>
-          <select data-set="rotStepsPerRev"><option value="3200">3200 (16-fach Mikroschritt)</option><option value="6400">6400 (32-fach, nur MS1-Jumper)</option></select></label>
+          <input type="number" min="400" max="40000" step="1" data-set="rotStepsPerRev" list="rotPresets"></label>
+        <datalist id="rotPresets"><option value="3200">16-fach Mikroschritt</option><option value="6400">32-fach</option></datalist>
+        <p class="hint">Standard 3200. Das Testband unter „Steuerung“ rechnet den genauen Wert aus.</p>
         <label class="check"><input type="checkbox" data-set="reversePen"> Stiftmotor umkehren</label>
         <label class="check"><input type="checkbox" data-set="reverseRot"> Eimotor umkehren</label>
       </fieldset>
@@ -260,6 +380,45 @@
   <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><i></i></div>
   <span class="bar-status" id="plotStatus" aria-live="polite"></span>
 </footer>
+
+<dialog class="setup imgdlg" id="imgDlg" aria-labelledby="imgTitle">
+  <div class="setup-inner">
+    <header>
+      <h2 id="imgTitle">Bild umwandeln</h2>
+      <button class="close" type="button" aria-label="Schliessen" id="imgClose">×</button>
+    </header>
+    <div class="img-layout">
+      <div class="img-preview">
+        <canvas id="imgCanvas" aria-label="Vorschau der umgewandelten Linien"></canvas>
+        <p class="hint" id="imgInfo">PNG, JPG oder WebP wählen. Das Bild bleibt auf diesem Rechner.</p>
+        <button type="button" class="btn" id="imgPick">Bild wählen …</button>
+      </div>
+      <div class="img-opts">
+        <div class="seg" role="radiogroup" aria-label="Art des Bildes">
+          <button type="button" role="radio" data-imgmode="logo" aria-checked="true">Logo</button>
+          <button type="button" role="radio" data-imgmode="linien" aria-checked="false">Linien</button>
+          <button type="button" role="radio" data-imgmode="foto" aria-checked="false">Foto</button>
+        </div>
+        <p class="hint" id="imgModeHint"></p>
+        <label class="field" data-for="logo"><span>Darstellung</span><select id="imgFill"><option value="umriss">nur Umriss</option><option value="flaeche">nur Fläche (Schraffur)</option><option value="beides">Umriss und Fläche</option></select></label>
+        <label class="field"><span>Empfindlichkeit <output id="outImgThr"></output></span><input type="range" id="imgThr" min="0.05" max="0.95" step="0.01" value="0.5"></label>
+        <label class="field"><span>Helligkeit <output id="outImgBright"></output></span><input type="range" id="imgBright" min="-0.5" max="0.5" step="0.02" value="0"></label>
+        <label class="field" data-for="foto"><span>Tonstufen <output id="outImgTones"></output></span><input type="range" id="imgTones" min="2" max="6" step="1" value="4"></label>
+        <label class="field" data-for="logo foto"><span>Schraffur-Abstand <output id="outImgHatch"></output></span><input type="range" id="imgHatch" min="2" max="16" step="0.5" value="4"></label>
+        <label class="field"><span>Details <output id="outImgDetail"></output></span><input type="range" id="imgDetail" min="80" max="500" step="10" value="220"></label>
+        <label class="field"><span>Flecken entfernen <output id="outImgSpeck"></output></span><input type="range" id="imgSpeck" min="0" max="80" step="1" value="6"></label>
+        <label class="field" data-for="logo linien"><span>Glätten <output id="outImgSmooth"></output></span><input type="range" id="imgSmooth" min="0" max="3" step="1" value="1"></label>
+        <label class="field" data-for="logo foto"><span>Farben erkennen</span><select id="imgColors"><option value="0">aus (ein Stift)</option><option value="2">2 Farben</option><option value="3">3 Farben</option><option value="4">4 Farben</option><option value="5">5 Farben</option><option value="6">6 Farben</option></select></label>
+        <label class="check"><input type="checkbox" id="imgInvert"> Hell und dunkel tauschen</label>
+        <label class="field"><span>Höhe auf dem Ei <output id="outImgHeight"></output></span><input type="range" id="imgHeight" min="0.1" max="1" step="0.05" value="0.6"></label>
+      </div>
+    </div>
+    <p class="setup-msg" id="imgMsg" aria-live="polite"></p>
+    <footer class="setup-actions">
+      <button type="button" class="btn primary" id="imgApply" disabled>Auf das Ei setzen</button>
+    </footer>
+  </div>
+</dialog>
 
 <dialog class="setup calib" id="calib" aria-labelledby="calTitle">
   <div class="setup-inner">

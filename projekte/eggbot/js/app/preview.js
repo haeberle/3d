@@ -7,6 +7,11 @@ import { CANVAS } from '../plot/svg.js';
 import { MIN_LIFT_DISTANCE } from '../plot/planner.js';
 import { objectMatrix, invert, bbox, worldPaths } from '../design/document.js';
 import { simplify } from '../plot/optimize.js';
+import { normalizeEgg, surfacePoint, radiusAt, axialAt, densify } from '../design/egg.js';
+import { shapePaths } from './shapes.js';
+
+const STROKE_TOOLS = new Set(['draw', 'brush']);
+const SHAPE_TOOLS = new Set(['line', 'rect', 'ellipse']);
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const RULER = '#55616A'; const SEL = '#2C4BD6';
@@ -54,6 +59,7 @@ export class Preview {
     c.addEventListener('pointermove', (e) => this._move(e));
     c.addEventListener('pointerup', (e) => this._up(e));
     c.addEventListener('pointercancel', (e) => this._up(e));
+    c.addEventListener('pointerleave', () => { this.hover = null; this.request(); });
     c.addEventListener('dblclick', () => this.resetView());
   }
 
@@ -63,7 +69,10 @@ export class Preview {
     c: {
       if (d?.mode !== 'edit') break c;
       this.canvas.setPointerCapture(e.pointerId);
-      if (d.tool === 'draw') { this.stroke = [p]; return; }
+      if (STROKE_TOOLS.has(d.tool)) { this.stroke = [p]; return; }
+      if (SHAPE_TOOLS.has(d.tool)) { this.shape = { kind: d.tool, a: p, b: p, shift: e.shiftKey }; return; }
+      if (d.tool === 'erase') { this.erasing = [p]; this.request(); return; }
+      if (d.tool === 'text') { this.app.addText(p); return; }
       const sel = this.app.selected;
       const h = sel && this._handleAt(sel, e);
       if (h) { this.drag = { kind: h, id: sel.id, start: p, t0: { ...sel.t }, began: false }; return; }
@@ -82,7 +91,10 @@ export class Preview {
   }
 
   _move(e) {
+    if (this.geo && this.data?.mode === 'edit' && this.data.tool === 'erase') { this.hover = this.toWorld(e); this.request(); }
     if (this.stroke) { this.stroke.push(this.toWorld(e)); this.request(); return; }
+    if (this.shape) { this.shape.b = this.toWorld(e); this.shape.shift = e.shiftKey; this.request(); return; }
+    if (this.erasing) { this.erasing.push(this.toWorld(e)); this.request(); return; }
     const dr = this.drag; if (!dr) return;
     if (dr.kind === 'pan') { this.view.panX = dr.px + (e.clientX - dr.x); this.view.panY = dr.py + (e.clientY - dr.y); this.request(); return; }
     const p = this.toWorld(e);
@@ -112,7 +124,19 @@ export class Preview {
     if (this.stroke) {
       const pts = simplify(this.stroke, 0.8 / Math.max(0.2, this.view.zoom));
       this.stroke = null;
-      if (pts.length > 1) this.app.addDrawing([pts]);
+      if (pts.length > 1) {
+        if (this.data?.tool === 'brush') this.app.addBrushStroke(pts); else this.app.addDrawing([pts]);
+      }
+      this.request(); return;
+    }
+    if (this.shape) {
+      const sh = this.shape; this.shape = null;
+      if (Math.hypot(sh.b.x - sh.a.x, sh.b.y - sh.a.y) * this.geo.s >= 4) this.app.addShape(sh.kind, sh.a, sh.b, sh.shift);
+      this.request(); return;
+    }
+    if (this.erasing) {
+      const pts = this.erasing; this.erasing = null;
+      this.app.erase(pts, this.app.state.toolOpts.eraser);
       this.request(); return;
     }
     const dr = this.drag; this.drag = null;
@@ -217,7 +241,18 @@ export class Preview {
         g.beginPath(); g.arc(X(f.rot.x), Y(f.rot.y), 6, 0, Math.PI * 2); g.fill(); g.stroke();
         g.beginPath(); g.rect(X(f.scale.x) - 6, Y(f.scale.y) - 6, 12, 12); g.fill(); g.stroke();
       }
-      if (this.stroke) strokePaths([this.stroke], colors.get(this.app.activeColor) || '#1f2a2e', 0.9);
+      const active = colors.get(this.app.activeColor) || '#1f2a2e';
+      if (this.stroke) {
+        if (d.tool === 'brush') strokePaths([this.stroke], active, 0.35, Math.max(2, this.app.brushUnits() * s));
+        strokePaths([this.stroke], active, 0.9);
+      }
+      if (this.shape) strokePaths(shapePaths(this.shape.kind, this.shape.a, this.shape.b, this.shape.shift), active, 0.9);
+      const er = this.app.state.toolOpts.eraser;
+      if (this.erasing) strokePaths([this.erasing], '#c62828', 0.25, Math.max(2, 2 * er * s));
+      if (d.tool === 'erase' && this.hover) {
+        g.strokeStyle = '#c62828'; g.lineWidth = 1.2; g.setLineDash([3, 3]);
+        g.beginPath(); g.arc(X(this.hover.x), Y(this.hover.y), er * s, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      }
     } else if (d.groups?.length) {
       const done = d.doneUnit || 0; let unit = 0; let prev = d.start || null;
       for (const grp of d.groups) {
@@ -260,4 +295,52 @@ export function drawThumb(canvas, paths, kind) {
   g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.beginPath();
   for (const p of paths) { g.moveTo(ox + p[0].x * s, oy + p[0].y * s); for (let i = 1; i < p.length; i++) g.lineTo(ox + p[i].x * s, oy + p[i].y * s); }
   g.stroke();
+}
+
+/**
+ * 3D-Ansicht: das Ei aufrecht, die Linien so, wie sie auf der Schale liegen.
+ * @param {{x:number,y:number}[][][]} groups Pfade je Farbe in Maschinenkoordinaten
+ * @param {string[]} colors Farbe je Gruppe
+ */
+export function drawEgg3D(canvas, egg, groups, colors, turn = 0) {
+  const dpr = window.devicePixelRatio || 1; const w = canvas.clientWidth; const h = canvas.clientHeight;
+  if (!w || !h) return;
+  if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const e = normalizeEgg(egg);
+  const sc = Math.min((w * 0.86) / e.width, (h * 0.9) / e.length);
+  const cx = w / 2; const cy = h / 2;
+  // Umriss
+  const prof = [];
+  for (let i = -60; i <= 60; i++) { const u = i / 60; prof.push({ r: radiusAt(e, u), z: -u * (e.length / 2) }); }
+  const grad = g.createRadialGradient(cx - e.width * sc * 0.18, cy - e.length * sc * 0.18, 4, cx, cy, e.length * sc * 0.6);
+  grad.addColorStop(0, '#fffdf8'); grad.addColorStop(1, '#e7e0d2');
+  g.beginPath();
+  prof.forEach((q, i) => (i ? g.lineTo(cx + q.r * sc, cy - q.z * sc) : g.moveTo(cx + q.r * sc, cy - q.z * sc)));
+  for (let i = prof.length - 1; i >= 0; i--) g.lineTo(cx - prof[i].r * sc, cy - prof[i].z * sc);
+  g.closePath(); g.fillStyle = grad; g.fill(); g.strokeStyle = 'rgba(31,42,46,.45)'; g.lineWidth = 1; g.stroke();
+  // Bildbereich (oberer/unterer Rand) als feine Ellipsen
+  g.strokeStyle = 'rgba(85,97,106,.35)'; g.setLineDash([3, 4]);
+  for (const y of [0, 800]) {
+    const u = axialAt(e, y); const r = radiusAt(e, u) * sc; const z = -u * (e.length / 2);
+    g.beginPath(); g.ellipse(cx, cy - z * sc, r, r * 0.12, 0, 0, Math.PI); g.stroke();
+  }
+  g.setLineDash([]);
+  // Linien: nur die Vorderseite (y > 0 zeigt zum Betrachter)
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const lw = Math.max(1, e.penWidth * sc);
+  groups.forEach((paths, gi) => {
+    g.strokeStyle = colors[gi] || '#1f2a2e'; g.lineWidth = lw; g.beginPath();
+    for (const raw of paths) {
+      const p = densify(raw, 20); let pen = false;
+      for (let i = 0; i < p.length; i++) {
+        const a = surfacePoint(e, p[i].x, p[i].y, turn);
+        if (a.y < 0) { pen = false; continue; }
+        const X = cx + a.x * sc; const Y = cy - a.z * sc;
+        if (pen) g.lineTo(X, Y); else g.moveTo(X, Y);
+        pen = true;
+      }
+    }
+    g.stroke();
+  });
 }
