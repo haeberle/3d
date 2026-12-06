@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grove Beginner Kit – interaktive Anleitung | eberle.cc</title>
+<meta name="description" content="Interaktive Anleitung für das Grove Beginner Kit for Arduino: Platine zum Anklicken, Einrichtung mit Arduino IDE oder Codecraft, 10 Lektionen und 2 Projekte mit Simulation im Browser, Pin-Belegung.">
+<meta name="robots" content="index, follow">
+<link rel="icon" href="/projekte/grove-kit/img/board.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --paper: #EEF1EC; --panel: #F7F8F5; --shell: #FBF8F1; --ink: #1F2A2E; --ink-2: #55616A;
+  --rule: #D3D9D2; --blue: #2C4BD6; --ochre: #A86F00; --red: #B3261E; --green: #2F7D4F;
+  --pcb: #2A5DA8; --pcb-2: #3569B8; --pcb-hl: #E2B04A; --pin: #F2C14E;
+  --font: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #151A1C; --panel: #1B2124; --shell: #232B2E; --ink: #E6EAE5; --ink-2: #9BA6A3; --rule: #303A3D; --blue: #7D93FF; --ochre: #E2B04A; --red: #F2938C; --green: #7CC79A; --pcb: #234F92; --pcb-2: #2C5DA6; }
+}
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+body { background: var(--paper); color: var(--ink); font: 17px/1.6 var(--font); min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; }
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+button { font: inherit; cursor: pointer; }
+
+.page { width: 100%; max-width: 1180px; margin: 0 auto; padding: 48px 24px 64px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; flex: 1; }
+.crumbs { grid-column: 1 / -1; font-size: 0.9rem; color: var(--ink-2); }
+.crumbs a { color: inherit; }
+header.intro { grid-column: 1 / -1; max-width: 46em; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 600; line-height: 1.04; letter-spacing: -0.01em; font-stretch: condensed; }
+.intro p { margin-top: 14px; font-size: 1.1rem; color: var(--ink-2); }
+.intro .facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 20px; font-size: 0.95rem; }
+.intro .facts b { display: block; font-weight: 600; color: var(--ink); }
+.intro .facts span { color: var(--ink-2); }
+
+nav.toc { position: sticky; top: 24px; align-self: start; font-size: 0.95rem; }
+nav.toc ol { list-style: none; counter-reset: part; border-left: 2px solid var(--rule); }
+nav.toc li { counter-increment: part; }
+nav.toc a { display: block; padding: 6px 0 6px 16px; margin-left: -2px; border-left: 2px solid transparent; color: var(--ink-2); text-decoration: none; }
+nav.toc ol a::before { content: counter(part) "  "; font-weight: 600; }
+nav.toc a:hover { color: var(--ink); }
+nav.toc a.is-current { color: var(--ink); border-left-color: var(--blue); font-weight: 600; }
+nav.toc .toc-app { margin-top: 18px; padding-left: 16px; }
+.tocprog { margin: 18px 0 0 16px; font-size: 0.88rem; color: var(--ink-2); }
+.tocprog .bar { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.tocprog .bar i { display: block; height: 100%; width: 0; background: var(--green); transition: width .3s; }
+
+article { min-width: 0; }
+section.part { padding: 8px 0 40px; border-top: 1.5px solid var(--ink); scroll-margin-top: 16px; }
+section.part + section.part { margin-top: 8px; }
+.part > h2 { font-size: 2rem; font-weight: 600; line-height: 1.1; margin: 18px 0 6px; font-stretch: condensed; }
+.part > h2 small { display: block; font-size: 0.95rem; font-weight: 500; color: var(--ink-2); font-stretch: normal; margin-bottom: 2px; }
+.part > .lead { font-size: 1.08rem; max-width: 40em; }
+h3 { font-size: 1.25rem; font-weight: 600; margin: 30px 0 8px; }
+p { max-width: 42em; }
+p + p { margin-top: 10px; }
+code { font-family: var(--mono); font-size: 0.88em; }
+
+ol.steps { list-style: none; counter-reset: step; margin-top: 14px; max-width: 44em; }
+ol.steps > li { counter-increment: step; position: relative; padding: 12px 0 12px 52px; border-bottom: 1px solid var(--rule); }
+ol.steps > li:last-child { border-bottom: 0; }
+ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font-weight: 600; font-size: 0.95rem; background: var(--shell); }
+ol.steps > li.done::before { content: "✓"; background: var(--green); border-color: var(--green); color: var(--paper); }
+ol.steps > li > b:first-child { display: block; }
+.chk { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.92rem; color: var(--ink-2); cursor: pointer; min-height: 32px; }
+.chk input { width: 18px; height: 18px; accent-color: var(--green); }
+
+.callout { margin: 18px 0; padding: 14px 18px; border-left: 4px solid var(--ochre); background: var(--panel); max-width: 44em; border-radius: 0 6px 6px 0; }
+.callout.stop { border-left-color: var(--red); }
+.callout b { display: block; margin-bottom: 4px; }
+.callout ul { margin-left: 18px; }
+
+table { border-collapse: collapse; width: 100%; max-width: 46em; margin-top: 14px; font-size: 0.97rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; border-bottom: 1.5px solid var(--ink); }
+td:first-child { font-weight: 500; }
+td code { white-space: nowrap; font-weight: 600; }
+#pinBody tr { cursor: pointer; }
+#pinBody tr:hover td { color: var(--blue); }
+
+figure { margin: 20px 0; max-width: 52em; }
+figcaption { margin-top: 6px; font-size: 0.9rem; color: var(--ink-2); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 46em; }
+.pair figure { margin: 0; }
+
+/* Zeichnungen wie in der EggBot-Anleitung */
+.dia { display: block; width: 100%; height: auto; color: var(--ink); }
+.dia text { font: 13px var(--font); fill: var(--ink); }
+.dia .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.dia .part-fill { fill: var(--panel); stroke: var(--ink); stroke-width: 1.6; }
+.dia .pcb-blue { fill: #2A5DA8; stroke: var(--ink); stroke-width: 1.5; }
+.dia .knife { fill: #9AA3A8; stroke: var(--ink); stroke-width: 1.4; }
+
+/* Platine */
+.board { display: block; width: 100%; height: auto; }
+.board .base { fill: var(--pcb); stroke: var(--ink); stroke-width: 2; }
+.board .m .f { fill: var(--pcb-2); stroke: #ffffff40; stroke-width: 1.5; transition: fill .15s, stroke .15s; }
+.board.live .m { cursor: pointer; }
+.board.live .m:hover .f { fill: #3d74c6; }
+.board .m.sel .f, .board .m.hl .f { stroke: var(--pcb-hl); stroke-width: 4; }
+.board .m.sel .f { fill: #3d74c6; }
+.board .m:focus { outline: none; }
+.board .m:focus-visible .f { stroke: #fff; stroke-width: 4; }
+.board text { font-family: var(--font); font-weight: 600; fill: #fff; pointer-events: none; }
+.board .pin { font-family: var(--mono); font-size: 13px; fill: var(--pin); }
+.board .holes { fill: #183e7a; }
+.boardwrap { border: 1px solid var(--rule); border-radius: 8px; background: var(--shell); padding: 14px; }
+.info { margin-top: 14px; min-height: 120px; max-width: 46em; }
+.info h3 { margin: 0 0 4px; }
+.tag { display: inline-block; font: 600 0.85rem var(--mono); border: 1.5px solid var(--ink); border-radius: 4px; padding: 0 6px; margin-right: 8px; background: var(--shell); }
+.muted { color: var(--ink-2); }
+
+.btn { display: inline-block; padding: 8px 16px; border-radius: 4px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); text-decoration: none; min-height: 40px; }
+.btn:hover { border-color: var(--ink-2); }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+.btn.ok { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: default; }
+@media (prefers-color-scheme: dark) { .btn.primary, .btn.ok { color: #0E1320; } }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+.variant-tabs { display: inline-flex; flex-wrap: wrap; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; margin-top: 14px; }
+.variant-tabs button { font-size: 0.95rem; padding: 7px 16px; border: 0; background: var(--panel); color: var(--ink); min-height: 40px; }
+.variant-tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
+.variant-panel[hidden] { display: none; }
+
+/* Lektionen */
+.lnav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.lnav button { border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 4px; padding: 5px 11px; font-size: 0.92rem; min-height: 38px; }
+.lnav button:hover { border-color: var(--ink-2); }
+.lnav button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
+.lnav button.ok::after { content: " ✓"; color: var(--green); font-weight: 600; }
+.lesson { margin-top: 22px; padding-top: 4px; border-top: 1px solid var(--rule); }
+.lesson > h3 { font-size: 1.6rem; font-stretch: condensed; margin-top: 18px; }
+.lesson > h3 small { display: block; font-size: 0.9rem; font-weight: 500; color: var(--ink-2); font-stretch: normal; }
+.lgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; margin-top: 10px; align-items: start; }
+.mods { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.mods span { font: 600 0.82rem var(--mono); border: 1px solid var(--rule); background: var(--shell); border-radius: 4px; padding: 1px 7px; }
+.mini { margin: 12px 0; max-width: 440px; }
+.sim { margin-top: 16px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; }
+.sim h4 { font-size: 1.02rem; font-weight: 600; margin-bottom: 8px; }
+.codebox { border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; background: var(--shell); }
+.codebar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); font-size: 0.88rem; color: var(--ink-2); background: var(--panel); }
+.codebar button { border: 1px solid var(--rule); background: var(--shell); color: var(--ink); border-radius: 4px; padding: 5px 12px; min-height: 36px; font-size: 0.9rem; }
+pre.code { margin: 0; padding: 12px 14px; font: 13.5px/1.55 var(--mono); tab-size: 2; overflow: auto; max-height: 560px; color: var(--ink); }
+.c-k { color: var(--blue); font-weight: 600; } .c-t { color: var(--ochre); } .c-n { color: var(--red); } .c-s { color: var(--green); } .c-c { color: var(--ink-2); font-style: italic; } .c-f { color: var(--ink); font-weight: 600; }
+.libs { font-size: 0.92rem; color: var(--ink-2); margin-top: 10px; }
+.lessonNav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.lessonNav #mark { grid-column: 1 / -1; order: -1; }
+.lessonNav #next { justify-self: end; }
+.lessonNav #prev { justify-self: start; }
+
+/* Simulations-Elemente */
+.row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 8px 0; }
+.led { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1.5px solid var(--ink); background: radial-gradient(circle at 35% 30%, #ffb3ad, #b3261e 70%); opacity: .25; transition: opacity .08s, box-shadow .08s; }
+.led.on { opacity: 1; box-shadow: 0 0 18px 5px #e0453aaa; }
+.rng { display: grid; gap: 2px; flex: 1 1 200px; }
+.rng label { font-size: 0.88rem; color: var(--ink-2); }
+input[type=range] { width: 100%; height: 30px; accent-color: var(--blue); }
+.val { font: 600 1.05rem var(--mono); white-space: nowrap; }
+.serial { background: var(--shell); border: 1px solid var(--rule); font: 13px/1.45 var(--mono); border-radius: 6px; padding: 8px 10px; height: 140px; overflow: auto; white-space: pre; }
+.press { width: 76px; height: 76px; border-radius: 10px; background: #2b3036; border: 4px solid #c9ced8; color: #fff; font-weight: 600; touch-action: none; user-select: none; }
+.press.dn { background: #111; transform: scale(.96); }
+canvas.plot, svg.plot { width: 100%; height: 140px; display: block; background: var(--shell); border: 1px solid var(--rule); border-radius: 6px; }
+.oled { background: #000; border-radius: 4px; padding: 8px; border: 5px solid #1b1b1b; max-width: 340px; }
+.oled canvas { width: 100%; display: block; image-rendering: pixelated; }
+.txt { font: 16px var(--font); padding: 8px 10px; border-radius: 4px; border: 1px solid var(--rule); background: var(--shell); color: var(--ink); width: 100%; min-height: 42px; }
+.tilt { perspective: 600px; display: grid; place-items: center; height: 160px; }
+.tilt div { width: 140px; height: 90px; background: #2A5DA8; border: 1.5px solid var(--ink); border-radius: 8px; display: grid; place-items: center; color: #fff; font-weight: 600; transition: transform .1s; }
+.small { font-size: 0.9rem; color: var(--ink-2); }
+
+kbd { font: inherit; font-size: 0.9em; padding: 0 5px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); white-space: nowrap; }
+.ui { font-weight: 600; white-space: nowrap; }
+details { border-bottom: 1px solid var(--rule); max-width: 46em; }
+details:first-of-type { margin-top: 12px; border-top: 1px solid var(--rule); }
+summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
+details > div { padding: 0 0 14px; }
+
+footer { font-size: 0.82rem; color: var(--ink-2); text-align: center; padding: 28px 16px 36px; }
+footer a { color: inherit; }
+
+@media (max-width: 1000px) { .lgrid { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .page { grid-template-columns: 1fr; gap: 28px; }
+  nav.toc { position: static; }
+  nav.toc ol { display: flex; flex-wrap: wrap; gap: 4px 14px; border-left: 0; }
+  nav.toc a { padding: 4px 0; border-left: 0; }
+  nav.toc a.is-current { border-left: 0; text-decoration: underline; }
+  .tocprog, nav.toc .toc-app { margin-left: 0; padding-left: 0; }
+  .pair { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  table.stack thead { display: none; }
+  table.stack tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  table.stack td { border: 0; padding: 2px 0; }
+}
+@media print {
+  .sitenav, nav.toc, .sim, .lnav, .lessonNav, .codebar button, footer { display: none !important; }
+  .variant-panel[hidden] { display: block !important; }
+  .page { display: block; padding: 0; }
+  figure, ol.steps > li { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<nav class="sitenav" data-area="projekte" aria-label="Hauptnavigation">
+  <a class="sitenav-home" href="/"><i></i>eberle.cc</a>
+  <ul class="sitenav-topics">
+    <li><a href="/3d/">3D-Druck</a></li>
+    <li><a href="/minecraft/">Minecraft</a></li>
+    <li><a href="/projekte/" class="is-active" aria-current="page">Projekte</a></li>
+  </ul>
+</nav>
+
+<div class="page">
+  <p class="crumbs"><a href="/projekte/">Projekte</a> / Grove Beginner Kit</p>
+
+  <header class="intro">
+    <h1>Grove Beginner Kit for Arduino</h1>
+    <p>Ein Arduino-kompatibles Board und zehn Sensoren auf einer einzigen Platine – ohne Kabel, ohne Löten. Diese Anleitung erklärt jedes Modul, richtet die Software ein und führt durch zehn Lektionen und zwei Projekte. Jede Lektion lässt sich hier im Browser ausprobieren, bevor du den Code auf das Board lädst.</p>
+    <div class="facts">
+      <div><b>Hardware</b><span>Seeeduino Lotus (ATmega328P) und 10 Grove-Module</span></div>
+      <div><b>Programmieren</b><span>Arduino IDE oder Codecraft im Browser</span></div>
+      <div><b>Inhalt</b><span>10 Lektionen und 2 Projekte, alle zum Ausprobieren</span></div>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Inhalt">
+    <ol>
+      <li><a href="#platine">Die Platine</a></li>
+      <li><a href="#einrichtung">Einrichten</a></li>
+      <li><a href="#lektionen">Lektionen und Projekte</a></li>
+      <li><a href="#pins">Pin-Belegung</a></li>
+      <li><a href="#heraustrennen">Module heraustrennen</a></li>
+      <li><a href="#hilfe">Wenn etwas nicht klappt</a></li>
+    </ol>
+    <div class="tocprog"><span id="progTxt">0 von 13 Lektionen erledigt</span><div class="bar"><i id="progBar"></i></div></div>
+    <p class="toc-app"><a class="btn primary" href="https://ide.tinkergen.com/" rel="noopener">Codecraft öffnen</a></p>
+  </nav>
+
+  <article>
+
+    <section class="part" id="platine">
+      <h2><small>Teil 1</small>Die Platine</h2>
+      <p class="lead">In der Mitte sitzt der Seeeduino Lotus, ein Arduino-Uno-kompatibles Board mit zwölf Grove-Buchsen. Links liegen Ein- und Ausgabemodule, rechts die Sensoren. Klicke ein Modul an, um zu sehen, was es kann und an welchem Pin es hängt.</p>
+      <figure>
+        <div class="boardwrap" id="heroBoard"></div>
+        <div class="info" id="info" aria-live="polite"></div>
+      </figure>
+    </section>
+
+    <section class="part" id="einrichtung">
+      <h2><small>Teil 2</small>Einrichten</h2>
+      <p class="lead">Programmiert wird das Kit entweder mit Text-Code in der Arduino IDE oder mit Blöcken in Codecraft. Hake die Schritte ab – der Fortschritt bleibt in diesem Browser gespeichert.</p>
+      <div class="variant-tabs" role="tablist" aria-label="Programmierumgebung">
+        <button role="tab" id="tab-ide" aria-selected="true" data-p="p-ide">Arduino IDE</button>
+        <button role="tab" id="tab-cc" aria-selected="false" data-p="p-cc">Codecraft (Blöcke)</button>
+      </div>
+      <div class="variant-panel" id="p-ide" role="tabpanel">
+        <ol class="steps">
+          <li data-k="ide1"><b>Arduino IDE installieren.</b> Die aktuelle Version gibt es auf <a href="https://www.arduino.cc/en/software" rel="noopener">arduino.cc</a> für Windows, macOS und Linux.<br><label class="chk"><input type="checkbox"> erledigt</label></li>
+          <li data-k="ide2"><b>Board per Micro-USB anschliessen.</b> Unter Windows braucht es eventuell zuerst den Treiber für den USB-Seriell-Chip (CP2102 oder CH340), damit ein COM-Port erscheint. Am Mac ist meist kein Treiber nötig.<br><label class="chk"><input type="checkbox"> erledigt</label></li>
+          <li data-k="ide3"><b>Board und Port wählen.</b> <span class="ui">Werkzeuge → Board</span> → <span class="ui">Arduino Uno</span>, dann <span class="ui">Werkzeuge → Port</span> → z.&nbsp;B. <kbd>COM3</kbd> unter Windows oder <kbd>/dev/cu.*</kbd> am Mac.<br><label class="chk"><input type="checkbox"> erledigt</label></li>
+          <li data-k="ide4"><b>„Hello, world“ hochladen.</b> Code aus <a href="#lektion-0">Lektion 0</a> kopieren, <span class="ui">Hochladen</span> klicken und den Seriellen Monitor mit <kbd>9600 Baud</kbd> öffnen. Jede Sekunde erscheint „hello, world“.<br><label class="chk"><input type="checkbox"> erledigt</label></li>
+        </ol>
+      </div>
+      <div class="variant-panel" id="p-cc" role="tabpanel" hidden>
+        <ol class="steps">
+          <li data-k="cc1"><b>Codecraft öffnen.</b> <a href="https://ide.tinkergen.com/" rel="noopener">ide.tinkergen.com</a> im Browser aufrufen. Codecraft baut auf Scratch 3.0 auf: Programme entstehen aus Blöcken, die du zusammensteckst.<br><label class="chk"><input type="checkbox"> erledigt</label></li>
+          <li data-k="cc2"><b>Gerät hinzufügen.</b> In den Gerätemodus wechseln und unter „Gerät hinzufügen“ Arduino Uno wählen – oder, falls angeboten, direkt das Grove Beginner Kit.<br><label class="chk"><input type="checkbox"> erledigt</label></li>
+          <li data-k="cc3"><b>Codecraft Assistant installieren.</b> Das kleine Hilfsprogramm gibt dem Browser Zugriff auf den USB-Port. Codecraft bietet den Download an, wenn du zum ersten Mal hochlädst.<br><label class="chk"><input type="checkbox"> erledigt</label></li>
+          <li data-k="cc4"><b>Blöcke bauen und hochladen.</b> Zum Beispiel Lektion 1 nachbauen: in einer Endlosschleife „digital schreiben D4 HIGH“, 1&nbsp;s warten, „D4 LOW“, 1&nbsp;s warten. Dann <span class="ui">Hochladen</span> und den seriellen Port wählen.<br><label class="chk"><input type="checkbox"> erledigt</label></li>
+        </ol>
+        <div class="callout"><b>Tipp</b>Codecraft zeigt zu jedem Block-Programm auch den erzeugten Arduino-Code. So gelingt später der Umstieg in die Arduino IDE. Die Pins aus der <a href="#pins">Pin-Tabelle</a> gelten in beiden Welten.</div>
+      </div>
+    </section>
+
+    <section class="part" id="lektionen">
+      <h2><small>Teil 3</small>Lektionen und Projekte</h2>
+      <p class="lead">Jede Lektion nennt die beteiligten Module, erklärt das Prinzip, simuliert das Verhalten und liefert den fertigen Sketch zum Kopieren.</p>
+      <div class="lnav" id="lnav" role="tablist" aria-label="Lektionen"></div>
+      <div class="lesson" id="lesson"></div>
+    </section>
+
+    <section class="part" id="pins">
+      <h2><small>Teil 4</small>Pin-Belegung</h2>
+      <p class="lead">Ab Werk sind alle Module über die Stanzlöcher der Platine mit dem Seeeduino verbunden – Kabel brauchst du erst, wenn du ein Modul heraustrennst. Ein Klick auf eine Zeile zeigt das Modul auf der Platine.</p>
+      <table class="stack"><thead><tr><th>Modul</th><th>Schnittstelle</th><th>Pin / Adresse</th></tr></thead><tbody id="pinBody"></tbody></table>
+      <h3>Gut zu wissen</h3>
+      <p><b>Digital (D)</b> kennt nur an und aus, HIGH und LOW. <b>Analog (A)</b> liest Werte von 0 bis 1023. <b>PWM</b>, etwa an D5, erzeugt mit <code>analogWrite()</code> Zwischenwerte von 0 bis 255.</p>
+      <p><b>I²C</b> teilt sich zwei Leitungen, SDA und SCL. Die Module unterscheiden sich durch ihre Adresse. Das OLED wird oft mit der 8-Bit-Adresse <code>0x78</code> angegeben; Bibliotheken verwenden die 7-Bit-Form <code>0x3C</code>.</p>
+      <div class="callout"><b>Neuere Kits</b>Kits ab Oktober 2025 können andere Sensorvarianten haben, zum Beispiel einen DHT20 (I²C) statt des DHT11. Achte auf den Aufdruck auf deinem Modul.</div>
+    </section>
+
+    <section class="part" id="heraustrennen">
+      <h2><small>Teil 5</small>Module heraustrennen</h2>
+      <p class="lead">Willst du ein Modul anderswo einsetzen – etwa den Lichtsensor am Fenster –, löst du es aus der Platine und verbindest es mit einem Grove-Kabel wieder mit dem passenden Port.</p>
+      <div class="callout stop"><b>Vorsicht mit dem Messer</b><ul><li>Immer vom Körper weg schneiden, auf einer festen Unterlage.</li><li>Finger hinter der Klinge halten.</li><li>Kinder schneiden nur zusammen mit einer erwachsenen Person.</li></ul></div>
+      <div class="pair">
+        <figure>
+          <svg class="dia" viewBox="0 0 260 130" role="img" aria-label="Messer ritzt die Stanzlöcher zwischen zwei Modulen">
+            <rect x="12" y="24" width="104" height="84" rx="6" class="pcb-blue"/><rect x="144" y="24" width="104" height="84" rx="6" class="pcb-blue"/>
+            <g fill="var(--ink)" id="holes"></g>
+            <path d="M176 6 L136 66 L128 72 L134 62 Z" class="knife"/>
+          </svg>
+          <figcaption><b>1 · Stanzlöcher einritzen.</b> Mit einem Cutter entlang der Löcher schneiden, die das Modul mit der Platine verbinden. Beidseitig ritzen hilft.</figcaption>
+        </figure>
+        <figure>
+          <svg class="dia" viewBox="0 0 260 130" role="img" aria-label="Modul wird auf und ab bewegt und löst sich">
+            <rect x="12" y="24" width="104" height="84" rx="6" class="pcb-blue"/>
+            <g transform="rotate(10 196 66)"><rect x="146" y="24" width="104" height="84" rx="6" class="pcb-blue"/></g>
+            <path d="M232 14 v-0 M244 20 l0 -14 m-6 6 l6 -6 6 6 M244 112 l0 14 m-6 -6 l6 6 6 -6" class="ln"/>
+          </svg>
+          <figcaption><b>2 · Auf und ab bewegen.</b> Das Modul vorsichtig hin und her biegen, bis es sich löst. Dann mit einem Grove-Kabel an denselben Port anschliessen, den die <a href="#pins">Pin-Tabelle</a> nennt.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="part" id="hilfe">
+      <h2><small>Teil 6</small>Wenn etwas nicht klappt</h2>
+      <details><summary>In der Arduino IDE erscheint kein Port</summary><div><p>Unter Windows fehlt meist der USB-Treiber (CP2102 oder CH340, je nach Board-Version). Im Geräte-Manager steht das Board dann als „Unbekanntes Gerät“. Treiber installieren und das Kabel neu einstecken. Prüfe auch, ob das USB-Kabel Daten überträgt – reine Ladekabel funktionieren nicht.</p></div></details>
+      <details><summary>Hochladen schlägt fehl („not in sync“, „programmer is not responding“)</summary><div><p>Meist sind Board oder Port falsch gewählt. Stelle <span class="ui">Arduino Uno</span> ein und wähle den Port, der beim Einstecken neu erscheint. Schliesse andere Programme, die den Port belegen könnten – auch den Codecraft Assistant.</p></div></details>
+      <details><summary>Der Serielle Monitor zeigt nur wirre Zeichen</summary><div><p>Die Baudrate im Monitor muss zu <code>Serial.begin(9600)</code> passen. Unten rechts <kbd>9600 Baud</kbd> einstellen.</p></div></details>
+      <details><summary>„… .h: No such file or directory“</summary><div><p>Eine Bibliothek fehlt. Über <span class="ui">Sketch → Bibliothek einbinden → Bibliotheken verwalten</span> nach dem Namen suchen und installieren. Jede Lektion nennt die Bibliotheken, die sie braucht.</p></div></details>
+      <details><summary>Das OLED bleibt schwarz oder steht auf dem Kopf</summary><div><p>Prüfe, ob <code>u8x8.begin()</code> aufgerufen wird. Steht die Schrift auf dem Kopf, <code>u8x8.setFlipMode(1)</code> auf <code>0</code> ändern oder umgekehrt.</p></div></details>
+      <details><summary>Was ist die Demo beim ersten Einschalten?</summary><div><p>Ab Werk ist ein Demo-Programm aufgespielt. Mit dem Drehpotentiometer blätterst du durch die Sensoren, ein kurzer Tastendruck wählt aus, ein langer verlässt die Demo. LED und Buzzer bestätigen die Eingaben. Sobald du eigenen Code hochlädst, ist die Demo überschrieben.</p></div></details>
+      <p style="margin-top:18px">Weiterlesen: <a href="https://wiki.seeedstudio.com/Grove-Beginner-Kit-For-Arduino/" rel="noopener">Seeed-Wiki zum Kit</a> · <a href="https://docs.arduino.cc/language-reference/" rel="noopener">Arduino-Sprachreferenz</a> · <a href="https://ide.tinkergen.com/" rel="noopener">Codecraft</a></p>
+      <p class="small" style="margin-top:14px">Inoffizielle deutschsprachige Anleitung auf Basis der Dokumentation von Seeed Studio; ersetzt nicht die offizielle Dokumentation. Die Sketches für Lektion 7–10 und Projekt 1 wurden für diese Anleitung ergänzt. Arduino® ist eine Marke der Arduino AG, Grove und Seeeduino sind Marken von Seeed Technology.</p>
+    </section>
+
+  </article>
+</div>
+
+<footer>
+  © Sesemi GmbH · <a href="/impressum.html">Impressum &amp; Datenschutz</a>
+</footer>
+
+<script>
+{
+const store = { get(k, d) { try { const v = localStorage.getItem('grovekit-' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('grovekit-' + k, JSON.stringify(v)); } catch (e) {} } };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- Module ---------- */
+const M = {
+  led:    { n: 'LED', t: 'Digital', p: 'D4', x: 20, y: 20, w: 135, h: 130, l: 1, d: 'Eine rote Status-LED. Mit digitalWrite() schaltest du sie ein und aus; an einem PWM-Pin lässt sie sich mit analogWrite() auch dimmen.' },
+  buzzer: { n: 'Buzzer', t: 'Digital / PWM', p: 'D5', x: 165, y: 20, w: 135, h: 130, l: 4, d: 'Piezo-Summer für Töne und Signale. tone() spielt eine Frequenz, analogWrite() regelt per PWM die Lautstärke.' },
+  oled:   { n: 'OLED-Display 0,96″', t: 'I²C', p: '0x78', x: 20, y: 160, w: 280, h: 140, l: 7, d: '128 × 64 Pixel, selbstleuchtend und sehr kontrastreich (Controller SSD1315). Angesteuert mit der Bibliothek U8g2 bzw. U8x8.' },
+  button: { n: 'Taster', t: 'Digital', p: 'D6', x: 20, y: 310, w: 135, h: 130, l: 2, d: 'Liefert HIGH, solange er gedrückt ist, sonst LOW. Ideal für Eingaben.' },
+  rotary: { n: 'Drehpotentiometer', s: 'Drehpoti', t: 'Analog', p: 'A0', x: 165, y: 310, w: 135, h: 130, l: 3, d: 'Ein Drehregler: analogRead() liefert je nach Stellung 0 bis 1023.' },
+  light:  { n: 'Lichtsensor', t: 'Analog', p: 'A6', x: 600, y: 20, w: 135, h: 130, l: 5, d: 'Misst die Umgebungshelligkeit. Je heller, desto grösser der Wert (0–1023).' },
+  sound:  { n: 'Soundsensor', t: 'Analog', p: 'A2', x: 745, y: 20, w: 135, h: 130, l: 6, d: 'Misst die Lautstärke. Klatschen oder Sprechen ergibt deutliche Ausschläge.' },
+  temp:   { n: 'Temperatur & Feuchte', t: 'Digital', p: 'D3', x: 600, y: 160, w: 280, h: 140, l: 8, d: 'Misst Temperatur und relative Luftfeuchtigkeit (DHT11; neuere Kits teils DHT20 über I²C).' },
+  air:    { n: 'Luftdrucksensor', s: 'Luftdruck', t: 'I²C', p: '0x77', x: 600, y: 310, w: 135, h: 130, l: 9, d: 'BMP280: misst Luftdruck und Temperatur. Daraus lässt sich die ungefähre Höhe über Meer berechnen. Alternative Adresse 0x76.' },
+  accel:  { n: '3-Achsen-Beschleunigung', s: 'Beschleunig.', t: 'I²C', p: '0x19', x: 745, y: 310, w: 135, h: 130, l: 10, d: 'LIS3DHTR: misst Beschleunigung in X, Y und Z – also Neigung, Erschütterung und Bewegung. Die Kit-Tabelle nennt 0x63, die Bibliothek verwendet 0x19.' }
+};
+const ICON = {
+  led: (x, y) => `<circle cx="${x}" cy="${y}" r="17" fill="#d9302a" stroke="#1F2A2E" stroke-width="1.2"/><circle cx="${x - 5}" cy="${y - 6}" r="5" fill="#ffb0a8"/>`,
+  buzzer: (x, y) => `<circle cx="${x}" cy="${y}" r="24" fill="#16191d"/><circle cx="${x}" cy="${y}" r="4" fill="#555"/>`,
+  oled: (x, y) => `<rect x="${x - 70}" y="${y - 28}" width="140" height="56" rx="3" fill="#050505"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16" style="fill:#8fd8ff;font-family:Consolas,monospace">Hallo!</text>`,
+  button: (x, y) => `<rect x="${x - 20}" y="${y - 20}" width="40" height="40" rx="4" fill="#d9dde6"/><circle cx="${x}" cy="${y}" r="12" fill="#222"/>`,
+  rotary: (x, y) => `<circle cx="${x}" cy="${y}" r="22" fill="#d9dde6"/><circle cx="${x}" cy="${y}" r="15" fill="#2b2b2b"/><rect x="${x - 2}" y="${y - 15}" width="4" height="12" fill="#fff"/>`,
+  light: (x, y) => `<rect x="${x - 10}" y="${y - 10}" width="20" height="20" rx="3" fill="#F2C14E"/><path d="M${x - 6} ${y}h12" stroke="#8a5a00" stroke-width="2"/>`,
+  sound: (x, y) => `<circle cx="${x}" cy="${y}" r="15" fill="#c9ced8"/><circle cx="${x}" cy="${y}" r="9" fill="#333"/>`,
+  temp: (x, y) => `<rect x="${x - 18}" y="${y - 24}" width="36" height="48" rx="3" fill="#5aa8e2"/><g fill="#2b78b8">${[0, 1, 2, 3].map((i) => `<rect x="${x - 12}" y="${y - 18 + i * 11}" width="24" height="6"/>`).join('')}</g>`,
+  air: (x, y) => `<rect x="${x - 10}" y="${y - 10}" width="20" height="20" rx="2" fill="#c0c4cc"/><circle cx="${x + 4}" cy="${y - 4}" r="2.5" fill="#333"/>`,
+  accel: (x, y) => `<rect x="${x - 10}" y="${y - 10}" width="20" height="20" rx="2" fill="#222"/><circle cx="${x - 5}" cy="${y - 5}" r="1.6" fill="#aaa"/>`
+};
+const grove = (x, y) => `<rect x="${x}" y="${y}" width="34" height="22" rx="2" fill="#f4f4f4"/><rect x="${x + 5}" y="${y + 5}" width="24" height="10" fill="#d6d6d6"/>`;
+function boardSVG(hl = [], live = true) {
+  const holes = (x1, y1, x2, y2) => { let s = ''; const n = Math.floor(Math.hypot(x2 - x1, y2 - y1) / 11); for (let i = 1; i < n; i++) s += `<circle cx="${x1 + (x2 - x1) * i / n}" cy="${y1 + (y2 - y1) * i / n}" r="2.6"/>`; return s; };
+  let s = `<svg class="board${live ? ' live' : ''}" viewBox="0 0 900 460" role="${live ? 'group' : 'img'}" aria-label="Grove Beginner Kit: Platine mit 10 Modulen und Seeeduino Lotus">`;
+  s += `<rect x="4" y="4" width="892" height="452" rx="22" class="base"/>`;
+  s += `<g class="holes">${holes(160, 20, 160, 450)}${holes(20, 155, 300, 155)}${holes(20, 305, 300, 305)}${holes(740, 20, 740, 450)}${holes(600, 155, 880, 155)}${holes(600, 305, 880, 305)}${holes(306, 20, 306, 450)}${holes(594, 20, 594, 450)}</g>`;
+  s += `<rect x="318" y="20" width="264" height="420" rx="10" fill="#1d4a8c" stroke="#ffffff30"/>`;
+  s += `<text x="450" y="52" text-anchor="middle" font-size="22">Grove Beginner Kit</text><text x="450" y="74" text-anchor="middle" font-size="14" opacity=".8">Seeeduino Lotus</text>`;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) s += grove(352 + c * 68, 96 + r * 58);
+  s += `<g fill="#E2B04A">${Array.from({ length: 14 }, (_, i) => `<rect x="330" y="${100 + i * 17}" width="8" height="8"/><rect x="562" y="${100 + i * 17}" width="8" height="8"/>`).join('')}</g>`;
+  s += `<rect x="402" y="332" width="96" height="44" rx="3" fill="#111"/><text x="450" y="359" text-anchor="middle" font-size="12" opacity=".75">ATmega328P</text>`;
+  s += `<text x="450" y="396" text-anchor="middle" font-size="12" opacity=".8">Micro-USB</text><rect x="420" y="402" width="60" height="30" rx="4" fill="#c0c4cc"/>`;
+  for (const k in M) {
+    const m = M[k], cx = m.x + m.w / 2, cy = m.y + m.h / 2 - 10;
+    s += `<g class="m${hl.includes(k) ? ' hl' : ''}" data-m="${k}"${live ? ` tabindex="0" role="button" aria-label="${esc(m.n)}, ${m.p}"` : ''}>`;
+    s += `<rect class="f" x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}" rx="10"/>${ICON[k](cx, cy)}`;
+    s += `<text x="${m.x + 10}" y="${m.y + m.h - 12}" font-size="${m.w > 200 ? 17 : 15}">${esc(m.w < 200 && m.s ? m.s : m.n)}</text><text class="pin" x="${m.x + m.w - 10}" y="${m.y + 22}" text-anchor="end">${m.p}</text></g>`;
+  }
+  return s + '</svg>';
+}
+
+/* ---------- Platine ---------- */
+const hb = document.getElementById('heroBoard'), info = document.getElementById('info');
+hb.innerHTML = boardSVG([], true);
+function showMod(k, scroll) {
+  hb.querySelectorAll('.m').forEach((g) => g.classList.toggle('sel', g.dataset.m === k));
+  if (!k) { info.innerHTML = `<p class="muted">Klicke oder tippe auf ein Modul. Mit der Tab-Taste und Enter geht es auch per Tastatur.</p>`; return; }
+  const m = M[k];
+  info.innerHTML = `<h3>${esc(m.n)}</h3><p><span class="tag">${esc(m.p)}</span><span class="muted">${esc(m.t)}</span></p><p style="margin-top:6px">${esc(m.d)}</p><div class="actions"><a class="btn" href="#lektion-${m.l}">Zur Lektion ${m.l}</a></div>`;
+  if (scroll) document.getElementById('platine').scrollIntoView();
+}
+hb.addEventListener('click', (e) => { const g = e.target.closest('.m'); if (g) showMod(g.dataset.m); });
+hb.addEventListener('keydown', (e) => { const g = e.target.closest('.m'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showMod(g.dataset.m); } });
+showMod(null);
+
+/* ---------- Einrichten ---------- */
+const checks = store.get('steps', {});
+document.querySelectorAll('ol.steps li[data-k]').forEach((li) => {
+  const cb = li.querySelector('input'); cb.checked = !!checks[li.dataset.k]; li.classList.toggle('done', cb.checked);
+  cb.addEventListener('change', () => { checks[li.dataset.k] = cb.checked; li.classList.toggle('done', cb.checked); store.set('steps', checks); });
+});
+const tabs = document.querySelectorAll('.variant-tabs button');
+function selTab(t) { tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', on); document.getElementById(x.dataset.p).hidden = !on; }); store.set('tab', t.id); }
+tabs.forEach((t) => t.addEventListener('click', () => selTab(t)));
+const st = document.getElementById(store.get('tab', 'tab-ide')); if (st) selTab(st);
+
+/* ---------- Pins ---------- */
+const PINS = [['led', 'Digital', 'D4'], ['buzzer', 'Digital', 'D5'], ['oled', 'I²C', '0x78 (Standard)'], ['button', 'Digital', 'D6'], ['rotary', 'Analog', 'A0'], ['light', 'Analog', 'A6'], ['sound', 'Analog', 'A2'], ['temp', 'Digital', 'D3'], ['air', 'I²C', '0x77 (Standard) / 0x76 (optional)'], ['accel', 'I²C', '0x63 (Kit-Tabelle) · 0x19 (Bibliothek)']];
+const pb = document.getElementById('pinBody');
+pb.innerHTML = PINS.map(([k, t, p]) => `<tr data-m="${k}" tabindex="0"><td>${esc(M[k].n)}</td><td>${t}</td><td><code>${esc(p)}</code></td></tr>`).join('');
+pb.addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r) showMod(r.dataset.m, true); });
+pb.addEventListener('keydown', (e) => { const r = e.target.closest('tr'); if (r && e.key === 'Enter') showMod(r.dataset.m, true); });
+document.getElementById('holes').innerHTML = Array.from({ length: 7 }, (_, i) => `<circle cx="130" cy="${33 + i * 11}" r="3"/>`).join('');
+
+/* ---------- Lektionen ---------- */
+const L = [
+{ n: 0, t: 'Hello, world', m: [], goal: 'Prüfen, ob Board, Treiber und Port funktionieren.', txt: 'Das Programm schickt jede Sekunde den Text „hello, world“ über USB an den Computer. Im Seriellen Monitor (Lupe oben rechts in der IDE) siehst du die Ausgabe mit 9600 Baud. setup() läuft einmal beim Start, loop() danach endlos.', sim: 'hello', code: `void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.println("hello, world");
+  delay(1000);
+}` },
+{ n: 1, t: 'Blinken mit der LED', m: ['led'], goal: 'Einen digitalen Ausgang schalten.', txt: 'Pin D4 wird als Ausgang eingestellt und abwechselnd auf HIGH (5 V, LED an) und LOW (0 V, LED aus) gesetzt. delay(1000) wartet jeweils eine Sekunde – die LED blinkt im Sekundentakt.', sim: 'blink', code: `int ledPin = 4;
+
+void setup() {
+  pinMode(ledPin, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(ledPin, HIGH);
+  delay(1000);
+  digitalWrite(ledPin, LOW);
+  delay(1000);
+}` },
+{ n: 2, t: 'Taster schaltet LED', m: ['button', 'led'], goal: 'Einen digitalen Eingang lesen.', txt: 'Der Taster an D6 liefert HIGH, solange er gedrückt ist. Das Programm liest den Zustand mit digitalRead() und schaltet die LED an D4 entsprechend ein oder aus.', sim: 'button', code: `const int buttonPin = 6;
+const int ledPin = 4;
+int buttonState = 0;
+
+void setup() {
+  pinMode(ledPin, OUTPUT);
+  pinMode(buttonPin, INPUT);
+}
+
+void loop() {
+  buttonState = digitalRead(buttonPin);
+  if (buttonState == HIGH) {
+    digitalWrite(ledPin, HIGH);
+  } else {
+    digitalWrite(ledPin, LOW);
+  }
+}` },
+{ n: 3, t: 'Blinktempo mit dem Potentiometer', m: ['rotary', 'led'], goal: 'Einen analogen Eingang lesen.', txt: 'analogRead(A0) liefert je nach Stellung des Drehreglers 0 bis 1023. Der Wert dient direkt als Wartezeit in Millisekunden: nach links gedreht blinkt die LED hektisch, nach rechts gemächlich.', sim: 'pot', code: `int rotaryPin = A0;
+int ledPin = 4;
+int rotaryValue = 0;
+
+void setup() {
+  pinMode(ledPin, OUTPUT);
+}
+
+void loop() {
+  rotaryValue = analogRead(rotaryPin);
+  digitalWrite(ledPin, HIGH);
+  delay(rotaryValue);
+  digitalWrite(ledPin, LOW);
+  delay(rotaryValue);
+}` },
+{ n: 4, t: 'Buzzer-Lautstärke mit PWM', m: ['rotary', 'buzzer'], goal: 'PWM verstehen und map() nutzen.', txt: 'PWM schaltet einen Pin sehr schnell ein und aus. Der Anteil der Einschaltzeit, der Tastgrad, bestimmt, wie viel Energie ankommt. analogWrite() nimmt 0–255; map() rechnet den Poti-Wert 0–1023 in diesen Bereich um. Drehen heisst lauter oder leiser.', sim: 'pwm', code: `int BuzzerPin = 5;
+int Potentiometer = A0;
+
+void setup() {
+  pinMode(BuzzerPin, OUTPUT);
+}
+
+void loop() {
+  int potentioValue = analogRead(Potentiometer);
+  int value = map(potentioValue, 0, 1023, 0, 255);
+  analogWrite(BuzzerPin, value);
+}` },
+{ n: 5, t: 'Lichtsensor dimmt die LED', m: ['light', 'led'], goal: 'Sensorwerte auf einen Ausgang abbilden.', txt: 'Der Lichtsensor an A6 liefert einen Wert proportional zur Helligkeit. map() rechnet ihn auf 0–255 um, und analogWrite() gibt ihn als PWM an die LED. Jeder Messwert erscheint zusätzlich im Seriellen Monitor.', sim: 'light', code: `int sensorpin = A6;
+int ledPin = 4;
+int sensorValue = 0;
+int outputValue = 0;
+
+void setup() {
+  pinMode(ledPin, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  sensorValue = analogRead(sensorpin);
+  outputValue = map(sensorValue, 0, 1023, 0, 255);
+  Serial.println(sensorValue);
+  analogWrite(ledPin, outputValue);
+  delay(30);
+}` },
+{ n: 6, t: 'Geräuschgesteuertes Licht', m: ['sound', 'led'], goal: 'Mit einem Schwellwert entscheiden.', txt: 'Der Soundsensor an A2 misst den Schallpegel. Liegt der Wert über 200, geht die LED kurz an. Unter Werkzeuge → Serieller Plotter siehst du den Verlauf als Kurve – so wie in der Simulation.', sim: 'sound', code: `int soundPin = A2;
+int ledPin = 4;
+
+void setup() {
+  pinMode(ledPin, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int soundState = analogRead(soundPin);
+  Serial.println(soundState);
+  if (soundState > 200) {
+    digitalWrite(ledPin, HIGH);
+    delay(100);
+  } else {
+    digitalWrite(ledPin, LOW);
+  }
+}` },
+{ n: 7, t: 'Text auf dem OLED-Display', m: ['oled'], goal: 'Ein I²C-Display mit einer Bibliothek ansteuern.', txt: 'Die U8x8-Bibliothek (Teil von U8g2) teilt das Display in 16 Spalten und 8 Zeilen zu je 8 × 8 Pixeln. setCursor(spalte, zeile) setzt die Position, print() schreibt den Text.', sim: 'oled', libs: 'U8g2 (von oliver)', code: `#include <U8x8lib.h>
+
+U8X8_SSD1306_128X64_NONAME_HW_I2C u8x8(U8X8_PIN_NONE);
+
+void setup() {
+  u8x8.begin();
+  u8x8.setFlipMode(1);   // 0 = normal, 1 = um 180° gedreht
+  u8x8.setFont(u8x8_font_chroma48medium8_r);
+}
+
+void loop() {
+  u8x8.setCursor(0, 0);
+  u8x8.print("Hallo Welt!");
+  u8x8.setCursor(0, 2);
+  u8x8.print("Grove Kit");
+  delay(1000);
+}` },
+{ n: 8, t: 'Temperatur und Luftfeuchte', m: ['temp', 'oled'], goal: 'Einen Umweltsensor auslesen und anzeigen.', txt: 'Der DHT11 an D3 liefert Temperatur in °C und relative Luftfeuchte in Prozent. Das Programm liest beide Werte einmal pro Sekunde und zeigt sie auf dem OLED. Hat dein Kit einen DHT20, nimm das DHT20-Beispiel aus der Bibliothek – er hängt am I²C-Bus statt an D3.', sim: 'temp', libs: 'Grove Temperature And Humidity Sensor, U8g2', code: `#include "DHT.h"
+#include <U8x8lib.h>
+
+#define DHTPIN 3
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
+U8X8_SSD1306_128X64_NONAME_HW_I2C u8x8(U8X8_PIN_NONE);
+
+void setup() {
+  dht.begin();
+  u8x8.begin();
+  u8x8.setFlipMode(1);
+  u8x8.setFont(u8x8_font_chroma48medium8_r);
+}
+
+void loop() {
+  float temp = dht.readTemperature();
+  float humi = dht.readHumidity();
+  u8x8.setCursor(0, 0);
+  u8x8.print("Temp: ");
+  u8x8.print(temp);
+  u8x8.print("C");
+  u8x8.setCursor(0, 2);
+  u8x8.print("Feuchte: ");
+  u8x8.print(humi);
+  u8x8.print("%");
+  delay(1000);
+}` },
+{ n: 9, t: 'Luftdruck und Höhe', m: ['air'], goal: 'Aus Messwerten etwas berechnen.', txt: 'Der BMP280 misst den Luftdruck. Weil der Druck mit der Höhe abnimmt, lässt sich die ungefähre Höhe über Meer berechnen – gerechnet mit der Standardatmosphäre, 1013,25 hPa auf Meereshöhe. Das Wetter verschiebt den Druck, die Höhe bleibt darum eine Schätzung.', sim: 'air', libs: 'Grove - Barometer Sensor BMP280', code: `#include "Seeed_BMP280.h"
+#include <Wire.h>
+
+BMP280 bmp280;
+
+void setup() {
+  Serial.begin(9600);
+  if (!bmp280.init()) {
+    Serial.println("Sensor nicht gefunden!");
+  }
+}
+
+void loop() {
+  float pressure = bmp280.getPressure();     // in Pascal
+  Serial.print("Temp: ");
+  Serial.print(bmp280.getTemperature());
+  Serial.println(" C");
+  Serial.print("Druck: ");
+  Serial.print(pressure / 100.0);
+  Serial.println(" hPa");
+  Serial.print("Hoehe: ");
+  Serial.print(bmp280.calcAltitude(pressure));
+  Serial.println(" m");
+  delay(1000);
+}` },
+{ n: 10, t: 'Bewegung mit dem Beschleunigungssensor', m: ['accel'], goal: 'Lage und Bewegung im Raum erkennen.', txt: 'Der LIS3DHTR misst die Beschleunigung in X, Y und Z, angegeben in g. Liegt das Board flach, zeigt Z etwa 1 g – das ist die Erdanziehung. Kippst du es, verteilt sich dieses 1 g auf X und Y.', sim: 'accel', libs: 'Grove-3-Axis-Digital-Accelerometer-2g-to-16g-LIS3DHTR', code: `#include "LIS3DHTR.h"
+#include <Wire.h>
+
+LIS3DHTR<TwoWire> LIS;
+
+void setup() {
+  Serial.begin(9600);
+  LIS.begin(Wire, 0x19);
+  delay(100);
+  LIS.setOutputDataRate(LIS3DHTR_DATARATE_50HZ);
+}
+
+void loop() {
+  Serial.print("x: ");
+  Serial.print(LIS.getAccelerationX());
+  Serial.print("  y: ");
+  Serial.print(LIS.getAccelerationY());
+  Serial.print("  z: ");
+  Serial.println(LIS.getAccelerationZ());
+  delay(500);
+}` },
+{ n: 11, t: 'Musik-Rhythmus-Lampe', m: ['buzzer', 'led'], goal: 'Arrays und Schleifen kombinieren.', txt: 'Der Buzzer spielt eine Tonleiter, die LED blinkt im Takt. Frequenzen in Hz und Notenlängen in Millisekunden liegen in zwei Arrays; eine for-Schleife geht sie der Reihe nach durch. Ändere die Zahlen und komponiere deine eigene Melodie.', sim: 'melody', code: `int buzzerPin = 5;
+int ledPin = 4;
+
+int melodie[] = {262, 294, 330, 349, 392, 440, 494, 523};
+int dauer[]   = {250, 250, 250, 250, 250, 250, 250, 500};
+
+void setup() {
+  pinMode(buzzerPin, OUTPUT);
+  pinMode(ledPin, OUTPUT);
+}
+
+void loop() {
+  for (int i = 0; i < 8; i++) {
+    digitalWrite(ledPin, HIGH);
+    tone(buzzerPin, melodie[i], dauer[i]);
+    delay(dauer[i] / 2);
+    digitalWrite(ledPin, LOW);
+    delay(dauer[i] / 2 + 50);
+  }
+  noTone(buzzerPin);
+  delay(1000);
+}` },
+{ n: 12, t: 'Sound-Light-Schreibtischlampe', m: ['sound', 'light', 'led'], goal: 'Zwei Sensoren mit ODER verknüpfen.', txt: 'Die Lampe geht an, wenn es laut genug ist (Sound über 50) oder wenn es sehr dunkel ist (Licht unter 10). Der Operator || bedeutet „oder“.', sim: 'lamp', code: `int soundPin = A2;
+int lightPin = A6;
+int ledPin = 4;
+
+void setup() {
+  pinMode(ledPin, OUTPUT);
+}
+
+void loop() {
+  int soundState = analogRead(soundPin);
+  int lightState = analogRead(lightPin);
+  if (soundState > 50 || lightState < 10) {
+    digitalWrite(ledPin, HIGH);
+  } else {
+    digitalWrite(ledPin, LOW);
+  }
+}` }
+];
+const label = (n) => (n > 10 ? 'Projekt ' + (n - 10) : 'Lektion ' + n);
+
+const done = new Set(store.get('done', []));
+const lnav = document.getElementById('lnav'), lessonEl = document.getElementById('lesson');
+function renderNav(cur) {
+  lnav.innerHTML = L.map((l) => `<button role="tab" data-n="${l.n}" class="${l.n === cur ? 'on ' : ''}${done.has(l.n) ? 'ok' : ''}" aria-selected="${l.n === cur}" title="${esc(l.t)}">${label(l.n)}</button>`).join('');
+  document.getElementById('progBar').style.width = Math.round(done.size / L.length * 100) + '%';
+  document.getElementById('progTxt').textContent = `${done.size} von ${L.length} Lektionen erledigt`;
+}
+lnav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) location.hash = 'lektion-' + b.dataset.n; });
+
+function hl(code) {
+  const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|(#include|#define)|\b(void|int|float|const|if|else|for|return)\b|\b(HIGH|LOW|OUTPUT|INPUT|A\d)\b|\b(\d+(?:\.\d+)?)\b|\b([a-zA-Z_]\w*)(?=\s*\()/gm;
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) { out += esc(code.slice(last, m.index)); const c = m[1] ? 'c' : m[2] ? 's' : (m[3] || m[4]) ? 'k' : m[5] ? 't' : m[6] ? 'n' : 'f'; out += `<span class="c-${c}">${esc(m[0])}</span>`; last = re.lastIndex; }
+  return out + esc(code.slice(last));
+}
+
+let stopSim = () => {};
+function openLesson(n, scroll) {
+  const l = L.find((x) => x.n === n) || L[0];
+  stopSim(); renderNav(l.n); store.set('last', l.n);
+  lessonEl.innerHTML = `
+    <h3><small>${label(l.n)}</small>${esc(l.t)}</h3>
+    <div class="lgrid">
+      <div>
+        <p><b>Ziel:</b> ${esc(l.goal)}</p>
+        ${l.m.length ? `<div class="mods">${l.m.map((k) => `<span>${esc(M[k].n)} · ${esc(M[k].p)}</span>`).join('')}</div><div class="mini">${boardSVG(l.m, false)}</div>` : ''}
+        <p>${esc(l.txt)}</p>
+        <div class="sim" id="sim"></div>
+      </div>
+      <div>
+        <div class="codebox"><div class="codebar"><span>${label(l.n)} · Arduino-Sketch</span><button type="button" id="copy">Code kopieren</button></div><pre class="code"><code>${hl(l.code)}</code></pre></div>
+        <p class="libs">${l.libs ? `Bibliotheken (Sketch → Bibliothek einbinden → Bibliotheken verwalten): <b>${esc(l.libs)}</b>` : 'Keine zusätzlichen Bibliotheken nötig.'}</p>
+        <div class="lessonNav">
+          <button class="btn" id="prev" ${l.n === 0 ? 'disabled' : ''}>← Zurück</button>
+          <button class="btn ${done.has(l.n) ? 'ok' : 'primary'}" id="mark">${done.has(l.n) ? '✓ Erledigt' : 'Als erledigt markieren'}</button>
+          <button class="btn" id="next" ${l.n === L.length - 1 ? 'disabled' : ''}>Weiter →</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('copy').onclick = (e) => {
+    const b = e.target;
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents(lessonEl.querySelector('pre code')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Markiert – Strg+C drücken'; };
+    try { navigator.clipboard.writeText(l.code).then(() => { b.textContent = 'Kopiert ✓'; }, fallback); } catch (err) { fallback(); }
+    setTimeout(() => { b.textContent = 'Code kopieren'; }, 2500);
+  };
+  document.getElementById('prev').onclick = () => { location.hash = 'lektion-' + (l.n - 1); };
+  document.getElementById('next').onclick = () => { location.hash = 'lektion-' + (l.n + 1); };
+  document.getElementById('mark').onclick = () => {
+    done.has(l.n) ? done.delete(l.n) : done.add(l.n); store.set('done', [...done]);
+    const b = document.getElementById('mark'); b.className = 'btn ' + (done.has(l.n) ? 'ok' : 'primary'); b.textContent = done.has(l.n) ? '✓ Erledigt' : 'Als erledigt markieren'; renderNav(l.n);
+  };
+  stopSim = SIM[l.sim](document.getElementById('sim')) || (() => {});
+  if (scroll) lessonEl.scrollIntoView({ block: 'start' });
+}
+
+/* ---------- Simulationen ---------- */
+let actx = null;
+function ac() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; } catch (e) { return null; } }
+const rng = (id, lab, min, max, v, step = 1) => `<div class="rng"><label for="${id}">${lab}</label><input type="range" id="${id}" min="${min}" max="${max}" value="${v}" step="${step}"></div>`;
+const head = (t) => `<h4>Ausprobieren: ${t}</h4>`;
+function serialBox(el) { const s = el.querySelector('.serial'); return (t) => { s.textContent += t + '\n'; const ls = s.textContent.split('\n'); if (ls.length > 60) s.textContent = ls.slice(-60).join('\n'); s.scrollTop = s.scrollHeight; }; }
+function plot(cv, vals, thr, max = 1023) {
+  const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; if (!r.width) return;
+  cv.width = r.width * d; cv.height = r.height * d; const g = cv.getContext('2d'); g.scale(d, d); const W = r.width, H = r.height, cs = getComputedStyle(document.documentElement);
+  if (thr != null) { const y = H - thr / max * H; g.strokeStyle = cs.getPropertyValue('--red'); g.setLineDash([5, 5]); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); g.fillStyle = g.strokeStyle; g.font = '12px ' + cs.getPropertyValue('--font'); g.fillText('Schwelle ' + thr, 6, y - 4); }
+  g.strokeStyle = cs.getPropertyValue('--blue'); g.lineWidth = 2; g.beginPath(); vals.forEach((v, i) => { const x = i / (vals.length - 1) * W, y = H - v / max * H; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+}
+function oledDraw(c, lines) { const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#8fd8ff'; g.font = 'bold 15px Consolas, ui-monospace, monospace'; g.textBaseline = 'top'; lines.forEach(([col, row, s]) => [...s].forEach((ch, i) => { if (col + i < 16) g.fillText(ch, (col + i) * 16 + 2, row * 16 + 1); })); }
+
+const SIM = {
+  hello(el) { el.innerHTML = head('Serieller Monitor') + `<div class="serial"></div><p class="small">So erscheint die Ausgabe im Seriellen Monitor (9600 Baud).</p>`; const w = serialBox(el); w('hello, world'); const t = setInterval(() => w('hello, world'), 1000); return () => clearInterval(t); },
+  blink(el) { el.innerHTML = head('LED an D4') + `<div class="row"><div class="led" id="sl"></div><span class="val" id="sv">LOW</span></div>`; const led = el.querySelector('#sl'), v = el.querySelector('#sv'); let on = false; const t = setInterval(() => { on = !on; led.classList.toggle('on', on); v.textContent = on ? 'HIGH' : 'LOW'; }, 1000); return () => clearInterval(t); },
+  button(el) {
+    el.innerHTML = head('Taster gedrückt halten') + `<div class="row"><button class="press" id="pb" type="button">D6</button><div class="led" id="sl"></div><span class="val" id="sv">LOW</span></div><p class="small">Mit Maus, Finger oder Leertaste gedrückt halten.</p>`;
+    const b = el.querySelector('#pb'), led = el.querySelector('#sl'), v = el.querySelector('#sv'); const set = (on) => { led.classList.toggle('on', on); b.classList.toggle('dn', on); v.textContent = on ? 'HIGH' : 'LOW'; };
+    b.addEventListener('pointerdown', (e) => { try { b.setPointerCapture(e.pointerId); } catch (er) {} set(true); }); ['pointerup', 'pointercancel'].forEach((x) => b.addEventListener(x, () => set(false)));
+    b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); set(true); } }); b.addEventListener('keyup', () => set(false));
+  },
+  pot(el) { el.innerHTML = head('Drehregler an A0') + `<div class="row"><div class="led" id="sl"></div>${rng('pr', 'analogRead(A0) = Wartezeit in ms', 50, 1023, 500)}<span class="val" id="sv">500</span></div>`; const led = el.querySelector('#sl'), r = el.querySelector('#pr'), v = el.querySelector('#sv'); let on = false, t; const tick = () => { on = !on; led.classList.toggle('on', on); t = setTimeout(tick, +r.value); }; tick(); r.oninput = () => { v.textContent = r.value; }; return () => clearTimeout(t); },
+  pwm(el) {
+    el.innerHTML = head('PWM-Signal an D5') + `<div class="row">${rng('pr', 'Poti A0 (0–1023)', 0, 1023, 512)}<span class="val" id="sv">128</span></div><svg class="plot" id="wv" viewBox="0 0 400 120" preserveAspectRatio="none"></svg><div class="row"><button class="btn" id="snd" type="button">Ton an</button><span class="small" id="dt"></span></div>`;
+    const r = el.querySelector('#pr'), v = el.querySelector('#sv'), wv = el.querySelector('#wv'), dt = el.querySelector('#dt'), sb = el.querySelector('#snd'); let osc = null, gn = null;
+    const draw = () => { const val = Math.round(r.value * 255 / 1023), d = val / 255; v.textContent = val; dt.textContent = `analogWrite(${val}) → Tastgrad ${Math.round(d * 100)} %`; let p = 'M0 100'; for (let i = 0; i < 6; i++) { const x = i * 400 / 6, w = 400 / 6; if (d > 0) p += ` L${x} 100 L${x} 20 L${x + w * d} 20 L${x + w * d} 100`; p += ` L${x + w} 100`; } wv.innerHTML = `<path d="${p}" fill="none" stroke="var(--blue)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`; if (gn) gn.gain.value = d * (1 - d) * 0.5; };
+    r.oninput = draw; draw();
+    sb.onclick = () => { const a = ac(); if (!a) return; if (osc) { osc.stop(); osc = null; gn = null; sb.textContent = 'Ton an'; return; } osc = a.createOscillator(); gn = a.createGain(); osc.type = 'square'; osc.frequency.value = 490; osc.connect(gn).connect(a.destination); draw(); osc.start(); sb.textContent = 'Ton aus'; };
+    return () => { if (osc) osc.stop(); };
+  },
+  light(el) {
+    el.innerHTML = head('Helligkeit verändern') + `<div class="row"><div class="led on" id="sl"></div>${rng('pr', 'Licht an A6 (dunkel → hell)', 0, 1023, 600)}</div><div class="row"><span class="val" id="sv"></span></div><div class="serial" style="height:90px"></div>`;
+    const led = el.querySelector('#sl'), r = el.querySelector('#pr'), v = el.querySelector('#sv'), w = serialBox(el);
+    const up = () => { const o = Math.round(r.value * 255 / 1023); led.style.opacity = 0.15 + 0.85 * o / 255; led.style.boxShadow = `0 0 ${o / 8}px ${o / 40}px #e0453aaa`; v.textContent = `map(${r.value}) → ${o}`; }; r.oninput = up; up();
+    const t = setInterval(() => w(r.value), 300); return () => clearInterval(t);
+  },
+  sound(el) {
+    el.innerHTML = head('Serieller Plotter') + `<canvas class="plot" id="cv"></canvas><div class="row"><button class="btn primary" id="clap" type="button">Klatschen</button><div class="led" id="sl"></div><span class="val" id="sv">0</span></div>`;
+    const cv = el.querySelector('#cv'), led = el.querySelector('#sl'), v = el.querySelector('#sv'); const vals = Array(80).fill(60); let boost = 0; el.querySelector('#clap').onclick = () => { boost = 650; };
+    const t = setInterval(() => { const x = Math.max(0, Math.min(1023, Math.round(50 + Math.random() * 60 + boost * (0.7 + Math.random() * 0.3)))); boost *= 0.6; vals.push(x); vals.shift(); v.textContent = x; led.classList.toggle('on', x > 200); plot(cv, vals, 200); }, 80);
+    return () => clearInterval(t);
+  },
+  oled(el) {
+    el.innerHTML = head('Display-Vorschau, 16 × 8 Zeichen') + `<div class="oled"><canvas id="oc" width="256" height="128"></canvas></div><div class="row">${rng('ox', 'Spalte', 0, 15, 0)}${rng('oy', 'Zeile', 0, 7, 0)}</div><input class="txt" id="ot" maxlength="16" value="Hallo Welt!" aria-label="Text für print()"><p class="small" style="margin-top:6px"><code id="oc2"></code></p>`;
+    const c = el.querySelector('#oc'), x = el.querySelector('#ox'), y = el.querySelector('#oy'), t = el.querySelector('#ot'), o = el.querySelector('#oc2');
+    const draw = () => { oledDraw(c, [[+x.value, +y.value, t.value]]); o.textContent = `u8x8.setCursor(${x.value}, ${y.value}); u8x8.print("${t.value}");`; }; [x, y, t].forEach((e) => { e.oninput = draw; }); draw();
+  },
+  temp(el) {
+    el.innerHTML = head('Sensorwerte einstellen') + `<div class="row">${rng('tt', 'Temperatur (°C)', 0, 50, 22)}${rng('th', 'Luftfeuchte (%)', 20, 90, 45)}</div><div class="oled"><canvas id="oc" width="256" height="128"></canvas></div><p class="small" style="margin-top:6px">Messbereich DHT11: 0–50 °C (±2 °C), 20–90 % rF (±5 %).</p>`;
+    const c = el.querySelector('#oc'), a = el.querySelector('#tt'), b = el.querySelector('#th');
+    const draw = () => oledDraw(c, [[0, 0, `Temp: ${(+a.value).toFixed(2)}C`], [0, 2, `Feuchte: ${(+b.value).toFixed(2)}%`]]); [a, b].forEach((e) => { e.oninput = draw; }); draw();
+  },
+  air(el) {
+    el.innerHTML = head('Luftdruck → Höhe') + `<div class="row">${rng('ap', 'Luftdruck (hPa)', 600, 1050, 965, 0.5)}</div><div class="row"><span class="val" id="av"></span></div><p class="small">Höhe = 44330 · (1 − (p / 1013,25)<sup>1/5,255</sup>). Bei Standardatmosphäre entsprechen 965 hPa etwa 410 m (Zürich), 665 hPa etwa 3500 m (Jungfraujoch).</p>`;
+    const p = el.querySelector('#ap'), v = el.querySelector('#av'); const up = () => { const h = 44330 * (1 - Math.pow(p.value / 1013.25, 1 / 5.255)); v.textContent = `${(+p.value).toFixed(1)} hPa ≈ ${Math.round(h)} m ü. M.`; }; p.oninput = up; up();
+  },
+  accel(el) {
+    el.innerHTML = head('Platine kippen') + `<div class="tilt"><div id="tb">Grove Kit</div></div><div class="row">${rng('ax', 'Kippen links/rechts', -90, 90, 0)}${rng('ay', 'Kippen vor/zurück', -90, 90, 0)}</div><div class="row"><span class="val" id="av"></span></div>`;
+    const a = el.querySelector('#ax'), b = el.querySelector('#ay'), tb = el.querySelector('#tb'), v = el.querySelector('#av'); const r = (d) => d * Math.PI / 180;
+    const up = () => { tb.style.transform = `rotateX(${55 - b.value * 0.5}deg) rotateY(${a.value}deg)`; const x = Math.sin(r(a.value)), y = Math.sin(r(b.value)) * Math.cos(r(a.value)), z = Math.cos(r(a.value)) * Math.cos(r(b.value)); v.textContent = `x: ${x.toFixed(2)}  y: ${y.toFixed(2)}  z: ${z.toFixed(2)}`; }; [a, b].forEach((e) => { e.oninput = up; }); up();
+  },
+  melody(el) {
+    el.innerHTML = head('Melodie abspielen') + `<div class="row"><button class="btn primary" id="pl" type="button">▶ Abspielen</button><div class="led" id="sl"></div><span class="val" id="sv">–</span></div><p class="small">C D E F G A H C – 262 bis 523 Hz.</p>`;
+    const mel = [262, 294, 330, 349, 392, 440, 494, 523], dur = [250, 250, 250, 250, 250, 250, 250, 500], names = ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C']; const led = el.querySelector('#sl'), v = el.querySelector('#sv'); let tm = [];
+    el.querySelector('#pl').onclick = () => { const a = ac(); tm.forEach(clearTimeout); tm = []; let t = 0; mel.forEach((f, i) => { tm.push(setTimeout(() => { led.classList.add('on'); v.textContent = `${names[i]} · ${f} Hz`; if (a) { const o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = 0.06; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + dur[i] / 1000); } }, t)); tm.push(setTimeout(() => led.classList.remove('on'), t + dur[i] / 2)); t += dur[i] + 50; }); tm.push(setTimeout(() => { v.textContent = '–'; }, t)); };
+    return () => tm.forEach(clearTimeout);
+  },
+  lamp(el) {
+    el.innerHTML = head('Zwei Sensoren, eine Lampe') + `<div class="row">${rng('ls', 'Sound A2', 0, 300, 20)}${rng('ll', 'Licht A6', 0, 200, 120)}</div><div class="row"><div class="led" id="sl"></div><span class="val" id="sv"></span></div>`;
+    const s = el.querySelector('#ls'), l = el.querySelector('#ll'), led = el.querySelector('#sl'), v = el.querySelector('#sv');
+    const up = () => { const a = s.value > 50, b = l.value < 10; led.classList.toggle('on', a || b); v.textContent = `${s.value}>50 ${a ? '✓' : '✗'}  ||  ${l.value}<10 ${b ? '✓' : '✗'}  → ${a || b ? 'HIGH' : 'LOW'}`; }; [s, l].forEach((e) => { e.oninput = up; }); up();
+  }
+};
+
+/* ---------- Adresse #lektion-N ---------- */
+function route(scroll) { const m = /^#lektion-(\d+)$/.exec(location.hash); if (m) openLesson(+m[1], scroll); return !!m; }
+addEventListener('hashchange', () => route(true));
+if (!route(true)) openLesson(store.get('last', 0) || 0, false);
+
+/* ---------- Inhaltsverzeichnis: aktuellen Teil markieren ---------- */
+const links = new Map([...document.querySelectorAll('nav.toc a[href^="#"]')].map((a) => [a.hash.slice(1), a]));
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((en) => { if (en.isIntersecting) { links.forEach((a) => a.classList.remove('is-current')); links.get(en.target.id)?.classList.add('is-current'); } });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section.part').forEach((s) => io.observe(s));
+}
+</script>
+</body>
+</html>
