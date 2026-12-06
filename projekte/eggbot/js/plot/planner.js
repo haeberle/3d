@@ -16,7 +16,10 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   rotStepsPerRev: 3200,                  // Schritte für die volle Zeichenflächenbreite (README "Preparing SVGs")
 });
 
-export const MIN_LIFT_DISTANCE = 50; // Zeichenflächen-Einheiten: kürzere Anfahrten ohne Stiftheben (wie Go-Code)
+// Zeichenflächen-Einheiten (1 Einheit ≈ 1 Schritt): nur winzige Lücken (Rundung, aneinanderstossende
+// Linien) werden mit gesenktem Stift überbrückt. Der Go-Code nahm 50; das verband z. B. die Strahlen
+// einer Sonne oder Blätter mit dem Ast durch sichtbare Striche.
+export const MIN_LIFT_DISTANCE = 2;
 const SKIP_DISTANCE = 0.5;
 
 export function makeMapper({ limits, settings, canvas = CANVAS }) {
