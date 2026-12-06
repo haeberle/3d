@@ -271,7 +271,8 @@
       <li data-cal="middle">Mitte</li>
       <li data-cal="top">Oberer Rand</li>
       <li data-cal="bottom">Unterer Rand</li>
-      <li data-cal="pen">Stifthöhe</li>
+      <li data-cal="penUp">Stift oben</li>
+      <li data-cal="penDown">Stift unten</li>
     </ol>
     <div class="cal-figure" id="calArt"></div>
     <p class="cal-text" id="calText"></p>
@@ -294,29 +295,22 @@
       <p class="hint">In welche Richtung sich der Arm bewegt, siehst du am Gerät. Grosse Schritte zum Hinfahren, kleine zum Feineinstellen.</p>
     </div>
     <div class="cal-ctrl" id="calPenCtrl">
-      <div class="cal-pens">
-        <div class="cal-pen" id="calPenUpArt"></div>
-        <div class="cal-pen" id="calPenDownArt"></div>
+      <div class="cal-row cal-height">
+        <button type="button" class="btn" data-calnudge="10">▲▲ viel höher</button>
+        <button type="button" class="btn" data-calnudge="2">▲ höher</button>
+        <output id="calDeg"></output>
+        <button type="button" class="btn" data-calnudge="-2">▼ tiefer</button>
+        <button type="button" class="btn" data-calnudge="-10">▼▼ viel tiefer</button>
       </div>
-      <div class="cal-row"><span class="cal-lbl">Stift unten</span>
-        <button type="button" class="btn" data-calservo="down,-3">höher</button>
-        <output id="calDown"></output>
-        <button type="button" class="btn" data-calservo="down,3">tiefer</button>
-        <button type="button" class="btn" id="calTestDown">Senken</button></div>
-      <div class="cal-row"><span class="cal-lbl">Stift oben</span>
-        <button type="button" class="btn" data-calservo="up,-3">weniger</button>
-        <output id="calUp"></output>
-        <button type="button" class="btn" data-calservo="up,3">mehr</button>
-        <button type="button" class="btn" id="calTestUp">Heben</button></div>
+      <p class="hint">Bewegt sich der Stift andersherum? <button type="button" class="linkbtn" id="calSwap">Knöpfe tauschen</button></p>
       <details class="cal-help"><summary>Der Stift bewegt sich gar nicht?</summary>
         <ul>
-          <li><strong>Netzteil anschliessen.</strong> Beim DEVIA-Board kommen die 5 V für das Servo nur vom Netzteil (9–12 V an der Rundbuchse). Über USB allein zuckt das Servo nicht.</li>
-          <li><strong>Richtiger Stecker:</strong> DEVIA: Servo-Anschluss <em>SERVO1</em> (Pin D3). CNC-Shield: Pin „SpnEn“ (D12) plus 5 V und GND.</li>
+          <li><strong>Netzteil anschliessen.</strong> Beim DEVIA-Board kommen die 5 V für das Servo nur vom Netzteil (9–12 V an der Rundbuchse). Über USB allein bewegt sich das Servo nicht.</li>
+          <li><strong>Richtiger Stecker:</strong> DEVIA: SERVO1 oder SERVO2. CNC-Shield: Pin „SpnEn“ (D12) plus 5 V und GND.</li>
           <li><strong>Richtig herum:</strong> braunes/schwarzes Kabel an GND, rotes an 5 V, oranges/gelbes an Signal.</li>
-          <li>Zum Testen „Stift unten“ ein paarmal auf „tiefer“ (z. B. 60°) stellen und „Senken“ drücken – das ist eine deutlich sichtbare Bewegung.</li>
+          <li>Firmware älter als dieser Assistent? Unter „Einrichtung“ neu aufspielen.</li>
         </ul>
       </details>
-      <p class="hint">Falls „tiefer“ den Stift anhebt, ist das Servo andersherum eingebaut: dann „höher“ verwenden. Ziel: unten berührt der Stift das Ei leicht, oben hat er 2–3 mm Abstand.</p>
     </div>
     <p class="setup-msg" id="calMsg" aria-live="polite"></p>
     <footer class="setup-actions">

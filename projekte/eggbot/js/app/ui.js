@@ -20,7 +20,26 @@ function download({ name, text, type }) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+// Bereiche (Fieldsets) ein- und ausklappbar; der Zustand bleibt im Browser gespeichert.
+const FOLD_KEY = 'eggduino.folded';
+const FOLD_DEFAULT = ['Kalibrierung'];
+function makeFoldable(root) {
+  let folded;
+  try { folded = new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || 'null') || FOLD_DEFAULT); } catch { folded = new Set(FOLD_DEFAULT); }
+  const save = () => { try { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); } catch { /* ohne Speicher */ } };
+  root.querySelectorAll('.tab fieldset.group > legend').forEach((lg) => {
+    const fs = lg.parentElement; const name = lg.textContent.trim();
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'fold'; btn.textContent = name;
+    lg.textContent = ''; lg.append(btn);
+    const apply = () => { const f = folded.has(name); fs.classList.toggle('folded', f); btn.setAttribute('aria-expanded', String(!f)); };
+    btn.onclick = () => { if (folded.has(name)) folded.delete(name); else folded.add(name); save(); apply(); };
+    apply();
+  });
+}
+
 export function bindUi(app) {
+  makeFoldable(document);
   const st = () => app.state;
   const preview = new Preview($('#preview'), app);
   window.__preview = preview; // für Fehlersuche und Browser-Tests
@@ -154,9 +173,8 @@ export function bindUi(app) {
   $('#calClose').onclick = closeCal;
   cal.addEventListener('cancel', (e) => { e.preventDefault(); closeCal(); });
   $$('[data-caljog]').forEach((b) => { b.onclick = () => { const [axis, n] = b.dataset.caljog.split(','); app.calJog(axis, Number(n)); }; });
-  $$('[data-calservo]').forEach((b) => { b.onclick = () => { const [w, d] = b.dataset.calservo.split(','); const s = st().settings; app.calServo(w, (w === 'down' ? s.penDownDeg : s.penUpDeg) + Number(d)); }; });
-  $('#calTestDown').onclick = () => app.calPen(false);
-  $('#calTestUp').onclick = () => app.calPen(true);
+  $$('[data-calnudge]').forEach((b) => { b.onclick = () => app.calNudge(Number(b.dataset.calnudge)); });
+  $('#calSwap').onclick = () => app.calSwapDir();
   $('#calBack').onclick = () => app.calJog('pen', -(app.session?.pos.pen || 0));
   $('#calNext').onclick = () => {
     const c = st().cal;
@@ -164,7 +182,8 @@ export function bindUi(app) {
     else if (c.step === 'middle') app.calSetMiddle();
     else if (c.step === 'top') app.calMark('top');
     else if (c.step === 'bottom') app.calMark('bottom');
-    else if (c.step === 'pen') app.calFinish();
+    else if (c.step === 'penUp') app.calAcceptUp();
+    else if (c.step === 'penDown') app.calFinish();
     else closeCal();
   };
 
@@ -173,16 +192,19 @@ export function bindUi(app) {
     middle: 'Fahre den Stift genau über die Mitte des Eis, also über die dickste Stelle (Bild). Drehe das Ei so, dass die Stelle, an der die Zeichnung beginnen soll, unter dem Stift liegt.',
     top: 'Fahre den Stift Richtung einer Spitze – so weit, wie er noch sauber auf das Ei zeichnen kann. Diese Seite wird der obere Bildrand. Welche Spitze du nimmst, entscheidest du.',
     bottom: 'Der Stift ist zurück in der Mitte. Fahre ihn jetzt zur anderen Spitze, ebenso weit. Das wird der untere Bildrand.',
-    pen: 'Der Stift ist jetzt gesenkt und sollte das Ei leicht berühren. Stelle die Höhe mit „höher“/„tiefer“ ein und prüfe mit „Heben“ und „Senken“.',
+    penUp: 'Jetzt die Stifthöhe. Stelle den Stift so ein, dass er 2–3 mm über dem Ei schwebt. Er fährt bei jedem Klick sofort dorthin.',
+    penDown: 'Jetzt senken: Stelle den Stift so ein, dass er das Ei leicht berührt. Nicht fest aufdrücken.',
     done: 'Fertig. Der Stift steht wieder in der Mitte. Mitte, Bildränder und Stifthöhe sind gespeichert; die Vorschau richtet die Zeichnung danach aus.',
   };
-  const CAL_NEXT = { intro: 'Start', middle: 'Der Stift steht in der Mitte', top: 'Hier ist der obere Bildrand', bottom: 'Hier ist der untere Bildrand', pen: 'Speichern', done: 'Schliessen' };
-  const CAL_ORDER = ['middle', 'top', 'bottom', 'pen'];
+  const CAL_NEXT = { intro: 'Start', middle: 'Der Stift steht in der Mitte', top: 'Hier ist der obere Bildrand', bottom: 'Hier ist der untere Bildrand', penUp: 'Das ist oben', penDown: 'Das ist unten – speichern', done: 'Schliessen' };
+  const CAL_ORDER = ['middle', 'top', 'bottom', 'penUp', 'penDown'];
   let lastCalArt = '';
   const renderCal = (c) => {
     if (!c.open) { if (cal.open) cal.close(); return; }
     const s = st(); const ready = app.motionReady;
-    const art = c.step === 'pen' || c.step === 'done' ? (c.step === 'done' ? eggTopView('middle', { marked: { top: true, bottom: true } }) : '')
+    const penStep = c.step === 'penUp' || c.step === 'penDown';
+    const art = penStep ? penSideView(c.step === 'penDown')
+      : c.step === 'done' ? eggTopView('middle', { marked: { top: true, bottom: true } })
       : eggTopView(c.step === 'intro' ? 'middle' : c.step, { marked: { top: c.top !== null, bottom: c.bottom !== null } });
     if (art !== lastCalArt) { $('#calArt').innerHTML = art; lastCalArt = art; }
     $('#calArt').hidden = !art;
@@ -194,18 +216,15 @@ export function bindUi(app) {
     $('#calRotRow').hidden = c.step !== 'middle';
     const pos = s.pos.pen;
     $('#calPos').textContent = c.step === 'middle' ? `${fmtNum(pos)}` : `${pos > 0 ? '+' : ''}${fmtNum(pos)} ab Mitte`;
-    $('#calPenCtrl').hidden = c.step !== 'pen';
-    if (c.step === 'pen') {
-      if (!$('#calPenUpArt').innerHTML) { $('#calPenUpArt').innerHTML = penSideView(false); $('#calPenDownArt').innerHTML = penSideView(true); }
-      $('#calDown').textContent = `${s.settings.penDownDeg}°`; $('#calUp').textContent = `${s.settings.penUpDeg}°`;
-    }
+    $('#calPenCtrl').hidden = !penStep;
+    if (penStep) $('#calDeg').textContent = `${c.step === 'penDown' ? s.settings.penDownDeg : s.settings.penUpDeg}°`;
     $('#calBack').hidden = !(c.step === 'top' || c.step === 'bottom') || Math.abs(pos) < 1;
     const msg = $('#calMsg'); msg.textContent = c.step === 'done' && c.result ? `Bildränder bei ${c.result.neg} und ${c.result.pos} Schritten${c.result.reversed ? ' (Bild gedreht, damit oben oben ist)' : ''}.` : (c.message || '');
     msg.dataset.kind = c.step === 'done' ? 'done' : c.message ? 'error' : '';
     const next = $('#calNext'); next.textContent = CAL_NEXT[c.step];
     const busy = s.busy || !ready;
     next.disabled = c.step !== 'done' && busy;
-    $$('#calib [data-caljog], #calib [data-calservo], #calTestDown, #calTestUp, #calBack').forEach((b) => { b.disabled = busy; });
+    $$('#calib [data-caljog], #calib [data-calnudge], #calSwap, #calBack').forEach((b) => { b.disabled = busy; });
   };
 
   // ---------- Darstellung ----------

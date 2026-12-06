@@ -576,11 +576,41 @@ export class AppController extends EventTarget {
       // zurück zur Mitte; danach zur anderen Seite bzw. Stifthöhe einstellen
       await s.moveRelative(Math.max(30, Math.ceil((1000 * Math.abs(pos)) / this.state.settings.travelSpeed)), -pos, 0);
       if (which === 'top') c.step = 'bottom';
-      else { c.step = 'pen'; await s.pen(false, this.state.settings.penDownDelay); }
+      else { c.step = 'penUp'; c.dir = this._servoDir(); await s.pen(true, this.state.settings.penUpDelay); }
     });
   }
 
-  /** Servo-Winkel ändern und sofort zeigen. */
+  /** +1: grösserer Winkel senkt den Stift (übliche Einbaulage), −1: umgekehrt eingebautes Servo. */
+  _servoDir() { const s = this.state.settings; return s.penDownDeg >= s.penUpDeg ? 1 : -1; }
+
+  /** Stift um `amount` Grad höher (positiv) oder tiefer (negativ) stellen und sofort hinfahren. */
+  calNudge(amount) {
+    const c = this.state.cal; const down = c.step === 'penDown';
+    const key = down ? 'penDownDeg' : 'penUpDeg';
+    const deg = Math.max(0, Math.min(180, Math.round(this.state.settings[key] - (c.dir || 1) * amount)));
+    this.setSetting(key, deg);
+    return this._manual(async (s) => {
+      await s.configureServo(this.state.settings.penUpDeg, this.state.settings.penDownDeg);
+      await s.pen(!down, 0);
+    });
+  }
+
+  /** Bewegt sich der Stift andersherum als die Knöpfe sagen: Richtung tauschen. */
+  calSwapDir() { const c = this.state.cal; c.dir = -(c.dir || 1); this._changed(); }
+
+  /** Höhe „oben“ übernehmen, dann den Stift für „unten“ senken. */
+  calAcceptUp() {
+    const c = this.state.cal; const st = this.state.settings; const dir = c.dir || 1;
+    // Unten muss tiefer liegen als oben; sonst mit 10° Abstand unter „oben“ beginnen
+    if ((st.penDownDeg - st.penUpDeg) * dir < 4) this.setSetting('penDownDeg', Math.max(0, Math.min(180, st.penUpDeg + dir * 10)));
+    return this._manual(async (s) => {
+      await s.configureServo(this.state.settings.penUpDeg, this.state.settings.penDownDeg);
+      await s.pen(false, this.state.settings.penDownDelay);
+      c.step = 'penDown'; c.message = '';
+    });
+  }
+
+  /** Servo-Winkel direkt setzen und zeigen (für Fortgeschrittene/Tests). */
   calServo(which, deg) {
     const key = which === 'down' ? 'penDownDeg' : 'penUpDeg';
     this.setSetting(key, Math.max(0, Math.min(180, Math.round(deg))));

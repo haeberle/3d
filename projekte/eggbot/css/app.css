@@ -226,7 +226,7 @@ input[type=range] { width: 100%; accent-color: var(--blue); }
 
 /* ---------- Assistent „Stift ausrichten“ ---------- */
 .calib { width: min(620px, 96vw); }
-.cal-steps { grid-template-columns: repeat(4, 1fr); }
+.cal-steps { grid-template-columns: repeat(5, 1fr); }
 .cal-figure { background: #FBF8F1; border: 1px solid var(--rule); border-radius: var(--r-s); padding: 6px; }
 .calart { width: 100%; height: auto; display: block; }
 .calart.small { max-width: 170px; margin: 0 auto; }
@@ -257,3 +257,15 @@ input[type=range] { width: 100%; accent-color: var(--blue); }
 .cal-help { border: 1px solid var(--rule); border-radius: var(--r-s); padding: 6px 10px; }
 .cal-help summary { cursor: pointer; font-weight: 600; }
 .cal-help ul { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 4px; }
+.cal-height { justify-content: center; }
+.cal-height output { font-size: 18px; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent, #2C4BD6); text-decoration: underline; cursor: pointer; font: inherit; }
+.calart.small { max-width: 220px; }
+
+/* ---------- Ein-/ausklappbare Bereiche ---------- */
+.group > legend .fold { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font: inherit; color: inherit; }
+.group > legend .fold::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
+.group.folded > legend .fold::before { transform: rotate(-45deg); }
+.group > legend .fold:focus-visible { outline: 2px solid var(--accent, #2C4BD6); outline-offset: 3px; border-radius: 3px; }
+.group.folded > :not(legend) { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .group > legend .fold::before { transition: none; } }
