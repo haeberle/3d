@@ -185,7 +185,7 @@ footer a { color: inherit; }
 
     <section class="part" id="vorbereiten">
       <h2><small>Teil 1</small>Vorbereiten</h2>
-      <p class="lead">Du brauchst eine von zwei Steuerplatinen: <b>Variante A</b> ist ein Arduino Uno mit aufgestecktem CNC-Shield, <b>Variante B</b> das blaue DEVIA-Board von JJRobots. Alles andere ist bei beiden gleich.</p>
+      <p class="lead">Gesteuert wird der EggBot von einem Arduino Uno mit aufgestecktem CNC-Shield. Hier ist alles, was du kaufen oder bereitlegen musst.</p>
 
       <div class="callout stop">
         <b>Sicherheit – bitte vorher lesen</b>
@@ -197,21 +197,40 @@ footer a { color: inherit; }
         </ul>
       </div>
 
-      <h3>Material</h3>
+      <h3>Elektronik</h3>
+      <table>
+        <thead><tr><th>Teil</th><th>Anzahl</th><th>Wozu</th></tr></thead>
+        <tbody>
+          <tr><td>Schrittmotor NEMA 17</td><td>2</td><td>einer dreht das Ei, einer schwenkt den Stiftarm</td></tr>
+          <tr><td>Arduino Uno R3</td><td>1</td><td>das „Gehirn“, auf ihm läuft die Firmware</td></tr>
+          <tr><td>CNC-Shield V3</td><td>1</td><td>Aufsteckplatine für Treiber, Motoren und Servo</td></tr>
+          <tr><td>Motortreiber A4988</td><td>2</td><td>steuern die beiden Schrittmotoren</td></tr>
+          <tr><td>Micro-Servo 9 g</td><td>1</td><td>hebt und senkt den Stift</td></tr>
+          <tr><td>Lüfter 12 V, 30 × 30 mm</td><td>1</td><td>kühlt die Motortreiber</td></tr>
+          <tr><td>Kondensator 10 µF, 50 V</td><td>1</td><td>Einbauort zeigt das Video</td></tr>
+          <tr><td>Jumperkabel</td><td>7</td><td>Servo und Lüfter anschliessen</td></tr>
+          <tr><td>Netzteil 12 V, 5 A</td><td>1</td><td>Strom für Motoren, Servo und Lüfter</td></tr>
+          <tr><td>DC-Buchse 5,5 × 2,1 mm</td><td>1</td><td>hier wird das Netzteil eingesteckt</td></tr>
+          <tr><td>Jumper (Steckbrücken) für das CNC-Shield</td><td>6</td><td>Mikroschritt einstellen, oft beim Shield dabei</td></tr>
+          <tr><td>USB-Kabel (Daten, nicht nur Laden)</td><td>1</td><td>Verbindung zum Computer</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Mechanik</h3>
       <table>
         <thead><tr><th>Teil</th><th>Anzahl</th><th>Wozu</th></tr></thead>
         <tbody>
           <tr><td>3D-gedruckte Teile (PLA)</td><td>1 Satz</td><td>Rahmen, Ei-Halter, Stiftarm</td></tr>
-          <tr><td>Schrittmotor NEMA 17</td><td>2</td><td>einer dreht das Ei, einer schwenkt den Stiftarm</td></tr>
-          <tr><td>Micro-Servo SG90 oder MG90S</td><td>1</td><td>hebt und senkt den Stift</td></tr>
-          <tr><td>Kugellager 608 (8 × 22 × 7 mm)</td><td>1</td><td>lässt den zweiten Ei-Halter frei mitdrehen</td></tr>
-          <tr><td>Druckfeder, ca. 10 mm</td><td>1</td><td>drückt den Ei-Halter gegen das Ei</td></tr>
-          <tr><td>Schrauben M3 mit Muttern</td><td>eine Handvoll</td><td>Teile verbinden, Motoren festschrauben</td></tr>
-          <tr><td>Netzteil 12 V, mindestens 2 A</td><td>1</td><td>Strom für Motoren und Servo</td></tr>
-          <tr><td>USB-Kabel (Daten, nicht nur Laden)</td><td>1</td><td>Verbindung zum Computer</td></tr>
+          <tr><td>Flachkopfschraube M3 × 10</td><td>12</td><td rowspan="5">Teile verbinden und Motoren befestigen – welche Schraube wohin gehört, zeigt das Video</td></tr>
+          <tr><td>Inbusschraube M3 × 5</td><td>2</td></tr>
+          <tr><td>Inbusschraube M3 × 30</td><td>2</td></tr>
+          <tr><td>Senkkopfschraube M3 × 8</td><td>2</td></tr>
+          <tr><td>Mutter M3</td><td>5</td></tr>
+          <tr><td>Stahlstange Ø 4 mm, 68 mm lang</td><td>1</td><td>Achse für den mitdrehenden Ei-Halter</td></tr>
+          <tr><td>Kugellager 604ZZ (4 × 12 × 4 mm)</td><td>2</td><td>lassen den Ei-Halter leicht auf der Achse drehen</td></tr>
+          <tr><td>Druckfeder 20 × 9 mm</td><td>1</td><td>drückt den Ei-Halter gegen das Ei</td></tr>
+          <tr><td>Unterlegscheibe Ø 4 mm</td><td>1</td><td>Anlage für die Feder</td></tr>
           <tr><td>Filzstifte mit feiner Spitze</td><td>einige</td><td>z. B. Permanentmarker oder Lackstifte</td></tr>
-          <tr><td>Variante A: Arduino Uno, CNC-Shield V3, 2 Treiber A4988, 6 Jumper</td><td>je 1 / 1 / 2 / 6</td><td>Steuerung</td></tr>
-          <tr><td>Variante B: JJRobots DEVIA-Board</td><td>1</td><td>Steuerung, Treiber sind schon drauf</td></tr>
         </tbody>
       </table>
       <p style="margin-top:12px">Welche Schraubenlängen genau gebraucht werden, steht beim Modell auf <a href="https://makerworld.com/en/models/156089-eggduino" rel="noopener">MakerWorld</a>. Prüfe die Liste dort vor dem Einkauf.</p>
@@ -233,11 +252,11 @@ footer a { color: inherit; }
 
     <section class="part" id="mechanik">
       <h2><small>Teil 3</small>Mechanik bauen</h2>
-      <p class="lead">Am Ende liegt das Ei waagrecht zwischen zwei Haltern. Links treibt ein Motor das Ei an, rechts dreht ein Halter im Kugellager frei mit. Darüber schwenkt der Stiftarm von Spitze zu Spitze.</p>
+      <p class="lead">Am Ende liegt das Ei waagrecht zwischen zwei Haltern. Links treibt ein Motor das Ei an, rechts dreht ein Halter auf zwei Kugellagern frei mit. Darüber schwenkt der Stiftarm von Spitze zu Spitze.</p>
 
       <figure>
         <svg class="dia" viewBox="0 0 820 340" role="img" aria-labelledby="mechTitle">
-          <title id="mechTitle">Blick von oben auf den EggBot: Ei-Motor links, Ei in der Mitte, Gegenhalter mit Kugellager und Feder rechts, Stiftmotor vorne mit Stiftarm und Servo</title>
+          <title id="mechTitle">Blick von oben auf den EggBot: Ei-Motor links, Ei in der Mitte, Gegenhalter mit zwei Kugellagern, Achse und Feder rechts, Stiftmotor vorne mit Stiftarm und Servo</title>
           <rect x="130" y="44" width="520" height="246" rx="14" class="part-fill"/>
           <rect x="146" y="105" width="60" height="60" rx="6" class="motor"/>
           <rect x="206" y="123" width="20" height="24" rx="3" class="part-fill"/>
@@ -254,7 +273,7 @@ footer a { color: inherit; }
             <path class="lbl" d="M146,135 H118"/><text x="112" y="131" text-anchor="end">Ei-Motor</text><text x="112" y="146" text-anchor="end">MOTOR1 / Y</text>
             <path class="lbl" d="M291,141 V30"/><text x="285" y="26" text-anchor="end">Stiftspitze</text>
             <path class="lbl" d="M410,80 V30"/><text x="416" y="26">Ei, dreht sich um die Längsachse</text>
-            <path class="lbl" d="M552,117 V92 H656"/><text x="662" y="96">Kugellager 608</text>
+            <path class="lbl" d="M552,117 V92 H656"/><text x="662" y="81">2 Kugellager 604ZZ</text><text x="662" y="96">auf 4-mm-Stahlstange</text>
             <path class="lbl" d="M590,145 V170 H656"/><text x="662" y="166">Feder drückt den</text><text x="662" y="181">Halter ans Ei</text>
             <path class="lbl" d="M322,196 H340 V210 H656"/><text x="662" y="214">Servo hebt den Stift</text>
             <path class="lbl" d="M360,250 H656"/><text x="662" y="246">Stiftmotor</text><text x="662" y="261">MOTOR2 / X</text><text x="662" y="276">Welle zeigt nach oben</text>
@@ -274,7 +293,7 @@ footer a { color: inherit; }
 
       <ol class="steps">
         <li><b>Ei-Motor einbauen.</b> Schraube den ersten NEMA-17-Motor an seinen Halter am Rahmen. Stecke den Ei-Halter mit dem Gummi- oder Saugnäpfchen fest auf die Motorwelle und ziehe die Klemmschraube an.</li>
-        <li><b>Gegenhalter bauen.</b> Drücke das Kugellager 608 in seine Aufnahme. Stecke den zweiten Ei-Halter zusammen mit der Feder hinein. Er muss sich leicht drehen und ein Stück zurückschieben lassen – die Feder klemmt später das Ei ein.</li>
+        <li><b>Gegenhalter bauen.</b> Drücke die beiden Kugellager 604ZZ in den zweiten Ei-Halter. Schiebe die Stahlstange (Ø 4 mm, 68 mm) hindurch und setze Feder und Unterlegscheibe so auf, dass die Feder den Halter Richtung Ei drückt. Der Halter muss sich leicht drehen und ein Stück zurückschieben lassen – so klemmt er später das Ei ein. Die genaue Reihenfolge der Teile zeigt das Video.</li>
         <li><b>Stiftmotor einbauen.</b> Schraube den zweiten Motor so an, dass seine Welle senkrecht nach oben zeigt. Auf diese Welle kommt der Stiftarm.</li>
         <li><b>Stiftarm befestigen.</b> Setze den Stiftarm auf die Welle und ziehe die Klemmschraube an. Der Arm muss sich mit dem Motor drehen und darf nicht rutschen.</li>
         <li><b>Servo anbauen.</b> Schraube das Servo an den Stiftarm. Drehe die Servo-Achse von Hand ganz in eine Richtung und setze den Hebel so auf, dass er in dieser Stellung den Stift anhebt. Führe das Servo-Kabel so, dass es das Ei nicht berührt.</li>
@@ -284,83 +303,46 @@ footer a { color: inherit; }
 
     <section class="part" id="elektronik">
       <h2><small>Teil 4</small>Elektronik verkabeln</h2>
-      <p class="lead">Zwei Motorkabel, ein Servokabel und das Netzteil – mehr ist es nicht. Wähle deine Platine:</p>
+      <p class="lead">Zwei Motoren, ein Servo, ein Lüfter und das Netzteil – alles wird auf das CNC-Shield gesteckt oder daran angeschlossen.</p>
 
       <div class="callout stop"><b>Alles ausgesteckt?</b>Verkable nur, wenn Netzteil und USB ab sind.</div>
 
-      <div class="variant">
-        <div class="variant-tabs" role="tablist" aria-label="Platine">
-          <button type="button" role="tab" id="tabA" aria-controls="panelA" aria-selected="true">A: Uno + CNC-Shield</button>
-          <button type="button" role="tab" id="tabB" aria-controls="panelB" aria-selected="false">B: DEVIA</button>
+        <div class="pair">
+          <figure>
+            <img src="/projekte/eggbot/img/uno-cnc-shield.jpg" alt="Rotes CNC-Shield V3 mit vier Treiberplätzen, aufgesteckt auf einen Arduino Uno" width="480" height="288" loading="lazy">
+            <figcaption>Arduino Uno mit CNC-Shield V3</figcaption>
+          </figure>
+          <figure>
+            <svg class="dia" viewBox="0 0 360 270" role="img" aria-labelledby="cncTitle">
+              <title id="cncTitle">Anschlussplan CNC-Shield: Stiftmotor an X, Ei-Motor an Y, Servo-Signal an SpnEn, 12 V von der DC-Buchse an die Schraubklemme, Lüfter ebenfalls an 12 V</title>
+              <rect x="20" y="30" width="320" height="210" rx="8" class="pcb-red"/>
+              <rect x="40" y="48" width="56" height="34" rx="3" class="part-fill"/><text x="68" y="70" text-anchor="middle" class="sm">12 V</text>
+              <g><rect x="120" y="60" width="60" height="70" rx="3" class="slot"/><text x="150" y="100" text-anchor="middle" class="pcbtxt">X</text></g>
+              <g><rect x="200" y="60" width="60" height="70" rx="3" class="slot"/><text x="230" y="100" text-anchor="middle" class="pcbtxt">Y</text></g>
+              <g><rect x="120" y="140" width="60" height="16" rx="2" class="slot"/><rect x="124" y="143" width="14" height="10" class="jmp"/><rect x="143" y="143" width="14" height="10" class="jmp"/><rect x="162" y="143" width="14" height="10" class="jmp"/></g>
+              <g><rect x="200" y="140" width="60" height="16" rx="2" class="slot"/><rect x="204" y="143" width="14" height="10" class="jmp"/><rect x="223" y="143" width="14" height="10" class="jmp"/><rect x="242" y="143" width="14" height="10" class="jmp"/></g>
+              <text x="190" y="174" text-anchor="middle" class="pcbtxt" style="font-size:10.5px">3 Jumper je Achse</text>
+              <rect x="285" y="180" width="40" height="40" rx="3" class="slot"/><text x="305" y="204" text-anchor="middle" class="pcbtxt" style="font-size:10px">SpnEn</text>
+              <path class="wire-p" d="M68,48 V14 H8"/><text x="10" y="10" class="sm">+ / − vom Netzteil</text>
+              <path class="wire-m" d="M120,112 H104 V250"/><text x="104" y="264" text-anchor="middle" class="sm">Stiftmotor</text>
+              <path class="wire-m" d="M230,60 V14 H330"/><text x="300" y="10" text-anchor="middle" class="sm">Ei-Motor</text>
+              <path class="wire-s" d="M305,220 V250"/><text x="305" y="264" text-anchor="middle" class="sm">Servo</text>
+              <path class="wire-p" d="M40,74 H24 V250"/><text x="24" y="264" text-anchor="middle" class="sm">Lüfter</text>
+            </svg>
+            <figcaption>Anschlussplan, schematisch</figcaption>
+          </figure>
         </div>
-
-        <div class="variant-panel" id="panelA" role="tabpanel" aria-labelledby="tabA">
-          <div class="pair">
-            <figure>
-              <img src="/projekte/eggbot/img/uno-cnc-shield.jpg" alt="Rotes CNC-Shield V3 mit vier Treiberplätzen, aufgesteckt auf einen Arduino Uno" width="480" height="288" loading="lazy">
-              <figcaption>Arduino Uno mit CNC-Shield V3</figcaption>
-            </figure>
-            <figure>
-              <svg class="dia" viewBox="0 0 360 270" role="img" aria-labelledby="cncTitle">
-                <title id="cncTitle">Anschlussplan CNC-Shield: Stiftmotor an X, Ei-Motor an Y, Servo-Signal an SpnEn, 12 V an die Schraubklemme</title>
-                <rect x="20" y="30" width="320" height="210" rx="8" class="pcb-red"/>
-                <rect x="40" y="48" width="56" height="34" rx="3" class="part-fill"/><text x="68" y="70" text-anchor="middle" class="sm">12 V</text>
-                <g><rect x="120" y="60" width="60" height="70" rx="3" class="slot"/><text x="150" y="100" text-anchor="middle" class="pcbtxt">X</text></g>
-                <g><rect x="200" y="60" width="60" height="70" rx="3" class="slot"/><text x="230" y="100" text-anchor="middle" class="pcbtxt">Y</text></g>
-                <g><rect x="120" y="140" width="60" height="16" rx="2" class="slot"/><rect x="124" y="143" width="14" height="10" class="jmp"/><rect x="143" y="143" width="14" height="10" class="jmp"/><rect x="162" y="143" width="14" height="10" class="jmp"/></g>
-                <g><rect x="200" y="140" width="60" height="16" rx="2" class="slot"/><rect x="204" y="143" width="14" height="10" class="jmp"/><rect x="223" y="143" width="14" height="10" class="jmp"/><rect x="242" y="143" width="14" height="10" class="jmp"/></g>
-                <text x="190" y="174" text-anchor="middle" class="pcbtxt" style="font-size:10.5px">3 Jumper je Achse</text>
-                <rect x="285" y="180" width="40" height="40" rx="3" class="slot"/><text x="305" y="204" text-anchor="middle" class="pcbtxt" style="font-size:10px">SpnEn</text>
-                <path class="wire-p" d="M68,48 V14 H8"/><text x="10" y="10" class="sm">+ / − vom Netzteil</text>
-                <path class="wire-m" d="M120,112 H104 V250"/><text x="104" y="264" text-anchor="middle" class="sm">Stiftmotor</text>
-                <path class="wire-m" d="M230,60 V14 H330"/><text x="300" y="10" text-anchor="middle" class="sm">Ei-Motor</text>
-                <path class="wire-s" d="M305,220 V250"/><text x="305" y="264" text-anchor="middle" class="sm">Servo</text>
-              </svg>
-              <figcaption>Anschlussplan, schematisch</figcaption>
-            </figure>
-          </div>
-          <ol class="steps">
-            <li><b>Shield aufstecken.</b> Stecke das CNC-Shield auf den Arduino Uno. Alle Stifte müssen in ihren Buchsen sitzen.</li>
-            <li><b>Jumper setzen.</b> Setze unter den Plätzen X und Y je drei Jumper (beschriftet M0, M1, M2 oder MS1–MS3). Damit macht jeder Motor 16 kleine Schritte statt einem grossen, und die Linien werden glatt.</li>
-            <li><b>Treiber einstecken.</b> Stecke die beiden A4988-Treiber auf X und Y. Der Pin „EN“ am Treiber gehört zu „EN“ auf dem Shield. Falsch herum gesteckt geht der Treiber beim Einschalten sofort kaputt – lieber zweimal hinschauen.</li>
-            <li><b>Motorstrom einstellen (mit einer erwachsenen Person).</b> Netzteil an. Mit dem Multimeter die Spannung zwischen dem kleinen Drehregler auf dem Treiber und GND messen und mit dem Schraubenzieher auf etwa 0,5 V drehen. Danach Netzteil wieder aus.</li>
-            <li><b>Motoren anschliessen.</b> Stiftmotor an X, Ei-Motor an Y.</li>
-            <li><b>Servo anschliessen.</b> Oranges oder gelbes Kabel an den Pin „SpnEn“, rotes an 5V, braunes an GND.</li>
-            <li><b>Netzteil anschliessen.</b> An die Schraubklemme, Plus und Minus beachten.</li>
-          </ol>
-        </div>
-
-        <div class="variant-panel" id="panelB" role="tabpanel" aria-labelledby="tabB" hidden>
-          <div class="pair">
-            <figure>
-              <img src="/projekte/eggbot/img/devia-board.jpg" alt="Blaues DEVIA-Board von JJRobots mit drei Treiberplätzen und WLAN-Modul" width="480" height="288" loading="lazy">
-              <figcaption>DEVIA-Board. Foto: JJRobots, mit Genehmigung.</figcaption>
-            </figure>
-            <figure>
-              <svg class="dia" viewBox="0 0 360 270" role="img" aria-labelledby="deviaTitle">
-                <title id="deviaTitle">Anschlussplan DEVIA: Ei-Motor an MOTOR1, Stiftmotor an MOTOR2, Servo an SERVO1, Netzteil an die Rundbuchse</title>
-                <rect x="20" y="30" width="320" height="210" rx="8" class="pcb-blue"/>
-                <g><rect x="50" y="60" width="60" height="70" rx="3" class="slot"/><text x="80" y="92" text-anchor="middle" class="pcbtxt">MOTOR</text><text x="80" y="108" text-anchor="middle" class="pcbtxt">1</text></g>
-                <g><rect x="130" y="60" width="60" height="70" rx="3" class="slot"/><text x="160" y="92" text-anchor="middle" class="pcbtxt">MOTOR</text><text x="160" y="108" text-anchor="middle" class="pcbtxt">2</text></g>
-                <g><rect x="210" y="60" width="60" height="70" rx="3" class="slot" opacity=".5"/><text x="240" y="100" text-anchor="middle" class="pcbtxt" opacity=".7">frei</text></g>
-                <rect x="230" y="160" width="80" height="34" rx="3" class="slot"/><text x="270" y="182" text-anchor="middle" class="pcbtxt">SERVO1</text>
-                <circle cx="60" cy="200" r="20" class="slot"/><text x="60" y="204" text-anchor="middle" class="pcbtxt" style="font-size:10px">12 V</text>
-                <rect x="140" y="214" width="40" height="22" rx="3" class="slot"/><text x="160" y="229" text-anchor="middle" class="pcbtxt" style="font-size:10px">USB</text>
-                <path class="wire-m" d="M80,60 V14 H130"/><text x="134" y="18" class="sm">Ei-Motor</text>
-                <path class="wire-m" d="M160,130 V150 H210 V14 H250"/><text x="254" y="18" class="sm">Stiftmotor</text>
-                <path class="wire-s" d="M310,177 H350 V250"/><text x="346" y="264" text-anchor="end" class="sm">Servo</text>
-                <path class="wire-p" d="M40,200 H6 V250"/><text x="8" y="264" class="sm">Netzteil</text>
-              </svg>
-              <figcaption>Anschlussplan, schematisch</figcaption>
-            </figure>
-          </div>
-          <ol class="steps">
-            <li><b>Motoren anschliessen.</b> Ei-Motor an MOTOR1, Stiftmotor an MOTOR2. Die Treiber sind schon eingebaut, du musst nichts einstellen.</li>
-            <li><b>Servo anschliessen.</b> An SERVO1: braunes Kabel zu GND, rotes zu 5 V, oranges zum Signal. SERVO2 geht auch, die Firmware gibt das Signal auf beiden aus.</li>
-            <li><b>Netzteil anschliessen.</b> An die Rundbuchse. Wichtig: Das Servo bekommt seinen Strom nur vom Netzteil – über USB allein bewegt es sich nicht.</li>
-          </ol>
-        </div>
-      </div>
+        <ol class="steps">
+          <li><b>Shield aufstecken.</b> Stecke das CNC-Shield auf den Arduino Uno. Alle Stifte müssen in ihren Buchsen sitzen.</li>
+          <li><b>Jumper setzen.</b> Setze unter den Plätzen X und Y je drei Jumper (beschriftet M0, M1, M2 oder MS1–MS3). Damit macht jeder Motor 16 kleine Schritte statt einem grossen, und die Linien werden glatt.</li>
+          <li><b>Treiber einstecken.</b> Stecke die beiden A4988-Treiber auf X und Y. Der Pin „EN“ am Treiber gehört zu „EN“ auf dem Shield. Falsch herum gesteckt geht der Treiber beim Einschalten sofort kaputt – lieber zweimal hinschauen.</li>
+          <li><b>Netzteil-Buchse anschliessen.</b> Baue die DC-Buchse ins Gehäuse und verbinde sie mit der Schraubklemme am Shield. Meist ist der Mittelstift Plus – prüfe es mit dem Multimeter, bevor du die Kabel festschraubst.</li>
+          <li><b>Motorstrom einstellen (mit einer erwachsenen Person).</b> Netzteil an. Mit dem Multimeter die Spannung zwischen dem kleinen Drehregler auf dem Treiber und GND messen und mit dem Schraubenzieher auf etwa 0,5 V drehen. Danach Netzteil wieder aus.</li>
+          <li><b>Motoren anschliessen.</b> Stiftmotor an X, Ei-Motor an Y.</li>
+          <li><b>Servo anschliessen.</b> Mit drei Jumperkabeln: oranges oder gelbes Kabel an den Pin „SpnEn“, rotes an 5V, braunes an GND.</li>
+          <li><b>Lüfter anschliessen.</b> Der 12-V-Lüfter kommt mit an die 12-V-Versorgung (rot an Plus, schwarz an Minus) und wird so montiert, dass er auf die Motortreiber bläst.</li>
+          <li><b>Kondensator einbauen.</b> Wo der Kondensator (10 µF, 50 V) hinkommt, zeigt das Video. Achte auf die Polung: Der helle Streifen am Gehäuse markiert Minus.</li>
+        </ol>
     </section>
 
     <section class="part" id="firmware">
@@ -368,14 +350,14 @@ footer a { color: inherit; }
       <p class="lead">Die Firmware ist das kleine Programm auf der Platine. Sie übersetzt die Befehle vom Computer in Motorbewegungen. Du spielst sie direkt aus dem Browser auf – ohne Arduino-Programm.</p>
       <ol class="steps">
         <li><b>Steuerung öffnen.</b> Öffne die <a href="/projekte/eggbot/">EggBot-Steuerung</a> in Chrome oder Edge und schliesse die Platine per USB an.</li>
-        <li><b>Firmware einrichten.</b> Klicke oben auf <span class="ui">Firmware einrichten</span> und wähle dein Board.</li>
-        <li><b>Port wählen.</b> Klicke auf <span class="ui">USB-Port wählen</span>. Der Browser zeigt eine Liste: Nimm den Eintrag mit Arduino, CH340 oder DEVIA.</li>
-        <li><b>Warten.</b> Die App spielt die Firmware auf und prüft sie. Beim DEVIA startet die Platine dabei neu und meldet sich unter neuem Namen – die App fragt dann ein zweites Mal nach dem Port.</li>
+        <li><b>Firmware einrichten.</b> Klicke oben auf <span class="ui">Firmware einrichten</span> und wähle <span class="ui">Arduino Uno + CNC Shield</span>.</li>
+        <li><b>Port wählen.</b> Klicke auf <span class="ui">USB-Port wählen</span>. Der Browser zeigt eine Liste: Nimm den Eintrag mit „Arduino“ oder „CH340“.</li>
+        <li><b>Warten.</b> Die App spielt die Firmware auf und prüft danach, ob die richtige Version läuft. Das dauert etwa eine halbe Minute.</li>
         <li><b>Verbinden.</b> Klicke auf <span class="ui">Verbinden</span>. Oben erscheint der Name des Plotters mit einem grünen Punkt.</li>
       </ol>
       <figure class="narrow">
         <img src="img/setup.jpg" alt="Dialog Firmware installieren mit den Platinen Arduino Uno und JJRobots DEVIA zur Auswahl" width="560" height="640" loading="lazy">
-        <figcaption>Der Dialog „Firmware installieren“: Board wählen, Port wählen, fertig.</figcaption>
+        <figcaption>Der Dialog „Firmware installieren“: Board wählen, Port wählen, fertig. Die Software kann auch das DEVIA-Board von JJRobots bespielen; diese Anleitung baut mit dem CNC-Shield.</figcaption>
       </figure>
       <div class="callout"><b>Ohne Gerät üben</b>Mit der <a href="/projekte/eggbot/?demo">Demo</a> antwortet ein simulierter EggBot. Du kannst alles ausprobieren, ohne dass sich ein Motor bewegt.</div>
     </section>
@@ -456,7 +438,6 @@ footer a { color: inherit; }
         <li><a href="https://youtu.be/aXFmJFs0w5M" rel="noopener">EGGDUINO – EGGBOT, Teil 1</a> von DB Making – Zusammenbau im Video</li>
         <li><a href="https://www.instructables.com/EGGDUINO-EGGBOT-the-Machine-for-Drawing-on-Eggs" rel="noopener">Eggduino auf Instructables</a> – Bauanleitung des Modellautors</li>
         <li><a href="https://github.com/cocktailyogi/EggDuino" rel="noopener">EggDuino-Firmware</a> von Joachim Cerny – Grundlage der Firmware</li>
-        <li>Foto DEVIA-Board: JJRobots, mit Genehmigung</li>
       </ul>
       <div class="actions">
         <a class="btn primary" href="/projekte/eggbot/">Steuerung öffnen</a>
@@ -482,27 +463,6 @@ document.querySelectorAll('.video button').forEach((b) => {
     b.replaceWith(f);
   });
 });
-
-// Varianten-Umschalter (Uno / DEVIA), Pfeiltasten wechseln
-const tabs = [...document.querySelectorAll('.variant-tabs [role="tab"]')];
-const pick = (t) => {
-  tabs.forEach((x) => {
-    const on = x === t;
-    x.setAttribute('aria-selected', String(on));
-    x.tabIndex = on ? 0 : -1;
-    document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
-  });
-};
-tabs.forEach((t, i) => {
-  t.addEventListener('click', () => pick(t));
-  t.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      pick(n); n.focus();
-    }
-  });
-});
-pick(tabs[0]);
 
 // Inhaltsverzeichnis: aktuellen Teil markieren
 const links = new Map([...document.querySelectorAll('nav.toc a[href^="#"]')].map((a) => [a.hash.slice(1), a]));
