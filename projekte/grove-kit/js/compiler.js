@@ -143,25 +143,25 @@ export function compile(state, { kit = 'alt' } = {}) {
     const I = '  '.repeat(ind);
     const sub = (name) => stmts(inputBlock(b, name), ind + 1);
     switch (b.type) {
-      case 'gk_led': { const on = field(b, 'STATE', 'HIGH') === 'HIGH'; pushNum(LED); pushNum(on ? 1 : 0); emit(OP.DWRITE); pins.add('out' + LED); return `${I}digitalWrite(4, ${on ? 'HIGH' : 'LOW'});\n`; }
+      case 'gk_led': { const on = field(b, 'STATE', 'HIGH') === 'HIGH'; pushNum(LED); pushNum(on ? 1 : 0); emit(OP.DWRITE); pins.add('out' + LED); return `${I}digitalWrite(4, ${on ? 'HIGH' : 'LOW'});   // LED ${on ? 'an' : 'aus'}\n`; }
       case 'gk_digital_write': {
         const p = Number(field(b, 'PIN', 4)); const on = field(b, 'STATE', 'HIGH') === 'HIGH';
-        pushNum(p); pushNum(on ? 1 : 0); emit(OP.DWRITE); pins.add('out' + p); return `${I}digitalWrite(${p}, ${on ? 'HIGH' : 'LOW'});\n`;
+        pushNum(p); pushNum(on ? 1 : 0); emit(OP.DWRITE); pins.add('out' + p); return `${I}digitalWrite(${p}, ${on ? 'HIGH' : 'LOW'});   // Pin D${p} ${on ? 'an (5 V)' : 'aus (0 V)'}\n`;
       }
       case 'gk_analog_write': {
         const p = Number(field(b, 'PIN', 5)); pushNum(p); const v = value(inputBlock(b, 'VALUE'), 128); emit(OP.AWRITE); pins.add('out' + p);
-        return `${I}analogWrite(${p}, ${v});\n`;
+        return `${I}analogWrite(${p}, ${v});   // PWM an D${p}: 0 = aus, 255 = voll an\n`;
       }
       case 'gk_tone': {
         uses.buzzer = true; pushNum(BUZZER); const f = value(inputBlock(b, 'FREQ'), 440); const d = value(inputBlock(b, 'DUR'), 250); emit(OP.TONE); pins.add('out5');
-        return `${I}tone(5, ${f}, ${d});\n`;
+        return `${I}tone(5, ${f}, ${d});   // Ton: Hertz, Millisekunden\n`;
       }
       case 'gk_note': {
         uses.buzzer = true; const f = Number(field(b, 'NOTE', 262)); pushNum(BUZZER); pushNum(f); const d = value(inputBlock(b, 'DUR'), 250); emit(OP.TONE); pins.add('out5');
-        return `${I}tone(5, ${f}, ${d});\n`;
+        return `${I}tone(5, ${f}, ${d});   // Note mit ${f} Hertz\n`;
       }
-      case 'gk_notone': pushNum(BUZZER); emit(OP.NOTONE); return `${I}noTone(5);\n`;
-      case 'gk_wait': { const v = value(inputBlock(b, 'MS'), 1000); emit(OP.DELAY); return `${I}delay(${v});\n`; }
+      case 'gk_notone': pushNum(BUZZER); emit(OP.NOTONE); return `${I}noTone(5);   // Buzzer aus\n`;
+      case 'gk_wait': { const v = value(inputBlock(b, 'MS'), 1000); emit(OP.DELAY); return `${I}delay(${v});   // warten (Millisekunden)\n`; }
       case 'gk_print': {
         uses.serial = true;
         const pre = field(b, 'TEXT', ''); const post = field(b, 'SUFFIX', ''); const dec = Number(field(b, 'DEC', 0));
@@ -175,28 +175,29 @@ export function compile(state, { kit = 'alt' } = {}) {
         parts.forEach((p, i) => {
           const last = i === parts.length - 1;
           const fn = last ? 'println' : 'print';
-          if (p[0] === 's') { emit(OP.PRINTS, last ? 1 : 0); emitStr(p[1]); c += `${I}Serial.${fn}(${cstr(p[1])});\n`; }
-          else { const v = value(vb); emit(OP.PRINTN, (last ? 1 : 0) | (dec << 1)); c += `${I}Serial.${fn}(${v}${dec ? ', ' + dec : ''});\n`; }
+          const note = i === 0 ? '   // an den seriellen Monitor' : '';
+          if (p[0] === 's') { emit(OP.PRINTS, last ? 1 : 0); emitStr(p[1]); c += `${I}Serial.${fn}(${cstr(p[1])});${note}\n`; }
+          else { const v = value(vb); emit(OP.PRINTN, (last ? 1 : 0) | (dec << 1)); c += `${I}Serial.${fn}(${v}${dec ? ', ' + dec : ''});${note}\n`; }
         });
         return c;
       }
-      case 'gk_oled_clear': uses.oled = true; emit(OP.OCLEAR); return `${I}u8x8.clear();\n`;
+      case 'gk_oled_clear': uses.oled = true; emit(OP.OCLEAR); return `${I}u8x8.clear();   // Display löschen\n`;
       case 'gk_oled_print': {
         uses.oled = true;
         const col = Number(field(b, 'COL', 0)); const row = Number(field(b, 'ROW', 0));
         const pre = field(b, 'TEXT', ''); const post = field(b, 'SUFFIX', ''); const dec = Number(field(b, 'DEC', 0));
         pushNum(col); pushNum(row); emit(OP.OCURSOR);
-        let c = `${I}u8x8.setCursor(${col}, ${row});\n`;
+        let c = `${I}u8x8.setCursor(${col}, ${row});   // Display: Spalte ${col}, Zeile ${row}\n`;
         if (pre) { emit(OP.OPRINTS); emitStr(pre); c += `${I}u8x8.print(${cstr(pre)});\n`; }
         const vb = inputBlock(b, 'VALUE');
         if (vb) { const v = value(vb); emit(OP.OPRINTN, dec << 1); c += `${I}u8x8.print(${v}${dec ? ', ' + dec : ''});\n`; }
         if (post) { emit(OP.OPRINTS); emitStr(post); c += `${I}u8x8.print(${cstr(post)});\n`; }
         return c;
       }
-      case 'variables_set': { const id = varOf(b); const v = value(inputBlock(b, 'VALUE')); emit(OP.STORE, varIdx.get(id)); return `${I}${varName.get(id)} = ${v};\n`; }
+      case 'variables_set': { const id = varOf(b); const v = value(inputBlock(b, 'VALUE')); emit(OP.STORE, varIdx.get(id)); return `${I}${varName.get(id)} = ${v};   // in der Variable „${varName.get(id)}“ merken\n`; }
       case 'math_change': {
         const id = varOf(b); emit(OP.LOAD, varIdx.get(id)); const v = value(inputBlock(b, 'DELTA'), 1); emit(OP.ADD, OP.STORE, varIdx.get(id));
-        return `${I}${varName.get(id)} += ${v};\n`;
+        return `${I}${varName.get(id)} += ${v};   // Variable um ${v} ändern\n`;
       }
       case 'controls_if': {
         const n = (b.extraState?.elseIfCount || 0) + 1; const end = newLabel(); let c = '';
@@ -207,9 +208,9 @@ export function compile(state, { kit = 'alt' } = {}) {
           const body = sub('DO' + i);
           jump(OP.JMP, end);
           mark(next);
-          c += `${I}${i ? '} else if' : 'if'} (${cond}) {\n${body}`;
+          c += `${I}${i ? '} else if' : 'if'} (${cond}) {${i ? '' : '   // falls …'}\n${body}`;
         }
-        if (b.extraState?.hasElse) c += `${I}} else {\n${sub('ELSE')}`;
+        if (b.extraState?.hasElse) c += `${I}} else {   // sonst …\n${sub('ELSE')}`;
         mark(end);
         return c + `${I}}\n`;
       }
@@ -221,13 +222,13 @@ export function compile(state, { kit = 'alt' } = {}) {
         const body = sub('DO');
         emit(OP.LOAD, k); pushNum(1); emit(OP.SUB, OP.STORE, k); jump(OP.JMP, top); mark(end);
         hidden++;
-        return `${I}for (int i = 0; i < ${t}; i++) {\n${body}${I}}\n`;
+        return `${I}for (int i = 0; i < ${t}; i++) {   // ${t}-mal wiederholen\n${body}${I}}\n`;
       }
       case 'controls_whileUntil': {
         const until = field(b, 'MODE', 'WHILE') === 'UNTIL'; const top = newLabel(); const end = newLabel();
         mark(top); const cond = value(inputBlock(b, 'BOOL')); if (until) emit(OP.NOT); jump(OP.JZ, end);
         const body = sub('DO'); jump(OP.JMP, top); mark(end);
-        return `${I}while (${until ? '!(' + cond + ')' : cond}) {\n${body}${I}}\n`;
+        return `${I}while (${until ? '!(' + cond + ')' : cond}) {   // wiederholen, solange die Bedingung stimmt\n${body}${I}}\n`;
       }
       case 'controls_for': {
         const id = varOf(b); const k = varIdx.get(id); const nm = varName.get(id); const top = newLabel(); const end = newLabel();
@@ -286,13 +287,13 @@ export function compile(state, { kit = 'alt' } = {}) {
   if (uses.serial) init.unshift('Serial.begin(115200);');
   for (const p of pins) if (p.startsWith('out')) init.push(`pinMode(${p.slice(3)}, OUTPUT);`);
   for (const p of pins) if (p.startsWith('in') && !pins.has('out' + p.slice(2))) init.push(`pinMode(${p.slice(2)}, INPUT);`);
-  for (const [id, n] of varName) glob.push(`float ${n} = 0;`);
+  for (const [id, n] of varName) glob.push(`float ${n} = 0;   // Variable „${n}“ (Kommazahl)`);
 
   let code = '';
   if (inc.length) code += inc.join('\n') + '\n\n';
   if (glob.length) code += glob.join('\n') + '\n\n';
-  code += 'void setup() {\n' + init.map((l) => '  ' + l + '\n').join('') + setupC + '}\n\n';
-  code += 'void loop() {\n' + loopC + '}\n';
+  code += '// setup() läuft einmal beim Start (Block „beim Start“)\nvoid setup() {\n' + init.map((l) => '  ' + l + '\n').join('') + setupC + '}\n\n';
+  code += '// loop() läuft danach immer wieder (Block „dauerhaft“)\nvoid loop() {\n' + loopC + '}\n';
   return { bytes: Uint8Array.from(bytes), code, warnings };
 }
 

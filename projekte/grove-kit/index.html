@@ -193,6 +193,12 @@ footer a { color: inherit; }
 .cbtns { display: flex; gap: 12px; align-items: center; }
 .lnk { font-size: 0.9rem; color: var(--blue); }
 .gen { margin-top: 12px; border: 0; max-width: none; }
+.befehle { margin-top: 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); max-width: none; }
+.befehle summary { padding: 10px 14px; }
+.befehle dl { display: grid; grid-template-columns: minmax(9em, max-content) minmax(0, 1fr); gap: 8px 16px; padding: 0 14px 14px; margin: 0; }
+.befehle dt { font: 600 0.88rem var(--mono); color: var(--blue); }
+.befehle dd { margin: 0; font-size: 0.95rem; }
+@media (max-width: 600px) { .befehle dl { grid-template-columns: 1fr; gap: 2px; } .befehle dd { margin-bottom: 8px; } }
 .gen summary { padding: 8px 0; }
 .usb { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
 .usbrow { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -338,6 +344,7 @@ footer a { color: inherit; }
         <div id="pane-code">
           <div class="codebox"><div class="codebar"><span id="codeTitle"></span><span class="cbtns"><a class="lnk" id="dl" href="#">herunterladen</a><button type="button" id="copy">Code kopieren</button></span></div><pre class="code"><code id="codeEl"></code></pre></div>
           <p class="libs" id="libs"></p>
+          <details class="befehle" id="befehle" open></details>
         </div>
 
         <div id="pane-blocks" hidden>
@@ -347,6 +354,7 @@ footer a { color: inherit; }
             <summary>Arduino-Code zu deinen Blöcken <span class="small" id="genInfo"></span></summary>
             <div class="codebox"><div class="codebar"><span>erzeugt aus den Blöcken · 115200 Baud</span><button type="button" id="copyGen">Code kopieren</button></div><pre class="code"><code id="genCode"></code></pre></div>
           </details>
+          <details class="befehle" id="befehleGen"></details>
         </div>
 
         <div class="usb">

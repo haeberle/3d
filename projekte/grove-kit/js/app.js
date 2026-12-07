@@ -4,6 +4,7 @@ import { TOOLBOX, defineBlocks, makeTheme } from './blocks.js';
 import { BLOCKS } from './lektionen-bloecke.js';
 import { Board, NeedsBlockFirmware, supported } from './upload.js';
 import { compileAndUpload, AssistantError } from './codecraft.js';
+import { befehleIn } from './befehle.js';
 
 const store = { get(k, d) { try { const v = localStorage.getItem('grovekit-' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('grovekit-' + k, JSON.stringify(v)); } catch (e) {} } };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -171,12 +172,17 @@ function openLesson(n, scroll, keepSim) {
   const libs = pick(l.libs);
   $('libs').innerHTML = libs ? `Bibliotheken (Sketch → Bibliothek einbinden → Bibliotheken verwalten): <b>${esc(libs)}</b>` : 'Keine zusätzlichen Bibliotheken nötig.';
   $('codeEl').textContent = '…';
-  loadSketch(id).then((t) => { if (cur === l) { codeText = t; $('codeEl').innerHTML = hl(t.replace(/\n$/, '')); } });
+  loadSketch(id).then((t) => { if (cur === l) { codeText = t; $('codeEl').innerHTML = hl(t.replace(/\n$/, '')); renderBefehle($('befehle'), t, 'Befehle in diesem Sketch'); } });
   $('prev').disabled = l.n === 0; $('next').disabled = l.n === L.length - 1;
   markBtn();
   if (ws) loadBlocks();
   updateUploadLabel();
   if (scroll) lessonEl.scrollIntoView({ block: 'start' });
+}
+function renderBefehle(el, code, title) {
+  const list = befehleIn(code || '');
+  el.hidden = !list.length;
+  el.innerHTML = `<summary>${esc(title)} – kurz erklärt (${list.length})</summary><dl>${list.map((b) => `<dt>${esc(b.name)}</dt><dd>${esc(b.text)}</dd>`).join('')}</dl>`;
 }
 function markBtn() { const b = $('mark'), d = done.has(cur.n); b.className = 'btn ' + (d ? 'ok' : 'primary'); b.textContent = d ? '✓ Erledigt' : 'Als erledigt markieren'; }
 $('prev').onclick = () => { location.hash = 'lektion-' + (cur.n - 1); };
@@ -259,6 +265,7 @@ function regen() {
     const r = compile(Blockly.serialization.workspaces.save(ws), { kit });
     genText = r.code; genBytes = r.bytes; genErr = '';
     $('genCode').innerHTML = hl(r.code.replace(/\n$/, ''));
+    renderBefehle($('befehleGen'), r.code, 'Befehle im Code deiner Blöcke');
     $('genInfo').textContent = `${r.bytes.length} von ${PROG_MAX} Byte Bytecode` + (r.warnings.length ? ' · ' + r.warnings.join(' ') : '');
   } catch (e) {
     genBytes = null; genErr = e.message; $('genInfo').textContent = e.message; $('genCode').textContent = '';
