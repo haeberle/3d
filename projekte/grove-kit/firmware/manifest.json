@@ -1,0 +1,118 @@
+{
+  "board": "Seeeduino Lotus / Arduino Uno (ATmega328P, Optiboot, 115200 Baud)",
+  "builtAt": "2026-12-07",
+  "toolchain": "avr-gcc (GCC) 7.3.0",
+  "core": "arduino/ArduinoCore-avr 11b9130",
+  "files": {
+    "lektion-00.hex": {
+      "kind": "lesson",
+      "flash": 1634,
+      "ram": 200,
+      "sha256": "57d4598d6f5a012a84c531e6bffd0c6439543a4e6c8a05b0dd97a353fcfd4f6c"
+    },
+    "lektion-01.hex": {
+      "kind": "lesson",
+      "flash": 936,
+      "ram": 9,
+      "sha256": "afe82653c6465d320e7a6ff5a0b7dbc7b7d089791d532d30ab45dc8a0cb9692d"
+    },
+    "lektion-02.hex": {
+      "kind": "lesson",
+      "flash": 892,
+      "ram": 9,
+      "sha256": "3a5b1e9d5b2fa96712418b5e66ca4b59e0effd4298c3e28fcf5e8b9e18e0c178"
+    },
+    "lektion-03.hex": {
+      "kind": "lesson",
+      "flash": 986,
+      "ram": 11,
+      "sha256": "faa05540ed34b8b4f6a03e1518b80431fd5e508fed54765467cf0e6cd1ca899b"
+    },
+    "lektion-04.hex": {
+      "kind": "lesson",
+      "flash": 1190,
+      "ram": 9,
+      "sha256": "36e042383bc998d80a1275e490b4028eed95b75f25d0bd2bc228d55fabdc8ef9"
+    },
+    "lektion-05.hex": {
+      "kind": "lesson",
+      "flash": 2508,
+      "ram": 192,
+      "sha256": "418b8a34a26b1f9e774d1b31407705f375a5aef990cff59607d15c8c73e2ac47"
+    },
+    "lektion-06.hex": {
+      "kind": "lesson",
+      "flash": 2204,
+      "ram": 188,
+      "sha256": "22d83030d62f850cac878f1c663e7b87592d8619f239cba2b3280b3d9c1382b4"
+    },
+    "lektion-07.hex": {
+      "kind": "lesson",
+      "flash": 6148,
+      "ram": 456,
+      "sha256": "7fb6fe5da0b590ead8412b3ca1bd63f25817dc775c4b96f6b8d95c5c38df79d4"
+    },
+    "lektion-08-alt.hex": {
+      "kind": "lesson",
+      "flash": 11794,
+      "ram": 817,
+      "sha256": "491b4823d48c74f799932649373f4bf7c9137f9fc7c030048dec3b847f39b390"
+    },
+    "lektion-08-neu.hex": {
+      "kind": "lesson",
+      "flash": 11836,
+      "ram": 817,
+      "sha256": "edb25fc9b96a7e3a7257300e566d52ce5b340bce832258a42badbe5d1bf70fd4"
+    },
+    "lektion-09-alt.hex": {
+      "kind": "lesson",
+      "flash": 9960,
+      "ram": 503,
+      "sha256": "313c7592700bf38b2cd6620a0b1ca2602b28a204398e293f0e9d600df779a1e5"
+    },
+    "lektion-09-neu.hex": {
+      "kind": "lesson",
+      "flash": 9610,
+      "ram": 582,
+      "sha256": "420601a1f1f0698ab0f3b224ab28849fb75531c583e7df86b15f8a450297e721"
+    },
+    "lektion-10.hex": {
+      "kind": "lesson",
+      "flash": 6696,
+      "ram": 444,
+      "sha256": "cc94f3ccadc2108cf66da38ab48f199a85a8e8bb7265a98f315856c50a26a8e4"
+    },
+    "lektion-11.hex": {
+      "kind": "lesson",
+      "flash": 2736,
+      "ram": 60,
+      "sha256": "898c6d83a34f409d29ca5e05210b42d7d8bfe09d7050f0ebcfbd33ebc3e85ab4"
+    },
+    "lektion-12.hex": {
+      "kind": "lesson",
+      "flash": 806,
+      "ram": 9,
+      "sha256": "72bebc100cdf00fbe272067801b3a733b877cf9b948121c8c891b16be3300512"
+    },
+    "grove-block.hex": {
+      "kind": "block",
+      "flash": 25262,
+      "ram": 1665,
+      "sha256": "7f9ecf40be4f626941a343d9cc5f4744010e4fd15bcff887fb322e1c18e1655f"
+    },
+    "original-neu.hex": {
+      "kind": "original",
+      "flash": 27066,
+      "ram": 1380,
+      "sha256": "c73518f9eeca3992d16441de25438a608a6224accb7fbab07a76dd4a3eee54c3",
+      "source": "Seeed Studio GroveBeginnerKitFirmwareFINAL.zip (Grove_Starter_Kit.ino, 2025-09-15)"
+    },
+    "original-alt.hex": {
+      "kind": "original",
+      "flash": 27244,
+      "ram": 1295,
+      "sha256": "9d18f9d3928373849c440faab8f25ceb7edadfa0135e6269c4c83c5597c74e77",
+      "source": "Seeed Studio GroveBeginnerKitFirmwareFINAL.zip (Grove_Starter_Kit.ino, 2025-09-15)"
+    }
+  }
+}
